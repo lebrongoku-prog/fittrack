@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v620**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v621**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -292,7 +292,8 @@ grep -n "fittrack-v" sw.js
 - Seit v620: Die Schulterkugel ist kein Kettenstück mehr, sondern `kette.kugel` mit eigener
   Kontur: Sie wird VOR der Armkette gezeichnet (Arm liegt darüber), außer der Oberarm zeigt
   deutlich vom Betrachter weg (Tiefenanteil der Richtung Schulter → Ellbogen > 0.15) — dann
-  danach (Kugel vorne).
+  danach (Kugel vorne). Seit v621 beginnt der Oberarm am RAND der Kugel (8 vom Schulterpunkt
+  entlang Schulter → Ellbogen), nicht in ihrer Mitte.
 
 ### Sicherung
 - Drive (`driveSync`, `collectLocalData`/`driveApplyCloudData`, Format version 4). Token-Anfragen
@@ -963,3 +964,8 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   70°, Drücken über Kopf vorne/hinten, Seitheben, Fliegende von oben, Face Pull — vorderer Arm liegt
   über der Kugel, Kugel bleibt als Ring sichtbar; alle Muster × 8 Drehungen groß und klein ohne
   Fehler; keine Konsolenfehler. NICHT gesehen: iPhone.
+- **v621 (29.11.2026, Leonard-Meldung mit Bildschirmfoto, Mockup-Wahl „B“):** Oberarm beginnt am
+  Rand der Schulterkugel statt in ihrer Mitte; Kugel weiter je nach Armrichtung davor/dahinter.
+  GEMESSEN: Bankdrücken KH von oben (wie Bild) und von der Seite, Drücken über Kopf, Seitheben,
+  Curl, Fliegende von oben; alle Muster × 8 Drehungen groß und klein ohne Fehler; keine
+  Konsolenfehler. NICHT gesehen: iPhone.

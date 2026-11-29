@@ -10907,10 +10907,14 @@ function figSVG(e, t, blick, neigung, fein) {
     // Stuecke am Ansatz (Schulter/Huefte) zaehlen nicht fuer die Reihenfolge — dort beruehren sich
     // Rumpf und Glied immer, ohne voreinander zu liegen.
     const ansatz = (seg === 'oberarm' || seg === 'oberschenkel') ? P[a] : null;
-    const n = Math.max(1, Math.ceil(Math.hypot(P[b][0] - P[a][0], P[b][1] - P[a][1], P[b][2] - P[a][2]) / STUECK));
-    let A = pr(P[a]);
+    // v621 (Leonard-Wahl „B"): Der Oberarm beginnt am RAND der Schulterkugel (8 vom Mittelpunkt),
+    // nicht in ihrer Mitte — so startet er nie sichtbar innerhalb der Kugel.
+    let PA = P[a];
+    if (seg === 'oberarm') { const dv = P[b].map((v, j) => v - P[a][j]), l = Math.hypot(...dv) || 1; PA = P[a].map((v, j) => v + dv[j] / l * 8); }
+    const n = Math.max(1, Math.ceil(Math.hypot(P[b][0] - PA[0], P[b][1] - PA[1], P[b][2] - PA[2]) / STUECK));
+    let A = pr(PA);
     for (let i = 1; i <= n; i++) {
-      const Q = P[a].map((v, j) => v + (P[b][j] - v) * i / n), B = pr(Q);
+      const Q = PA.map((v, j) => v + (P[b][j] - v) * i / n), B = pr(Q);
       K.push({ A, B, w, col, ansatz: ansatz ? (i - 0.5) / n * Math.hypot(P[b][0] - P[a][0], P[b][1] - P[a][1], P[b][2] - P[a][2]) < 16 : false,
                huefte: seg === 'oberschenkel' || seg === 'huefte',
                gelenk: seg === 'schulter' || seg === 'huefte' ? 'rand' : null });
