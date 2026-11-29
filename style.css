@@ -4601,3 +4601,8 @@ input, select, textarea { font-size: calc(19px / var(--skala)) !important; }
 .fig-wahl { display: flex; gap: 10px; align-items: stretch; }
 .fig-vorschau { width: 92px; flex: none; min-height: 110px; background: var(--card2); border-radius: 12px; }
 .fig-wahl-felder { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+
+/* v614: Abschnittstitel „Aktuell kein laufender Gym-/Laufplan" ohne eigene Karte — die naechste
+   Plankarte steht im selben Abstand darunter wie sonst die Karte des laufenden Plans (8px). */
+.aktueller-plan.kein-plan { margin-bottom: 0; }
+.aktueller-plan.kein-plan .abschnitt-kopf { margin-bottom: 8px; }

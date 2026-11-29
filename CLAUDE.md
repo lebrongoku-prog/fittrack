@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v613**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v614**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -346,7 +346,9 @@ ohne Diagramm zeigen sie nie (v578).
 
 **Plan-Tab**: Trainingskalender des Plans · Abschnitt „Aktueller Gymplan"/„Aktueller Laufplan"
 (laufender Plan, `_aktuellerPlanAbschnitt`, Karte als `.abschnitt-karte`) · künftige Pläne ohne
-Titel darunter (`buildPlanCard` / `buildRunPlanCard` mit `nurPlan`) · Archiv.
+Titel darunter (`buildPlanCard` / `buildRunPlanCard` mit `nurPlan`) · Archiv. Läuft kein Plan,
+steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymplan“ bzw.
+„… Laufplan“ (`_keinPlanTitel`, `.kein-plan`, 8px bis zur nächsten Karte), auch ganz ohne Pläne.
 
 ### Herocard / Knöpfe
 - Knöpfe nennen den Inhalt: geplant „Push" / „8 km", erledigt grau („Push" mit Haken, „8.2 km"),
@@ -896,3 +898,8 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   und Gymtage-Knopf je rgba(255,255,255,.18), Radius 12, kein Schatten, Symbol weiß; „+" in Stufe
   0 weiße Kachel (95 %, Radius 10, Schatten), in Stufe 1/2 wie bisher durchscheinend; keine
   Konsolenfehler.
+- **v614 (29.11.2026, Leonard-Wunsch):** Gymplan/Laufplan: ohne laufenden Plan der Abschnittstitel
+  „Aktuell kein laufender Gymplan“ bzw. „Aktuell kein laufender Laufplan“ unter dem Kalender.
+  GEMESSEN (Preset mobile): ohne Pläne beide Titel sichtbar; nur künftiger Laufplan → Titel, dann
+  „Halbmarathon“; laufender Plan → wie bisher „Aktueller Laufplan“; Kalender → Titel 14px,
+  Titel → Karte 8px (wie mit laufendem Plan); keine Konsolenfehler.

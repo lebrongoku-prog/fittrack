@@ -6322,13 +6322,13 @@ function renderLaufVerwaltung() {
   syncPlansArchivBtn();
 
   if (!plaene.length) {
-    el.innerHTML = `<div class="plan-day-empty" style="margin:24px 14px">Noch kein Laufplan — tippe auf das + oben rechts, um deinen ersten Plan anzulegen.</div>`;
+    el.innerHTML = _keinPlanTitel('Aktuell kein laufender Laufplan') + `<div class="plan-day-empty" style="margin:24px 14px">Noch kein Laufplan — tippe auf das + oben rechts, um deinen ersten Plan anzulegen.</div>`;
     return;
   }
   // Ohne Heute-Feld, genau wie die Gymplan-Liste nebenan (Leonard-Wunsch 12.09.2026).
   const zeile = (p) => buildRunPlanCard(`openRunPlanDetail('${p.id}')`, p, { hideToday: true, nurPlan: true });
 
-  let html = _aktuellerPlanAbschnitt('Aktueller Laufplan', offen, zeile);
+  let html = _aktuellerPlanAbschnitt('Aktueller Laufplan', offen, zeile, 'Aktuell kein laufender Laufplan');
   if (archiv.length) {
     if (runplansArchiveExpanded) html += `<div class="archiv-inhalt">${
       _archivTitel('Archivierte Laufpläne')}${archiv.map(zeile).join('')}</div>`;
@@ -8593,9 +8593,9 @@ function renderPlans() {
 
   let html = '';
   if (!active.length && !archived.length) {
-    html = `<div class="plan-day-empty" style="margin:24px 14px">Noch keine Trainingspläne — tippe auf das + oben rechts, um deinen ersten Plan anzulegen.</div>`;
+    html = _keinPlanTitel('Aktuell kein laufender Gymplan') + `<div class="plan-day-empty" style="margin:24px 14px">Noch keine Trainingspläne — tippe auf das + oben rechts, um deinen ersten Plan anzulegen.</div>`;
   } else {
-    html += _aktuellerPlanAbschnitt('Aktueller Gymplan', active, renderRow);
+    html += _aktuellerPlanAbschnitt('Aktueller Gymplan', active, renderRow, 'Aktuell kein laufender Gymplan');
     if (archived.length) {
       // Der Knopf steht seit dem 26.09.2026 oben rechts im Kopf (siehe `syncPlansArchivBtn`);
       // in der Liste bleibt nur die Ueberschrift, und die nur im aufgeklappten Zustand.
@@ -9204,14 +9204,21 @@ function togglePlansArchivBtn() {
 // v579 (Leonard-Wunsch): Der laufende Plan steht auf „Gymplan"/„Laufplan" als eigener
 // Abschnitt mit Titel ueber der Karte — wie der Kalender darueber. Kuenftige Plaene folgen
 // darunter ohne Titel wie bisher.
-function _aktuellerPlanAbschnitt(titel, plaene, karte) {
+// v614 (Leonard-Wunsch): Laeuft kein Plan, steht an derselben Stelle der Abschnittstitel
+// `leerTitel` („Aktuell kein laufender Gymplan"), darunter folgen die kuenftigen Plaene.
+function _aktuellerPlanAbschnitt(titel, plaene, karte, leerTitel) {
   const aktuell = plaene.filter(p => planStatus(p) === 'active');
   const rest = plaene.filter(p => planStatus(p) !== 'active');
   const abschnitt = aktuell.length ? `<div class="mehr-section aktueller-plan">
       <div class="mehr-section-kopf abschnitt-kopf"><span class="mehr-section-title">${escapeHtml(titel)}</span></div>
       ${aktuell.map(p => karte(p).replace('class="plan-card-v2', 'class="plan-card-v2 abschnitt-karte')).join('')}
-    </div>` : '';
+    </div>` : (leerTitel ? _keinPlanTitel(leerTitel) : '');
   return abschnitt + rest.map(karte).join('');
+}
+function _keinPlanTitel(text) {
+  return `<div class="mehr-section aktueller-plan kein-plan">
+      <div class="mehr-section-kopf abschnitt-kopf"><span class="mehr-section-title">${escapeHtml(text)}</span></div>
+    </div>`;
 }
 
 function _archivTitel(text) {
