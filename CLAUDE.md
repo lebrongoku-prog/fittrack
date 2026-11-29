@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v614**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v615**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -296,7 +296,8 @@ grep -n "fittrack-v" sw.js
   es Archiviertes gibt (`ARCHIV_SEITEN`, `syncPlansArchivBtn`). Seit v613 sind alle diese Knöpfe außer „+"
   in jeder Glasstufe so durchscheinend wie die Kopfknöpfe der Übersicht (`.ph-gear`: 18-%-Weiß,
   weiße Symbole, kein Schatten, Radius 12; Archiv aktiv 45 %); „+" bleibt die weiße Kachel
-  (im Glas-Modus wie bisher durchscheinend).
+  (im Glas-Modus wie bisher durchscheinend). Seit v615 genauso im Übungskatalog (Filter, Alle
+  ein-/ausklappen) und auf „Wettkämpfe“ (Ansichtswechsel); „+“ bleibt dort jeweils die Kachel.
 - **Seitenschalter unten** (`#seitenleiste`, `SEITEN_LEISTE`): nie über einer offenen Vollbildseite (v593,
   `seitenleisteAktualisieren` prüft die sichtbare Seite); aktiv/passiv (70 %, 50 % Deckkraft),
   passiv beim Scrollen, Tabwechsel oder Tipp daneben; schaltet an der 50-%-Schwelle des Wischs um.
@@ -903,3 +904,8 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   GEMESSEN (Preset mobile): ohne Pläne beide Titel sichtbar; nur künftiger Laufplan → Titel, dann
   „Halbmarathon“; laufender Plan → wie bisher „Aktueller Laufplan“; Kalender → Titel 14px,
   Titel → Karte 8px (wie mit laufendem Plan); keine Konsolenfehler.
+- **v615 (29.11.2026, Leonard-Wunsch):** Kopfknöpfe des Übungskatalogs (Filter „aktiver Plan“,
+  Alle ein-/ausklappen) und der Seite „Wettkämpfe“ (Liste/Zeitstrahl) durchscheinend wie im
+  Plan-Tab; „+“ bleibt. GEMESSEN (Preset mobile, Glasstufe 0 und 2): alle drei Knöpfe
+  rgba(255,255,255,.18), Radius 12, ohne Schatten, Symbol weiß; „+“ in Stufe 0 weiß 95 %, Radius
+  10; keine Konsolenfehler.

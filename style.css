@@ -3506,6 +3506,18 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 }
 #screen-plans .ph-actions .ex-add-btn:not(#plans-add-btn) svg { stroke: #fff; color: #fff; }
 #screen-plans .ph-actions #plans-archive-btn.active { background: rgba(255,255,255,.45); }
+/* v615 (Leonard-Wunsch): dasselbe im Uebungskatalog — Filter „nur aktiver Plan" und „Alle
+   ein-/ausklappen"; „+" (Neue Uebung) bleibt wie im Plan-Tab die weisse Kachel. */
+#screen-exercises .ex-sort-btn {
+  background: rgba(255,255,255,0.18); border-color: transparent; border-radius: 12px; box-shadow: none;
+}
+#screen-exercises .ex-sort-btn svg { stroke: #fff; color: #fff; }
+#screen-exercises #ex-plan-filter-btn.active { background: rgba(255,255,255,.45); }
+/* v615: ebenso auf „Wettkämpfe" der Ansichtswechsel (Liste/Zeitstrahl); „+" bleibt. */
+#screen-wettkaempfe #races-view-btn {
+  background: rgba(255,255,255,0.18); border-color: transparent; border-radius: 12px; box-shadow: none;
+}
+#screen-wettkaempfe #races-view-btn svg { stroke: #fff; color: #fff; }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ex-add-btn.plan-loesch-knopf svg { stroke: #FCA5A5; }
 #screen-plan-detail .plan-detail-ph > .ph-actions,
 #screen-runplan-detail .plan-detail-ph > .ph-actions { margin-top: 0; }
