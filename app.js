@@ -10861,7 +10861,7 @@ function figSVG(e, t, blick, neigung, fein) {
   // umrandet und dann gefuellt — so liegt die Kontur nur aussen um Arm, Bein oder Rumpf, ohne Ringe
   // an Ellbogen und Knie. v608: ohne plastische Schattierung (Leonard-Wunsch).
   const UMRISS = fein ? 3 : 7;
-  const HANTEL = fein ? '#a7afb8' : '#555';   // v606: auf dem dunklen Grund der Vollansicht heller
+  const HANTEL = '#555';   // v612: Vollansicht wieder auf hellem Grund (Leonard-Wunsch)
   const ketten = {};
   const STUECK = fein ? 9 : 18;
   _FIG_SEG.forEach(([a, b, seg]) => {
@@ -11025,11 +11025,11 @@ function figSVG(e, t, blick, neigung, fein) {
     // v606: Bodenraster (dreht und neigt sich mit) und dunklerer Schatten auf dem dunklen Grund
     for (let i = -2; i <= 2; i++) {
       const a1 = pr([i * 40, 0, -80]), b1 = pr([i * 40, 0, 80]), a2 = pr([-80, 0, i * 40]), b2 = pr([80, 0, i * 40]);
-      h += `<line x1="${z(a1[0])}" y1="${z(a1[1])}" x2="${z(b1[0])}" y2="${z(b1[1])}" stroke="rgba(255,255,255,.13)" stroke-width="1.2"/>`
-        + `<line x1="${z(a2[0])}" y1="${z(a2[1])}" x2="${z(b2[0])}" y2="${z(b2[1])}" stroke="rgba(255,255,255,.13)" stroke-width="1.2"/>`;
+      h += `<line x1="${z(a1[0])}" y1="${z(a1[1])}" x2="${z(b1[0])}" y2="${z(b1[1])}" stroke="rgba(15,23,42,.10)" stroke-width="1.2"/>`
+        + `<line x1="${z(a2[0])}" y1="${z(a2[1])}" x2="${z(b2[0])}" y2="${z(b2[1])}" stroke="rgba(15,23,42,.10)" stroke-width="1.2"/>`;
     }
   }
-  h += `<ellipse cx="${z(B0[0])}" cy="${z(B0[1])}" rx="78" ry="${z(bodenRy)}" fill="rgba(0,0,0,${fein ? '.35' : '.1'})"/>`;
+  h += `<ellipse cx="${z(B0[0])}" cy="${z(B0[1])}" rx="78" ry="${z(bodenRy)}" fill="rgba(0,0,0,${fein ? '.13' : '.1'})"/>`;
   const strich = (A, B, w, col) => `<line x1="${z(A[0])}" y1="${z(A[1])}" x2="${z(B[0])}" y2="${z(B[1])}" stroke="${col}" stroke-width="${z(w)}" stroke-linecap="round"/>`;
   for (const p of teile) {
     if (p.kette) {
@@ -11044,7 +11044,7 @@ function figSVG(e, t, blick, neigung, fein) {
       continue;
     }
     if (p.kreis) h += `<circle cx="${z(p.kreis[0])}" cy="${z(p.kreis[1])}" r="${p.r}" fill="${p.col}"/>`;
-    else if (p.scheibe) h += `<ellipse cx="${z(p.scheibe[0])}" cy="${z(p.scheibe[1])}" rx="${z(p.rx)}" ry="${p.ry}" fill="${fein ? '#4b5563' : '#3a3a3a'}" stroke="${fein ? '#b6bdc6' : '#777'}" stroke-width="1.5"/>`;
+    else if (p.scheibe) h += `<ellipse cx="${z(p.scheibe[0])}" cy="${z(p.scheibe[1])}" rx="${z(p.rx)}" ry="${p.ry}" fill="#3a3a3a" stroke="#777" stroke-width="1.5"/>`;
     else h += `<line x1="${z(p.A[0])}" y1="${z(p.A[1])}" x2="${z(p.B[0])}" y2="${z(p.B[1])}" stroke="${p.col}" stroke-width="${p.w}" stroke-linecap="round"/>`;
   }
   return h;
@@ -11164,7 +11164,7 @@ function _figSchleife(ts) {
     // v598: Im Blatt dreht sich die Figur langsam von selbst im Uhrzeigersinn (von oben gesehen),
     // 12 Grad je Sekunde — nicht, solange der Finger sie haelt.
     const buehne = document.getElementById('figur-buehne');
-    if (blatt && buehne && !buehne._ziehen && !_bewegungReduziert()) buehne._figBlick = ((buehne._figBlick || 0) - dt * 0.012 + 360) % 360;
+    if (blatt && buehne && !buehne._ziehen && !buehne._figAngefasst && !_bewegungReduziert()) buehne._figBlick = ((buehne._figBlick || 0) - dt * 0.012 + 360) % 360;
     zeigen.forEach(_figZeichnen);
   }
   _figRaf = requestAnimationFrame(_figSchleife);
@@ -11234,11 +11234,16 @@ function oeffneFigur(exId) {
     `<span><i style="background:${MUSCLE_META[m].color}"></i>${MUSCLE_META[m].name}</span>`).join('');
   document.getElementById('figur-waehlen').style.display = e.bewegung ? 'none' : '';
   const svg = document.getElementById('figur-buehne');
-  svg._figEx = e; svg._figBlick = bew.blick; svg._figNeigung = 7; svg._figFein = true;
+  // v612 (Leonard-Wunsch): Startblick 20 Grad von oben; dreht sich von selbst, bis man sie anfasst
+  svg._figEx = e; svg._figBlick = bew.blick; svg._figNeigung = 20; svg._figFein = true; svg._figAngefasst = false;
   svg.setAttribute('viewBox', _figAusschnitt(e, 'alle'));
   _figSichtbar.add(svg);
   _figZeichnen(svg);
   _figDrehenEinrichten(svg);
+  // v612 (Leonard-Meldung): Das Blatt liegt immer ganz vorne — es stand im Dokument VOR dem
+  // Rueckblick einer Session (gleiche Ebene) und erschien deshalb dahinter.
+  const blattEl = document.getElementById('modal-figur');
+  if (blattEl.parentNode.lastElementChild !== blattEl) blattEl.parentNode.appendChild(blattEl);
   openModal('modal-figur');
   figStart();
 }
@@ -11257,6 +11262,7 @@ function _figDrehenEinrichten(svg) {
   svg.addEventListener('pointerdown', e => {
     start = { x: e.clientX, y: e.clientY, b: svg._figBlick || 0, n: svg._figNeigung == null ? 7 : svg._figNeigung };
     svg._ziehen = true;
+    svg._figAngefasst = true;   // v612: nach dem Loslassen bleibt sie stehen (Leonard-Wunsch)
     try { svg.setPointerCapture(e.pointerId); } catch {}
   });
   svg.addEventListener('pointermove', e => {

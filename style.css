@@ -4584,8 +4584,8 @@ input, select, textarea { font-size: calc(19px / var(--skala)) !important; }
 .sum-pr-row { align-items: center; }
 .figur-sub { font-size: var(--fs-neben); color: var(--text3); margin: -4px 0 10px; }
 .figur-buehne { display: block; width: 100%; height: 300px; border-radius: 14px;
-  /* v606 (Leonard-Vorlage): dunkle Buehne mit Lichtkegel, darauf Bodenraster und Schatten (figSVG) */
-  background: radial-gradient(ellipse 70% 60% at 50% 42%, #3b4149 0%, #2a2e34 55%, #1c1f23 100%);
+  /* v612 (Leonard-Wunsch): helle Buehne mit sanftem Lichtkegel, darauf Bodenraster und Schatten (figSVG) */
+  background: radial-gradient(ellipse 70% 60% at 50% 42%, #ffffff 0%, #f1f4f8 55%, #e2e8f0 100%);
   touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
 .figur-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 2px; font-size: var(--fs-neben); color: var(--text2); }
 .figur-legende span { display: inline-flex; align-items: center; gap: 6px; }

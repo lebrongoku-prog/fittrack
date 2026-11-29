@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v611**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v612**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -266,6 +266,11 @@ grep -n "fittrack-v" sw.js
   `.liste-fig` (40px) links vor dem Namen: Rückblick/Gymtag-Vorschau (`.hd-zeile`), „Übung
   hinzufügen“ (`.sheet-item.mit-fig`, ohne Farbstreifen), PR-Liste (`.pr-v2-row.mit-fig`),
   Zusammenfassung (`.sum-pr-row`). Die große Bestleistungs-Karte bleibt ohne Figur.
+- Seit v612: Großansicht (`#modal-figur`) wird beim Öffnen ans Ende von `body` gehängt (liegt
+  so über jedem anderen offenen Blatt), startet mit 20° Blick von oben, dreht sich von selbst,
+  bis man sie anfasst (`_figAngefasst`, beim nächsten Öffnen zurückgesetzt), helle Bühne
+  (heller Verlauf, Raster dunkel 10 %, Schatten 13 %, Hanteln wie klein). Die dunkle Bühne aus
+  v606 ist damit ersetzt.
 
 ### Sicherung
 - Drive (`driveSync`, `collectLocalData`/`driveApplyCloudData`, Format version 4). Token-Anfragen
@@ -875,3 +880,10 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   Katalog weiter 29; Schleife läuft nur bei sichtbaren Figuren (aufgeklappte Gruppe läuft,
   zugeklappt/anderer Tab → stoppt); keine Konsolenfehler. NICHT gesehen: iPhone (Leistung bei
   vielen Figuren).
+- **v612 (29.11.2026, Leonard-Meldung/-Wünsche):** Großansicht der Figur erschien hinter dem
+  Rückblick einer Session (gleiche Ebene, stand im Dokument davor) → beim Öffnen ganz nach vorne;
+  Startblick 20° statt 7° von oben; nach dem Drehen mit dem Finger keine Selbstdrehung mehr;
+  heller statt dunkler Hintergrund. GEMESSEN (Preset mobile): Rückblick offen → Tipp auf Figur →
+  Mitte des Bilds trifft die Bühne; Neigung 20; Selbstdrehung vorher aktiv, nach Ziehen um 40px
+  bleibt der Blick 1.5 s lang bei 50.0°, Übungsbewegung läuft weiter; Hintergrund weiß →
+  #e2e8f0; keine Konsolenfehler. NICHT gesehen: iPhone.
