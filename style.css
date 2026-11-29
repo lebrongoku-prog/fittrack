@@ -3498,6 +3498,14 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 #plans-archive-btn.active svg, .plan-archiv-knopf.active svg { stroke: #fff; }
 /* v569: Loeschen im Kopf der Plan-Detailansichten — Symbol in Rot, sonst wie die uebrigen Knoepfe. */
 .ex-add-btn.plan-loesch-knopf svg { stroke: var(--red, #d33); }
+/* v613 (Leonard-Wunsch): Kopfknoepfe des Plan-Tabs so durchscheinend wie Einstellungen und
+   Transparenz-Knopf der Uebersicht (`.ph-gear`: 18-%-Weiss, weisse Symbole, kein Schatten,
+   12px-Radius) — in jeder Glasstufe. Nur „+" (Neuen Plan anlegen) bleibt die weisse Kachel. */
+#screen-plans .ph-actions .ex-add-btn:not(#plans-add-btn) {
+  background: rgba(255,255,255,0.18); border-color: transparent; border-radius: 12px; box-shadow: none;
+}
+#screen-plans .ph-actions .ex-add-btn:not(#plans-add-btn) svg { stroke: #fff; color: #fff; }
+#screen-plans .ph-actions #plans-archive-btn.active { background: rgba(255,255,255,.45); }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ex-add-btn.plan-loesch-knopf svg { stroke: #FCA5A5; }
 #screen-plan-detail .plan-detail-ph > .ph-actions,
 #screen-runplan-detail .plan-detail-ph > .ph-actions { margin-top: 0; }

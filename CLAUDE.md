@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v612**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v613**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -293,7 +293,10 @@ grep -n "fittrack-v" sw.js
   Gymtag-Detail lässt die aufrufende Seite als `.darunter` liegen.
 - Knöpfe oben rechts im Plan-Tab: Gymplan → Hantel (Gymtage), Liste (Übungen), Säulen (Stats),
   Archiv, „+"; Laufplan → Stern (Favoriten), Pokal (Wettkämpfe), Archiv, „+". Archiv-Knopf nur, wenn
-  es Archiviertes gibt (`ARCHIV_SEITEN`, `syncPlansArchivBtn`).
+  es Archiviertes gibt (`ARCHIV_SEITEN`, `syncPlansArchivBtn`). Seit v613 sind alle diese Knöpfe außer „+"
+  in jeder Glasstufe so durchscheinend wie die Kopfknöpfe der Übersicht (`.ph-gear`: 18-%-Weiß,
+  weiße Symbole, kein Schatten, Radius 12; Archiv aktiv 45 %); „+" bleibt die weiße Kachel
+  (im Glas-Modus wie bisher durchscheinend).
 - **Seitenschalter unten** (`#seitenleiste`, `SEITEN_LEISTE`): nie über einer offenen Vollbildseite (v593,
   `seitenleisteAktualisieren` prüft die sichtbare Seite); aktiv/passiv (70 %, 50 % Deckkraft),
   passiv beim Scrollen, Tabwechsel oder Tipp daneben; schaltet an der 50-%-Schwelle des Wischs um.
@@ -887,3 +890,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   Mitte des Bilds trifft die Bühne; Neigung 20; Selbstdrehung vorher aktiv, nach Ziehen um 40px
   bleibt der Blick 1.5 s lang bei 50.0°, Übungsbewegung läuft weiter; Hintergrund weiß →
   #e2e8f0; keine Konsolenfehler. NICHT gesehen: iPhone.
+- **v613 (29.11.2026, Leonard-Wunsch):** Kopfknöpfe im Plan-Tab (Gymtage, Übungen, Stats,
+  Wettkämpfe, Favoriten, Archiv) so durchscheinend wie Einstellungen/Transparenz-Knopf der
+  Übersicht; „+" (neuer Plan) unverändert. GEMESSEN (Preset mobile) in Glasstufe 0/1/2: Übersicht
+  und Gymtage-Knopf je rgba(255,255,255,.18), Radius 12, kein Schatten, Symbol weiß; „+" in Stufe
+  0 weiße Kachel (95 %, Radius 10, Schatten), in Stufe 1/2 wie bisher durchscheinend; keine
+  Konsolenfehler.
