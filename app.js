@@ -10908,13 +10908,19 @@ function figSVG(e, t, blick, neigung, fein) {
   namen.forEach(x => { vorher[x] = {}; });
   for (let i = 0; i < namen.length; i++) for (let j = i + 1; j < namen.length; j++) {
     const x = namen[i], y = namen[j];
+    // v617 (Leonard-Meldung: von der Seite war der Ansatz des hinteren Arms ueber dem Rumpf zu
+    // sehen): Stuecke am Ansatz zaehlen jetzt mit, sobald sie deutlich (> 6) vor oder hinter dem
+    // Rumpf liegen — nur bei fast gleicher Tiefe (Blick von oben auf die Schultern) nicht.
+    // Jede Stimme wiegt nach dem Tiefenunterschied (bis 20), damit knappe Faelle wenig zaehlen.
     let stimme = 0, treffer = 0;
-    ketten[x].forEach(q => { if (q.ansatz) return; const mq = [(q.A[0] + q.B[0]) / 2, (q.A[1] + q.B[1]) / 2], dq = (q.A[2] + q.B[2]) / 2;
-      ketten[y].forEach(r => { if (r.ansatz) return;
+    ketten[x].forEach(q => { const mq = [(q.A[0] + q.B[0]) / 2, (q.A[1] + q.B[1]) / 2], dq = (q.A[2] + q.B[2]) / 2;
+      ketten[y].forEach(r => {
         const mr = [(r.A[0] + r.B[0]) / 2, (r.A[1] + r.B[1]) / 2];
         const grenze = (q.w + r.w) / 2;
         if (Math.min(abst(mq, r.A, r.B), abst(mr, q.A, q.B)) >= grenze) return;
-        const dr = (r.A[2] + r.B[2]) / 2; treffer++; stimme += dq > dr ? 1 : (dq < dr ? -1 : 0); }); });
+        const dr = (r.A[2] + r.B[2]) / 2, diff = dq - dr;
+        if ((q.ansatz || r.ansatz) && Math.abs(diff) <= 6) return;
+        treffer++; stimme += Math.sign(diff) * Math.min(Math.abs(diff), 20); }); });
     if (treffer && stimme > 0) vorher[x][y] = true;          // x weiter weg → zuerst
     else if (treffer && stimme < 0) vorher[y][x] = true;
     else if (x === 'rumpf') vorher[x][y] = true;               // Glied ueber dem Rumpf

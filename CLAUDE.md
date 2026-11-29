@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v616**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v617**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -274,6 +274,10 @@ grep -n "fittrack-v" sw.js
   bis man sie anfasst (`_figAngefasst`, beim nächsten Öffnen zurückgesetzt), helle Bühne
   (heller Verlauf, Raster dunkel 10 %, Schatten 13 %, Hanteln wie klein). Die dunkle Bühne aus
   v606 ist damit ersetzt.
+- Seit v617: In die Reihenfolge der Ketten zählen auch die Stücke am Schulter-/Hüftansatz, sobald
+  sie mehr als 6 vor oder hinter dem Rumpf liegen; jede Stimme wiegt nach dem Tiefenunterschied
+  (bis 20). So liegt von der Seite der hintere Arm (und das hintere Bein) hinter dem Rumpf; bei
+  fast gleicher Tiefe (Schultern von oben) gilt weiter „Glied über dem Rumpf“.
 
 ### Sicherung
 - Drive (`driveSync`, `collectLocalData`/`driveApplyCloudData`, Format version 4). Token-Anfragen
@@ -919,3 +923,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   Kartenrand, Zeile 15px (Inhalt 18px) vor dem Rand wie vorher; Pfeil weiter → Woche 3, sichtbare
   Seite bündig bei 21, am linken Rand der Nachbarwoche keine getönte Fläche mehr; keine
   Konsolenfehler. NICHT gesehen: Wischen mit dem Finger auf dem iPhone.
+- **v617 (29.11.2026, Leonard-Wunsch):** Figur: Von der Seite war der Ansatz des hinteren Arms über
+  dem Rumpf zu sehen (Körper wirkte durchsichtig). Ansatz-Stücke zählen jetzt mit (siehe
+  Architektur). GEMESSEN: Curl 55° Reihenfolge hinteres Bein, hinterer Arm, Rumpf, vorderes Bein,
+  vorderer Arm; Vorher/Nachher-Bild für Curl 55°/300°, Seitheben 60°, Drücken über Kopf 60° an
+  Leonard; Fliegende von oben 0°/120° unverändert (Arme über den Schultern); alle Muster in 12
+  Drehungen ohne Fehler; keine Konsolenfehler. NICHT gesehen: iPhone.
