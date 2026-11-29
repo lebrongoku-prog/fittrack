@@ -10923,7 +10923,11 @@ function figSVG(e, t, blick, neigung, fein) {
     const K = ketten[kn]; if (!K) return;
     const schulterFarbe = (farbe.schulter === 'shoulders' || farbe.oberarm === 'shoulders') && !(einarm && sd === 'L');
     const S = pr(P['sch' + sd]);
-    K.push({ A: S, B: [S[0] + 0.01, S[1], S[2]], w: 19, col: schulterFarbe ? MUSCLE_META.shoulders.color : FIG_GRAU, ansatz: true, kugel: true });
+    // v620 (Leonard-Meldung, Bankdruecken von der Seite): Der Oberarm liegt VOR der Kugel (sie wird
+    // vor der Armkette gezeichnet), ausser er zeigt deutlich vom Betrachter weg — dann liegt die
+    // Kugel vorne.
+    const E2 = pr(P['ell' + sd]), lo = Math.hypot(E2[0] - S[0], E2[1] - S[1], E2[2] - S[2]) || 1;
+    K.kugel = { S, w: 19, col: schulterFarbe ? MUSCLE_META.shoulders.color : FIG_GRAU, vorne: (E2[2] - S[2]) / lo > 0.15 };
   });
   // Schulter- und Hueftstueck: nur das aeussere Ende (am Arm/Bein) ist Ansatz
   ketten.rumpf.forEach(q => {
@@ -11067,7 +11071,8 @@ function figSVG(e, t, blick, neigung, fein) {
   const box = [Infinity, Infinity, -Infinity, -Infinity];
   const rein = (x, y, r) => { box[0] = Math.min(box[0], x - r); box[1] = Math.min(box[1], y - r); box[2] = Math.max(box[2], x + r); box[3] = Math.max(box[3], y + r); };
   teile.forEach(p => {
-    if (p.kette) { p.kette.forEach(q => { rein(q.A[0], q.A[1], q.w / 2 + 3); rein(q.B[0], q.B[1], q.w / 2 + 3); }); return; }
+    if (p.kette) { p.kette.forEach(q => { rein(q.A[0], q.A[1], q.w / 2 + 3); rein(q.B[0], q.B[1], q.w / 2 + 3); });
+      if (p.kette.kugel) rein(p.kette.kugel.S[0], p.kette.kugel.S[1], p.kette.kugel.w / 2 + 3); return; }
     if (p.kreis) rein(p.kreis[0], p.kreis[1], p.r);
     else if (p.scheibe) rein(p.scheibe[0], p.scheibe[1], p.ry);
     else { rein(p.A[0], p.A[1], p.w / 2); rein(p.B[0], p.B[1], p.w / 2); }
@@ -11088,9 +11093,13 @@ function figSVG(e, t, blick, neigung, fein) {
   const strich = (A, B, w, col) => `<line x1="${z(A[0])}" y1="${z(A[1])}" x2="${z(B[0])}" y2="${z(B[1])}" stroke="${col}" stroke-width="${z(w)}" stroke-linecap="round"/>`;
   for (const p of teile) {
     if (p.kette) {
-      // Kontur, dann Fuellung — je fuer die ganze Kette
+      // Kontur, dann Fuellung — je fuer die ganze Kette; Schulterkugel davor oder dahinter
+      const kg = p.kette.kugel;
+      const kugelHTML = kg ? `<circle cx="${z(kg.S[0])}" cy="${z(kg.S[1])}" r="${z(kg.w / 2 + UMRISS / 2)}" fill="#141414"/><circle cx="${z(kg.S[0])}" cy="${z(kg.S[1])}" r="${z(kg.w / 2)}" fill="${kg.col}"/>` : '';
+      if (kg && !kg.vorne) h += kugelHTML;
       p.kette.forEach(q => { h += strich(q.A, q.B, q.w + UMRISS, '#141414'); });
       p.kette.forEach(q => { h += strich(q.A, q.B, q.w, q.col); });
+      if (kg && kg.vorne) h += kugelHTML;
       continue;
     }
     if (p.kreis && p.umriss) {

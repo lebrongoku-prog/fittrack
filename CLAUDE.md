@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v619**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v620**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -289,6 +289,10 @@ grep -n "fittrack-v" sw.js
   überspringt `schulter`/`huefte`). Oberarm nur Bizeps/Trizeps farbig („shoulders“ am Oberarm →
   Kugel). Rumpf in zwei Hälften: Brust (oben) färbt nur `chest`, Bauch (unten) nur `core`,
   Rücken beide — Trennung NUR über die Farbe, keine Linie.
+- Seit v620: Die Schulterkugel ist kein Kettenstück mehr, sondern `kette.kugel` mit eigener
+  Kontur: Sie wird VOR der Armkette gezeichnet (Arm liegt darüber), außer der Oberarm zeigt
+  deutlich vom Betrachter weg (Tiefenanteil der Richtung Schulter → Ellbogen > 0.15) — dann
+  danach (Kugel vorne).
 
 ### Sicherung
 - Drive (`driveSync`, `collectLocalData`/`driveApplyCloudData`, Format version 4). Token-Anfragen
@@ -953,3 +957,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   Drücken über Kopf, Bankdrücken, Crunch, Kreuzheben, Curl, Kniebeuge, Fliegende von oben,
   Seitheben einarmig groß und klein (44px) — Farben wie im Mockup, keine Trennlinie; alle Muster
   × Varianten × 8 Drehungen groß und klein ohne Fehler; keine Konsolenfehler. NICHT gesehen: iPhone.
+- **v620 (29.11.2026, Leonard-Meldung mit Bildschirmfoto, Bankdrücken KH):** Die Schulterkugel lag
+  immer über dem eigenen Arm, auch wenn der Arm zum Betrachter zeigt. Jetzt je nach Armrichtung
+  davor oder dahinter (siehe Architektur). GEMESSEN: Bankdrücken KH 245° oben und unten, Bankdrücken
+  70°, Drücken über Kopf vorne/hinten, Seitheben, Fliegende von oben, Face Pull — vorderer Arm liegt
+  über der Kugel, Kugel bleibt als Ring sichtbar; alle Muster × 8 Drehungen groß und klein ohne
+  Fehler; keine Konsolenfehler. NICHT gesehen: iPhone.
