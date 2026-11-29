@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v617**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v618**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -278,6 +278,11 @@ grep -n "fittrack-v" sw.js
   sie mehr als 6 vor oder hinter dem Rumpf liegen; jede Stimme wiegt nach dem Tiefenunterschied
   (bis 20). So liegt von der Seite der hintere Arm (und das hintere Bein) hinter dem Rumpf; bei
   fast gleicher Tiefe (Schultern von oben) gilt weiter „Glied über dem Rumpf“.
+- Seit v618: An der HÜFTE zählt der Ansatz nie mit (Flag `huefte`) — die Beine liegen dort wie
+  früher über dem Rumpf (kein rundes Ende des Hüftstücks über dem hinteren Bein). Bänke, Polster,
+  Stangen/Barren, Hebel, Fußplatten, Gewichtsturm und Kabel tragen `hinten` und werden IMMER vor
+  der Figur gezeichnet (liegen also dahinter); Hanteln, Scheiben und Griffe in den Händen
+  sortieren weiter nach Tiefe.
 
 ### Sicherung
 - Drive (`driveSync`, `collectLocalData`/`driveApplyCloudData`, Format version 4). Token-Anfragen
@@ -929,3 +934,10 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   vorderer Arm; Vorher/Nachher-Bild für Curl 55°/300°, Seitheben 60°, Drücken über Kopf 60° an
   Leonard; Fliegende von oben 0°/120° unverändert (Arme über den Schultern); alle Muster in 12
   Drehungen ohne Fehler; keine Konsolenfehler. NICHT gesehen: iPhone.
+- **v618 (29.11.2026, Leonard-Wünsche):** Figur: rundes Stück an der Hüfte entfernt; Bänke,
+  Maschinen, Stangen und Kabel immer im Hintergrund (siehe Architektur). GEMESSEN: Prüfbild mit
+  12 Fällen an Leonard (Curl 55°, Kniebeuge 55°, Bankdrücken 250°/20°, Latzug von hinten,
+  Beinstrecker, Beinpresse, Kabelrudern, Dips, Klimmzug, Schrägbank-Rudern, Brustpresse) — Hüfte
+  ohne Ausbuchtung, Geräte überall hinter der Figur; alle Muster × Varianten × 3 Geräte × 8
+  Drehungen groß und klein ohne Fehler; keine Konsolenfehler. Bewusst: Blickt man von unten durch
+  die Bank, liegt sie trotzdem hinter der Figur.

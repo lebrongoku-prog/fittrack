@@ -10853,16 +10853,19 @@ function figSVG(e, t, blick, neigung, fein) {
   }
   if (!e.bewegung && e.muskel) (_FIG_MUSKEL_STANDARD[e.muskel] || []).forEach(seg => { farbe[seg] = e.muskel; });
   const teile = [];
+  // v618 (Leonard-Wunsch): Baenke, Polster, Stangen, Maschinen, Gewichtsturm und Kabel liegen
+  // IMMER hinter der Figur (`hinten`) — sie scheinen nirgends mehr durch Rumpf oder Glieder.
+  let hinten = false;
   const linie = (a, b, w, col, extra) => {
     const n = fein ? Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 9)) : 1;
     let A = pr(a);
     for (let i = 1; i <= n; i++) {
       const B = pr(a.map((v, j) => v + (b[j] - v) * i / n));
-      teile.push({ d: (A[2] + B[2]) / 2 + (extra || 0), A, B, w, col });
+      teile.push({ d: (A[2] + B[2]) / 2 + (extra || 0), A, B, w, col, hinten });
       A = B;
     }
   };
-  const kreis = (p, r, col, extra, umriss) => { const Q = pr(p); teile.push({ d: Q[2] + (extra || 0), kreis: Q, r, col, umriss }); };
+  const kreis = (p, r, col, extra, umriss) => { const Q = pr(p); teile.push({ d: Q[2] + (extra || 0), kreis: Q, r, col, umriss, hinten }); };
   // v606 (Leonard-Vorlage): Kontur wie eine Figur aus einem Guss. Zusammenhaengende Glieder bilden
   // eine KETTE (Rumpf mit Schultern/Huefte, je Arm, je Bein); jede Kette wird erst ganz schwarz
   // umrandet und dann gefuellt — so liegt die Kontur nur aussen um Arm, Bein oder Rumpf, ohne Ringe
@@ -10886,6 +10889,7 @@ function figSVG(e, t, blick, neigung, fein) {
     for (let i = 1; i <= n; i++) {
       const Q = P[a].map((v, j) => v + (P[b][j] - v) * i / n), B = pr(Q);
       K.push({ A, B, w, col, ansatz: ansatz ? (i - 0.5) / n * Math.hypot(P[b][0] - P[a][0], P[b][1] - P[a][1], P[b][2] - P[a][2]) < 16 : false,
+               huefte: seg === 'oberschenkel' || seg === 'huefte',
                gelenk: seg === 'schulter' || seg === 'huefte' ? 'rand' : null });
       A = B;
     }
@@ -10920,6 +10924,9 @@ function figSVG(e, t, blick, neigung, fein) {
         if (Math.min(abst(mq, r.A, r.B), abst(mr, q.A, q.B)) >= grenze) return;
         const dr = (r.A[2] + r.B[2]) / 2, diff = dq - dr;
         if ((q.ansatz || r.ansatz) && Math.abs(diff) <= 6) return;
+        // v618 (Leonard-Wunsch): an der HUEFTE nie — sonst stand das runde Ende des Hueftstuecks
+        // ueber dem hinteren Bein. Die Beine liegen dort wie frueher ueber dem Rumpf.
+        if ((q.ansatz && q.huefte) || (r.ansatz && r.huefte)) return;
         treffer++; stimme += Math.sign(diff) * Math.min(Math.abs(diff), 20); }); });
     if (treffer && stimme > 0) vorher[x][y] = true;          // x weiter weg → zuerst
     else if (treffer && stimme < 0) vorher[y][x] = true;
@@ -10937,6 +10944,7 @@ function figSVG(e, t, blick, neigung, fein) {
   kettenTeile.forEach(t => teile.push(t));
   kreis(P.kopf, 16, FIG_GRAU, 0, true);
   // Umgebung (Bank, Stange, Hebel …)
+  hinten = true;
   (bew.p ? bew.p(P, k, e) : []).forEach(u => {
     if (u.typ === 'polster') { kreis(u.p, 8, '#6b6b66', 2); return; }
     if (u.typ === 'bank') {
@@ -10947,8 +10955,10 @@ function figSVG(e, t, blick, neigung, fein) {
     if (u.typ === 'hebel') { linie(u.a, u.b, 6, '#6f6f69', 2); kreis(u.a, 5, '#4a4a46', 1.5); return; }
     linie(u.a, u.b, u.typ === 'platte' ? 9 : 4, u.typ === 'platte' ? '#6b6b66' : HANTEL, 3);
   });
+  hinten = false;
   // Gewichtsturm (Kabelzug und Maschinen, v598): Rahmen, Rolle oben, Gewichtsblock hebt sich mit k.
   const turm = (T, rolle) => {
+    const vorher = hinten; hinten = true;
     const x = T[0], z = T[2];
     linie([x - 9, 0, z], [x - 9, -228, z], 3, '#8f8d86', 6);
     linie([x + 9, 0, z], [x + 9, -228, z], 3, '#8f8d86', 6);
@@ -10961,6 +10971,7 @@ function figSVG(e, t, blick, neigung, fein) {
       linie([x, rolle[1], z], [x, -226, z], 1.6, '#7a7a74', 4);
       kreis(rolle, 6, '#4a4a46', 1);
     }
+    hinten = vorher;
   };
   // Geraet in den Haenden
   const scheibe = (p, r) => { const Q = pr(p); teile.push({ d: Q[2] - 0.5, scheibe: Q, rx: Math.max(2.5, r * Math.abs(s)), ry: r }); };
@@ -10977,11 +10988,11 @@ function figSVG(e, t, blick, neigung, fein) {
     anker.forEach(a => turm([a[0] + Math.sign(a[0]) * Math.abs(versatz[0]), 0, a[2] + versatz[2]], a));
     if (bew.kabelStange && !einarm) {
       linie(_v(mitte, [-48, 0, 0]), _v(mitte, [48, 0, 0]), 4, HANTEL, -0.4);
-      linie(mitte, anker[0], 2, '#7a7a74', 1);
+      hinten = true; linie(mitte, anker[0], 2, '#7a7a74', 1); hinten = false;
     } else {
       haende.forEach(h => {
         const a = anker.length > 1 ? anker[h === hL ? 0 : 1] : anker[0];
-        linie(h, a, 2, '#7a7a74', 1); linie(_v(h, [-6, 0, 0]), _v(h, [6, 0, 0]), 3.5, HANTEL, -0.4);
+        hinten = true; linie(h, a, 2, '#7a7a74', 1); hinten = false; linie(_v(h, [-6, 0, 0]), _v(h, [6, 0, 0]), 3.5, HANTEL, -0.4);
       });
     }
   } else if (e.geraet === 'maschine') {
@@ -10999,7 +11010,7 @@ function figSVG(e, t, blick, neigung, fein) {
     // sich die Bank beim Drehen ueber den Rumpf, weil nur dessen mittlere Tiefe zaehlte).
     const EPS = 0.01;
     teile.forEach(p => {
-      if (p.kette) return;
+      if (p.kette || p.hinten) return;
       const mp = p.kreis ? p.kreis : p.scheibe ? p.scheibe : [(p.A[0] + p.B[0]) / 2, (p.A[1] + p.B[1]) / 2];
       const rp = p.kreis ? p.r : p.scheibe ? p.ry : p.w / 2;
       kt.forEach(K => {
@@ -11017,7 +11028,7 @@ function figSVG(e, t, blick, neigung, fein) {
       });
     });
   }
-  teile.sort((x, y) => y.d - x.d);
+  teile.sort((x, y) => (y.hinten ? 1 : 0) - (x.hinten ? 1 : 0) || y.d - x.d);
   // Boden: Kreis um die Figur, je nach Neigung flacher oder runder
   const B0 = pr([0, 0, 0]);
   const bodenRy = Math.max(1.5, 78 * Math.abs(sp) * (420 / (420 + B0[2])));
