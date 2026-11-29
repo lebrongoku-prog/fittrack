@@ -10875,8 +10875,31 @@ function figSVG(e, t, blick, neigung, fein) {
   const ketten = {};
   const STUECK = fein ? 9 : 18;
   _FIG_SEG.forEach(([a, b, seg]) => {
+    // v619 (Leonard-Wunsch): keine Verbindung zwischen Rumpf und Schulter — die Schulterkugel
+    // setzt direkt am Rumpf an.
+    if (seg === 'schulter') return;
+    // v620 (Leonard-Wunsch): kein waagerechtes Hueftstueck — die Beine setzen direkt am Rumpf an.
+    if (seg === 'huefte') return;
+    // v620: Rumpf in BRUST (obere Haelfte) und BAUCH (untere) getrennt — nur ueber die Farbe
+    // (Leonard-Wunsch: keine Linie). Brust faerbt nur die obere, Bauch nur die untere Haelfte,
+    // Ruecken beide.
+    if (seg === 'torso') {
+      const K = ketten.rumpf = ketten.rumpf || [];
+      const t = farbe.torso || null;
+      const mitte = P.hals.map((v, j) => v + (P.becken[j] - v) * 0.5);
+      [[P.hals, mitte, t === 'core' ? null : t], [mitte, P.becken, t === 'chest' ? null : t]].forEach(([pa, pb, mm]) => {
+        const col = mm ? MUSCLE_META[mm].color : FIG_GRAU;
+        const n = Math.max(1, Math.ceil(Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]) / STUECK));
+        let A = pr(pa);
+        for (let i = 1; i <= n; i++) { const B = pr(pa.map((v, j) => v + (pb[j] - v) * i / n)); K.push({ A, B, w: 22, col }); A = B; }
+      });
+      return;
+    }
     // Einarmig: Nur der rechte Arm arbeitet, der linke bleibt grau.
-    const m = (einarm && (a === 'schL' || a === 'ellL') && seg !== 'schulter') ? null : farbe[seg];
+    let m = (einarm && (a === 'schL' || a === 'ellL') && seg !== 'schulter') ? null : farbe[seg];
+    // v619 (Leonard-Wunsch): Die Schultern sind NUR die runden Gelenke am Armansatz (siehe unten),
+    // der Oberarm zeigt nur Bizeps/Trizeps — „Schultern" am Oberarm wandert in die Schulterkugel.
+    if (seg === 'oberarm' && m === 'shoulders') m = null;
     const w = seg === 'torso' ? 22 : (m ? 15 : 13), col = m ? MUSCLE_META[m].color : FIG_GRAU;
     const kette = (seg === 'torso' || seg === 'schulter' || seg === 'huefte') ? 'rumpf'
       : (seg === 'oberarm' || seg === 'unterarm') ? 'arm' + a.slice(-1) : 'bein' + a.slice(-1);
@@ -10893,6 +10916,14 @@ function figSVG(e, t, blick, neigung, fein) {
                gelenk: seg === 'schulter' || seg === 'huefte' ? 'rand' : null });
       A = B;
     }
+  });
+  // v619: Schulterkugel am Ende jeder Armkette — liegt rund ueber dem Ansatz des Oberarms, in der
+  // Schulterfarbe, wenn die Schultern trainiert werden (sonst grau).
+  [['L', 'armL'], ['R', 'armR']].forEach(([sd, kn]) => {
+    const K = ketten[kn]; if (!K) return;
+    const schulterFarbe = (farbe.schulter === 'shoulders' || farbe.oberarm === 'shoulders') && !(einarm && sd === 'L');
+    const S = pr(P['sch' + sd]);
+    K.push({ A: S, B: [S[0] + 0.01, S[1], S[2]], w: 19, col: schulterFarbe ? MUSCLE_META.shoulders.color : FIG_GRAU, ansatz: true, kugel: true });
   });
   // Schulter- und Hueftstueck: nur das aeussere Ende (am Arm/Bein) ist Ansatz
   ketten.rumpf.forEach(q => {

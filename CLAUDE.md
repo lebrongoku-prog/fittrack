@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v618**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v619**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -283,6 +283,12 @@ grep -n "fittrack-v" sw.js
   Stangen/Barren, Hebel, Fußplatten, Gewichtsturm und Kabel tragen `hinten` und werden IMMER vor
   der Figur gezeichnet (liegen also dahinter); Hanteln, Scheiben und Griffe in den Händen
   sortieren weiter nach Tiefe.
+- Seit v619: Körperbau neu (Leonard-Mockups). Schultern NUR als runde Kugel am Armansatz (Ende der
+  Armkette, Breite 19, `kugel`, hellblau wenn Schultern trainiert, sonst grau; einarmig links
+  grau), KEIN Schulterbalken und KEIN waagerechtes Hüftstück mehr (`_FIG_SEG` behält sie, `figSVG`
+  überspringt `schulter`/`huefte`). Oberarm nur Bizeps/Trizeps farbig („shoulders“ am Oberarm →
+  Kugel). Rumpf in zwei Hälften: Brust (oben) färbt nur `chest`, Bauch (unten) nur `core`,
+  Rücken beide — Trennung NUR über die Farbe, keine Linie.
 
 ### Sicherung
 - Drive (`driveSync`, `collectLocalData`/`driveApplyCloudData`, Format version 4). Token-Anfragen
@@ -941,3 +947,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   ohne Ausbuchtung, Geräte überall hinter der Figur; alle Muster × Varianten × 3 Geräte × 8
   Drehungen groß und klein ohne Fehler; keine Konsolenfehler. Bewusst: Blickt man von unten durch
   die Bank, liegt sie trotzdem hinter der Figur.
+- **v619 (29.11.2026, Leonard-Wahl nach drei Mockups):** Figur: Schultern als runde Kugeln direkt
+  am Rumpf (ohne Verbindungsstück), Oberarme nur Bizeps/Trizeps, Rumpf in Brust und Bauch geteilt
+  (nur farblich, Leonard: „keine schwarze Linie“), waagerechtes Hüftstück entfernt. GEMESSEN:
+  Drücken über Kopf, Bankdrücken, Crunch, Kreuzheben, Curl, Kniebeuge, Fliegende von oben,
+  Seitheben einarmig groß und klein (44px) — Farben wie im Mockup, keine Trennlinie; alle Muster
+  × Varianten × 8 Drehungen groß und klein ohne Fehler; keine Konsolenfehler. NICHT gesehen: iPhone.
