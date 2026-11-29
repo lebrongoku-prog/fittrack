@@ -2857,6 +2857,12 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 }
 .lcal-fuss .lp-einheit > .lp-scheibe { margin-top: 6.535px; }   /* mittig zu den 38px-Feldern */
 .lcal-fuss .lp-einheit.gewaehlt { background: var(--accent-bg); border-radius: 10px; margin: 0 -6px; padding: 6px 9px 6px 14px; }
+/* v616 (Leonard-Wahl „A"): Der Balken des gewaehlten Tags ragt 6px ueber die Zeile hinaus und
+   erschien beim Wischen am Rand der Nachbarwoche. Der Wischbereich ist deshalb 6px je Seite
+   breiter, jede Wochenseite hat 6px Rand und schneidet seitlich ab — Lage der Inhalte und
+   Aussehen des Balkens bleiben gleich. */
+.lcal-fuss .lauf-wochen-scroll { margin-left: -6px; margin-right: -6px; }
+.lcal-fuss .lauf-wochen-seite { box-sizing: border-box; padding-left: 6px; padding-right: 6px; overflow-x: clip; }
 .cal-week.wk-hl { background: rgba(245,158,11,.22); border-radius: 8px; box-shadow: 0 0 0 3px rgba(245,158,11,.22); }
 .cal-planname.cal-wnr.wk-hl { background: var(--accent); color: #fff; border-radius: 5px; }
 /* Im Transparenz-Modus ist die Tabfarbe weiss — sonst stuende „W5" weiss auf weiss. */

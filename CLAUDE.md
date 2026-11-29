@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v615**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v616**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -179,6 +179,9 @@ grep -n "fittrack-v" sw.js
   `_lpEinheitHTML` mit km/min/Notiz/Längenbalken), Pfeile `lcalWocheSchritt` oder Wischen
   (`_lcalWischEinrichten` → `_laufWochenWischEinrichten`), Woche im Kalender `.wk-hl`
   (`_lcalWocheZeigen`). Speichern ohne Neuaufbau (`setRunUnit` → `_lpEinheitenNachziehen`).
+  Seit v616 ist der Wischbereich der Fußzeile 6px je Seite breiter und jede Wochenseite hat 6px
+  Rand mit `overflow-x: clip` — der um 6px überstehende Balken des gewählten Tags blieb sonst am
+  Rand der Nachbarwoche sichtbar.
   Der Abschnitt „Läufe" samt Auf-/Zuklappen ist entfallen.
 - **Rest Weeks im Laufplan** (v568): `runPlan.restWeeks`, Chips „W1 … Wn" unter „Lauftage"
   (`_lpRestWochenHTML`, `toggleRunRestWoche`). Eine Rest Week ist beim Laufen eine Woche mit
@@ -909,3 +912,10 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   Plan-Tab; „+“ bleibt. GEMESSEN (Preset mobile, Glasstufe 0 und 2): alle drei Knöpfe
   rgba(255,255,255,.18), Radius 12, ohne Schatten, Symbol weiß; „+“ in Stufe 0 weiß 95 %, Radius
   10; keine Konsolenfehler.
+- **v616 (29.11.2026, Leonard-Meldung mit Bildschirmfoto, Wahl „A“):** Laufkalender-Fußzeile: Der
+  orange Balken des gewählten Tags ragte beim Wischen in die Nachbarwoche (Überstand 6px). Jetzt
+  Wischbereich ±6px, Seiten mit 6px Rand und seitlichem Abschneiden. GEMESSEN (Preset mobile):
+  gewählte Zeile 21–305 = Wochenseite 21–305 (kein Überstand), Wochentag-Zeichen weiter 23px vom
+  Kartenrand, Zeile 15px (Inhalt 18px) vor dem Rand wie vorher; Pfeil weiter → Woche 3, sichtbare
+  Seite bündig bei 21, am linken Rand der Nachbarwoche keine getönte Fläche mehr; keine
+  Konsolenfehler. NICHT gesehen: Wischen mit dem Finger auf dem iPhone.
