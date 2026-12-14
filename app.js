@@ -5402,8 +5402,11 @@ function _laufWochenTitel(abstand, nr) {
 // (Leonard-Wunsch) — mit ihnen `_laufWochenWerte`, das danach keinen Aufrufer mehr hatte, und die
 // Regeln `.lauf-woche` / `.lauf-kennz*`. Die Wochensumme steht weiter im Diagramm darunter.
 function laufWochenSeite(mo, istAktuell, maxKm) {
+  // v622 (Leonard-Wunsch): leere Woche ohne laufenden Laufplan → Hinweis wie beim Gym
+  const liste = laufWochenListe(mo, istAktuell, maxKm);
   return `<div class="lauf-wochen-seite">
-    ${laufWochenListe(mo, istAktuell, maxKm)}
+    ${liste || `<div class="lauf-wochenliste"><div class="lauf-wz-leer gym-woche-leer">${
+      runPlanAktiv() ? 'Kein Lauf geplant' : 'Aktuell kein laufender Laufplan'}</div></div>`}
   </div>`;
 }
 // Kopf und Seitenanzeige auf die Seite `idx` setzen.
@@ -5964,7 +5967,9 @@ function renderGymWoche(aktivLaeuft) {
     const zeilen = w.zeilen.map(z => _gymWochenZeileHTML(z, ist ? todayIdx : -1));
     return `<div class="lauf-wochen-seite">${zeilen.length
       ? `<div class="lauf-wochenliste">${zeilen.join('')}</div>`
-      : `<div class="lauf-wochenliste"><div class="lauf-wz-leer gym-woche-leer">${_calPlanInfo(w.mo, planIndex).rest ? 'Rest Week' : 'Kein Gym geplant'}</div></div>`}</div>`;
+      : `<div class="lauf-wochenliste"><div class="lauf-wz-leer gym-woche-leer">${
+          !plan ? 'Aktuell kein laufender Gymplan'   // v622 (Leonard-Wunsch)
+          : _calPlanInfo(w.mo, planIndex).rest ? 'Rest Week' : 'Kein Gym geplant'}</div></div>`}</div>`;
   }).join('');
   // Diagramm: Volumen je Woche; der Durchschnitt nur ueber ABGESCHLOSSENE Wochen.
   // v492 (Leonard-Wunsch, wie v491 beim Lauf): Die LAUFENDE Woche zaehlt schon als abgeschlossen,

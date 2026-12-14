@@ -7,7 +7,8 @@ für das Deployment auf GitHub Pages ist er nicht beteiligt.
 import http.server
 import socketserver
 
-PORT = 8123
+import os
+PORT = int(os.environ.get('PORT', '8123'))   # Ersatz-Port, falls 8123 belegt ist (launch.json „fittrack-8124“)
 
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):

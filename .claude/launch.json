@@ -4,8 +4,21 @@
     {
       "name": "fittrack",
       "runtimeExecutable": "python3",
-      "runtimeArgs": [".claude/devserver.py"],
+      "runtimeArgs": [
+        ".claude/devserver.py"
+      ],
       "port": 8123
+    },
+    {
+      "name": "fittrack-8124",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        ".claude/devserver.py"
+      ],
+      "port": 8124,
+      "env": {
+        "PORT": "8124"
+      }
     }
   ]
 }

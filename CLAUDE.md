@@ -22,9 +22,9 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v621**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v622**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
-| `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack") |
+| `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
 
 Die früheren lokalen Altdateien (`app.js.bak-daymodel`, `Trainings JSONs/`,
@@ -366,7 +366,8 @@ Titel 19).
 „Wochenkilometer").
 In „Diese Woche" (Gym und Laufen) stehen die Wochenpunkte bzw. die Leiste nur in der
 AUFGEKLAPPTEN Karte (Hülle `.wochen-anzeige`, fährt in `_wochenDiagrammKlappen` mit); Karten
-ohne Diagramm zeigen sie nie (v578).
+ohne Diagramm zeigen sie nie (v578). Leere Woche: „Aktuell kein laufender Gymplan“ bzw. „… Laufplan“, wenn kein Plan
+läuft (v622), sonst „Rest Week“ / „Kein Gym geplant“ / „Kein Lauf geplant“.
 
 **Plan-Tab**: Trainingskalender des Plans · Abschnitt „Aktueller Gymplan"/„Aktueller Laufplan"
 (laufender Plan, `_aktuellerPlanAbschnitt`, Karte als `.abschnitt-karte`) · künftige Pläne ohne
@@ -969,3 +970,10 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   GEMESSEN: Bankdrücken KH von oben (wie Bild) und von der Seite, Drücken über Kopf, Seitheben,
   Curl, Fliegende von oben; alle Muster × 8 Drehungen groß und klein ohne Fehler; keine
   Konsolenfehler. NICHT gesehen: iPhone.
+- **v622 (14.12.2026, Leonard-Wunsch):** Training → Gym/Laufen, „Diese Woche“: ohne laufenden Plan
+  steht in einer leeren Woche „Aktuell kein laufender Gymplan“ bzw. „Aktuell kein laufender
+  Laufplan“ (vorher Gym „Kein Gym geplant“, Laufen leer); mit Plan und leerer Laufwoche jetzt
+  „Kein Lauf geplant“. Testserver kann auf Port 8124 laufen (`PORT`, Konfiguration
+  „fittrack-8124“), weil 8123 von einer anderen App belegt war. GEMESSEN (Preset mobile, ohne
+  Pläne): Gym „Aktuell kein laufender Gymplan“, Laufen „Aktuell kein laufender Laufplan“; mit
+  Test-Laufplan Di/Do/So → Zeilen wie bisher; keine Konsolenfehler.
