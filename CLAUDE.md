@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v626**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v627**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -315,6 +315,11 @@ grep -n "fittrack-v" sw.js
   Schleier-Abstand, Titelzeile auf FitTrack-Höhe). Gleicher Ursprung = gemeinsamer
   `localStorage` (FitTrack `ft_*`, HCC `hcc_*`/`g_*` — keine Überschneidung; FitTrack sichert
   nur seine eigenen Schlüssel).
+- Transparenzmodus gilt für BEIDE Welten (v627): HCC liest eingebettet `ft_glas` (gemeinsamer
+  Speicher), Umschalten in einer Welt schickt 'glas' {stufe} an die andere, die ohne Überblendung
+  nachzieht. Verglichen wird mit der ANGEZEIGTEN Stufe (Klassen `glas`/`glas-voll`), nicht mit dem
+  Speicher — der steht schon auf dem neuen Wert. Kopfknöpfe, Tab-Symbol (38.4px, Haus) und
+  Abstände der HCC-Titelzeile sind seit v627 1:1 die von FitTrack.
 - Lokal testen: Symlink `health-dashboard` (siehe Dateien); HCCs Prüfstand
   `.claude/_render-test.html` braucht für den Rahmen eine Kopie mit Pfaden `/health-dashboard/…`
   (nach dem Test löschen). Beide Service Worker deregistrieren.
@@ -1030,3 +1035,11 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   durchgespielt; Querformat 957px: beide Schalter bei 428/26; keine neuen Konsolenfehler.
   NICHT gesehen: iPhone — echte Google-Anmeldung im Rahmen (Fenster von FitTrack aus dem Tipp im
   Rahmen), Geräteränder, Wischen in der Health-Welt.
+- **v627 (17.12.2026, Leonard-Wünsche):** Health-Welt sieht oben aus wie FitTrack: Einstellungen-
+  und Transparenz-Knopf 1:1 wie `.ph-gear` (Zahnrad-Symbol von FitTrack, Symbole 19px), Tab-Symbol
+  38.4px, Übersicht mit FitTracks Haus (auch in HCCs Tableiste); Transparenzmodus gilt für beide
+  Welten (siehe „Zwei Welten“). HCC dazu `hcc-v256`. GEMESSEN (Preset mobile): Symbol 14/25.6 gegen
+  14/26.0, Zahnrad 228/26 gegen 228.5/26.2, Transparenz 274/26 gegen 274.5/26.2 (je 38 × 38,
+  18-%-Weiß, Radius 12, ohne Rand/Schatten, Symbol 19), Bildvergleich gleich; dreimal in HCC und
+  zweimal in FitTrack umgeschaltet → beide Welten zeigen jedes Mal dieselbe Stufe; keine neuen
+  Konsolenfehler. NICHT gesehen: iPhone.

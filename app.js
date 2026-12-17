@@ -3601,6 +3601,8 @@ function toggleGlasModus() {
   const umschalten = () => {
     try { localStorage.setItem(GLAS_KEY, String((glasStufe() + 1) % 3)); } catch {}   // v596: drei Stufen
     applyGlasModus();
+    // v627: Die Health-Welt folgt (gemeinsamer Speicher, Nachricht für die offene Seite).
+    if (typeof _healthNachricht === 'function') _healthNachricht({ fittrack: 'glas', stufe: glasStufe() });
     // Diagramme neu zeichnen: Achsen- und Rasterfarben kommen aus JS, nicht aus dem CSS.
     _zeichneAlleDiagrammeNeu();
   };
@@ -14259,8 +14261,19 @@ window.addEventListener('message', async (e) => {
   const d = e.data || {};
   if (d.fittrack === 'bereit') {
     _healthRaenderSenden();
+    _healthNachricht({ fittrack: 'glas', stufe: glasStufe() });
   } else if (d.fittrack === 'welt') {
     weltWechseln(d.ziel);
+  } else if (d.fittrack === 'glas') {
+    // v627 (Leonard-Wunsch): In der Health-Welt umgeschaltet → FitTrack übernimmt die Stufe
+    // (ohne Überblendung, FitTrack ist dabei verdeckt). Nur bei echter Änderung.
+    // Verglichen wird mit der ANGEZEIGTEN Stufe, nicht mit dem Speicher: den teilen sich beide
+    // Welten, er steht also schon auf dem neuen Wert.
+    const h = document.documentElement.classList;
+    if (![0, 1, 2].includes(d.stufe) || d.stufe === (h.contains('glas-voll') ? 2 : h.contains('glas') ? 1 : 0)) return;
+    try { localStorage.setItem(GLAS_KEY, String(d.stufe)); } catch {}
+    applyGlasModus();
+    _zeichneAlleDiagrammeNeu();
   } else if (d.fittrack === 'token-anfrage') {
     try {
       const token = (runToken && Date.now() < runTokenExp) ? runToken : await runRequestToken({ interactive: false });
