@@ -329,6 +329,8 @@ grep -n "fittrack-v" sw.js
   „Laufstrecke“ — HCC liest dafür `ft_workouts`, `ft_exercises`, `ft_koerpergewicht` (nur lesen)
   und rechnet wie `calcVolume`. Wer die Volumenrechnung oder das Format dieser Schlüssel in
   FitTrack ändert, muss `fitTrackGymTage()` in HCC mitziehen.
+  Seit `hcc-v260` als Verlauf in HCCs Tabfarbe; „Trainingszeit“ und alle Median-Zeilen sind
+  in der Health-Welt entfallen.
 - Tabfarben der Health-Welt bleiben HCCs eigene (Herz, Schlaf, Training) — Leonard-Entscheidung
   17.12.2026, keine Angleichung an FitTrack. Nur die Übersicht hat in beiden Welten FitTracks Farbe.
 - Lokal testen: Symlink `health-dashboard` (siehe Dateien); HCCs Prüfstand
@@ -523,7 +525,8 @@ steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymp
   kein Springen). Planlisten unten 5.75px (die Wochentagsspalte hält 8.25px für das Heute-Feld
   frei). Herocard-Knöpfe 63.6px. Ausnahme: „Volumen pro Muskelgruppe" ist auf die Höhe der
   Volumenkarte gestreckt und deshalb oben/unten 25px.
-- Tab-Kopfzeilen gleich hoch (`--ph-h`), Knöpfe oben rechts 38px (`--ph-btn`).
+- Tab-Kopfzeilen gleich hoch (`--ph-h` 74px), Knöpfe oben rechts 38px (`--ph-btn`); seit v628
+  18px Polster unter den Knöpfen bis zum ersten Abschnitt (wie die Kopfzeile der Health-Welt).
 - **Ein Ausklapp-Pfeil** für die App (`.aex-v2-chev` + `AEX_CHEV_SVG`), rechts, zugeklappt nach
   unten, aufgeklappt 180°. Viele Stellen klappen inzwischen ohne Pfeil über den Titel.
 - **Bewegung:** Klappen 200ms über `_klappBewegung` / `_boxFahren` (Höhe UND Polster), immer mit
@@ -1054,3 +1057,10 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   18-%-Weiß, Radius 12, ohne Rand/Schatten, Symbol 19), Bildvergleich gleich; dreimal in HCC und
   zweimal in FitTrack umgeschaltet → beide Welten zeigen jedes Mal dieselbe Stufe; keine neuen
   Konsolenfehler. NICHT gesehen: iPhone.
+- **v628 (17.12.2026, Leonard-Wunsch):** Beim Weltwechsel standen die Karten in FitTrack näher an
+  der Titelzeile als in der Health-Welt (8 gegen 18px). Tab-Kopfzeilen (Übersicht, Training,
+  Plan) unten 18px Polster, `--ph-h` 64 → 74px; Vollbildseiten unverändert. Dazu in HCC
+  `hcc-v260` (Volumen als Verlauf, Trainingszeit und Mediane weg, Legenden ohne Datensymbol).
+  GEMESSEN (Preset mobile, HCC im echten Rahmen mit Prüfstand-Daten): Knopf-Unterkante → erster
+  Abschnitt FitTrack 64 → 82 in allen drei Tabs, Health-Welt 64.2 → 82.4; Querformat 1100px
+  ebenso; CSS-Klammern ausgeglichen; keine neuen Konsolenfehler. NICHT gesehen: iPhone.

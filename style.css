@@ -526,7 +526,7 @@ body.theme-plans .hist-action-dd {
    Der Wert ist die natuerliche Hoehe der Uebersicht: 16px Polster + 38px Knopf + 2px Rand + 8px.
    Die Vollbild-Overlays (Plan-Detail, Trainingstag, Einstellungen) sind ausgenommen — sie haben
    eine eigene Kopfzeile mit Zurueck-Pfeil. */
-:root { --ph-h: 64px; }
+:root { --ph-h: 74px; }   /* v628: 16 + 38 + 2 + 18 — Abstand Knopf → erster Abschnitt wie im Health Command Center */
 /* Einheitliche Groesse ALLER Knoepfe oben rechts in den Tabs (Uebersicht: Sicherungs-Chip,
    Zahnrad, Glas-Knopf; Uebungen: Filter, Alle ein-/ausklappen, Neu; Plaene: Neu).
    Eine Variable, damit sie nicht wieder auseinanderlaufen — 36px und 38px standen frueher
@@ -537,6 +537,7 @@ body.theme-plans .hist-action-dd {
    derselben Stelle. Die Overlays behalten ihre eigene Ausrichtung. */
 .ph:not(.plan-detail-ph):not(.ph-with-back) {
   min-height: var(--ph-h); box-sizing: border-box; align-items: flex-end;
+  padding-bottom: 18px;   /* v628 (Leonard-Wunsch): wie die Kopfzeile der Health-Welt (18px) */
 }
 /* Kopfzeile mit Zurück-Pfeil: Titel schließt links an den Pfeil an, statt nach rechts zu rutschen. */
 .ph-with-back { justify-content: flex-start; gap: 10px; align-items: center; }
