@@ -3331,6 +3331,8 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
   cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
 }
 .cal-stats-btn:active { opacity: .6; }
+/* v624: Filtername ohne Kennzahl (Uebersicht ohne laufenden Plan) — kleine durchscheinende Pille. */
+.cal-filter-name { display: inline; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,.18); color: #fff; }
 .cal-day.future { opacity: .45; }
 /* Rand-Tage der ersten/letzten Woche, die noch ins Vor- bzw. Folgejahr fallen */
 .cal-day.outside { opacity: .25; pointer-events: none; }

@@ -6860,6 +6860,8 @@ let _calFilter = 'beide';                          // 'beide' | 'kraft' | 'lauf'
 const _CAL_FILTER_FOLGE = { beide: 'kraft', kraft: 'lauf', lauf: 'beide' };
 // Der Titel BENENNT den Filter, statt ihn als Zusatz anzuhaengen (Leonard-Wunsch 01.09.2026).
 const _CAL_FILTER_TITEL = { beide: 'Trainingskalender', kraft: 'Gymkalender', lauf: 'Laufkalender' };
+// v624: Kurzname des Filters, steht ohne Kennzahl oben rechts im Uebersichts-Kalender.
+const _CAL_FILTER_NAME = { beide: 'Gym + Lauf', kraft: 'Gym', lauf: 'Lauf' };
 // ── TRAININGSKALENDER DER UEBERSICHT EIN- UND AUSKLAPPBAR (v479, 24.10.2026, Leonard-Wunsch) ──
 // Eingeklappt stehen nur Titel und Kennzahl (Absolvierungsquote); Zeitraum-Wechsler, Kreispfeil,
 // Raster und Fusszeile erscheinen erst ausgeklappt (Leonard-Entscheidungen: beide ausblenden,
@@ -7549,6 +7551,12 @@ function _calKopfSetzen(id, z) {
     } else {
       kennzahl = teil('lauf', laufText);
     }
+  }
+  // v624 (Leonard-Wahl „Variante A"): Bleibt die Kennzahl der Uebersicht leer (kein Plan fuer die
+  // gezeigte Sportart, Jahresansicht), war der Filter-Schalter unsichtbar und der Kalender liess
+  // sich nicht mehr wechseln. Dann steht dort der Name des Filters als kleine Pille.
+  if (id === 'cal' && !kennzahl) {
+    kennzahl = `<span class="cal-filter-name">${_CAL_FILTER_NAME[_calFilter] || 'Gym + Lauf'}</span>`;
   }
   // Die Serie gehoert zu GENAU EINER Sportart und beschreibt den STAND VON HEUTE: nur im
   // Einzelkalender des Plan-Tabs und nur im laufenden Jahr (Leonard-Wuensche 06. und 14.09.2026).

@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v623**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v624**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -352,7 +352,9 @@ iOS ab) und das unsichtbare sticky Kind `.cal-sticky-anchor`.
 gewählten Tag, Titel klappt die Tageszeilen auf) · Trainingskalender als LETZTER Abschnitt (v571;
 `#ov-cal-card` in `#ov-cal-abschnitt`, einklappbar über den Titel — eingeklappt ist die Karte
 ganz weg, startet zu; Kennzahl oben rechts seit v595 NUR bei laufendem Plan: die Quote der
-Sportart(en) mit Plan, sonst und in Jahresansichten leer). Keine Herocard mehr.
+Sportart(en) mit Plan; bleibt sie leer — kein Plan für die gezeigte Sportart, Jahresansicht —,
+steht dort seit v624 der Filtername „Gym + Lauf“/„Gym“/„Lauf“ als Pille `.cal-filter-name`,
+damit der Filter-Schalter `#cal-stats` antippbar bleibt). Keine Herocard mehr.
 
 **Training → Gym**: Herocard „Heute" (`buildHeuteHero`, Knopf nennt den Gymtag, Titel klappt die
 Übungsvorschau auf) · „Diese Woche" (`renderGymWoche`, wischbar über die Planwochen, Diagramm
@@ -981,3 +983,10 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   entfernt: `--schleier-t` (20px, nur installierte App im Hochformat, seit v364) samt Media-Query
   weg; `.screen` und `.plan-detail-overlay` oben wieder `--safe-t` + 8px. GEPRÜFT: CSS-Klammern
   ausgeglichen. NICHT gesehen: installierte App auf dem iPhone (im Browser greift die Regel nie).
+- **v624 (17.12.2026, Leonard-Wahl „Variante A“ aus vier Mockups):** Übersicht, Trainingskalender:
+  Ohne laufenden Plan war die Kennzahl oben rechts leer und damit der Filter-Schalter
+  (Trainings-/Gym-/Laufkalender) unsichtbar. Jetzt steht dort dann der Filtername als kleine
+  durchscheinende Pille (`_CAL_FILTER_NAME`, `.cal-filter-name`, `display: inline`, damit der Kopf
+  15px hoch bleibt). GEMESSEN (Preset mobile, ohne Pläne): Tipp schaltet „Gym + Lauf“ → „Gym“ →
+  „Lauf“ → „Gym + Lauf“, Titel wechselt mit; Kopf 15px mit und ohne Pille; keine Konsolenfehler.
+  Mit laufendem Plan unverändert (Pille nur, wenn die Kennzahl leer wäre).
