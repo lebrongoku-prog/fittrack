@@ -325,6 +325,8 @@ grep -n "fittrack-v" sw.js
   Transparenzmodus wie `html.glas #bottom-nav` in FitTrack.
   Seit `hcc-v258`: Legenden rechts neben dem Kartentitel (gekürzt, wenn nötig), keine
   Zwischentitel mehr in den ausgeklappten Einblicken.
+- Tabfarben der Health-Welt bleiben HCCs eigene (Herz, Schlaf, Training) — Leonard-Entscheidung
+  17.12.2026, keine Angleichung an FitTrack. Nur die Übersicht hat in beiden Welten FitTracks Farbe.
 - Lokal testen: Symlink `health-dashboard` (siehe Dateien); HCCs Prüfstand
   `.claude/_render-test.html` braucht für den Rahmen eine Kopie mit Pfaden `/health-dashboard/…`
   (nach dem Test löschen). Beide Service Worker deregistrieren.
