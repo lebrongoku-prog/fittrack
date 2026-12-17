@@ -323,6 +323,8 @@ grep -n "fittrack-v" sw.js
 - Seit `hcc-v257` (17.12.2026, nur HCC geändert): Kartentitel der Health-Welt stehen wie
   FitTracks Abschnittstitel über der Karte (Großbuchstaben, weiß), die Tableiste folgt dem
   Transparenzmodus wie `html.glas #bottom-nav` in FitTrack.
+  Seit `hcc-v258`: Legenden rechts neben dem Kartentitel (gekürzt, wenn nötig), keine
+  Zwischentitel mehr in den ausgeklappten Einblicken.
 - Lokal testen: Symlink `health-dashboard` (siehe Dateien); HCCs Prüfstand
   `.claude/_render-test.html` braucht für den Rahmen eine Kopie mit Pfaden `/health-dashboard/…`
   (nach dem Test löschen). Beide Service Worker deregistrieren.
