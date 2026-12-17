@@ -22,10 +22,11 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v625**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v626**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
+| `health-dashboard` (Symlink, nur lokal, in `.git/info/exclude`) | zeigt auf `../Health Dashboard` — damit der Testserver die Health-Welt unter `/health-dashboard/` ausliefert wie GitHub Pages |
 
 Die früheren lokalen Altdateien (`app.js.bak-daymodel`, `Trainings JSONs/`,
 `prompt-farbuebergang-tabs.md`) liegen seit dem 11.11.2026 im macOS-Papierkorb.
@@ -294,6 +295,29 @@ grep -n "fittrack-v" sw.js
   deutlich vom Betrachter weg (Tiefenanteil der Richtung Schulter → Ellbogen > 0.15) — dann
   danach (Kugel vorne). Seit v621 beginnt der Oberarm am RAND der Kugel (8 vom Schulterpunkt
   entlang Schulter → Ellbogen), nicht in ihrer Mitte.
+
+### Zwei Welten: FitTrack + Health Command Center (v626, Etappe 1 der Fusion)
+- Weltschalter mittig in der Kopfzeile der Übersicht (`.welt-schalter`, Hantel | EKG, Pille wie
+  `.ph-gear`, oben 18px = Oberkante der Kopfknöpfe). Tipp aufs EKG → `weltWechseln('health')`:
+  `html.welt-health` blendet `#welt-health` (fest, z-index 5000, über allem) mit dem Rahmen
+  `#health-rahmen` ein. Health Command Center (HCC, eigenes Repo `health-dashboard`, Ordner
+  `../Health Dashboard`) läuft darin UNVERÄNDERT als eigene App unter `/health-dashboard/?eingebettet=1`
+  (gleicher Ursprung `lebrongoku-prog.github.io`), wird 1.5 s nach dem Start vorgeladen und
+  zeigt in seiner Übersicht denselben Schalter (EKG aktiv) — Tipp auf die Hantel → zurück.
+- Nachrichten per `postMessage` (Feld `fittrack`, nur gleicher Ursprung + eigener Rahmen):
+  HCC → 'bereit' / 'welt' / 'token-anfrage'; FitTrack → 'safe' {t,r,b,l} (Geräteränder, im
+  Rahmen liefert iOS 0) / 'token' / 'token-fehler'.
+- Google-Anmeldung der Health-Welt: Google verweigert HCCs Umleitung im Rahmen. FitTrack holt
+  den Zugang über `runRequestToken` (gleiches Recht `spreadsheets.readonly`, Client von FitTrack)
+  und reicht ihn weiter; HCC speichert ihn als `g_token`/`g_expiry` und lädt neu.
+- Der Rahmen wird mit der 115-%-Anzeige mitvergrößert (HCC sieht 326px Breite); HCC gleicht
+  das mit `html.eingebettet` aus (`--skala: 1.15`, Schriftstufen wie FitTrack, kein
+  Schleier-Abstand, Titelzeile auf FitTrack-Höhe). Gleicher Ursprung = gemeinsamer
+  `localStorage` (FitTrack `ft_*`, HCC `hcc_*`/`g_*` — keine Überschneidung; FitTrack sichert
+  nur seine eigenen Schlüssel).
+- Lokal testen: Symlink `health-dashboard` (siehe Dateien); HCCs Prüfstand
+  `.claude/_render-test.html` braucht für den Rahmen eine Kopie mit Pfaden `/health-dashboard/…`
+  (nach dem Test löschen). Beide Service Worker deregistrieren.
 
 ### Sicherung
 - Drive (`driveSync`, `collectLocalData`/`driveApplyCloudData`, Format version 4). Token-Anfragen
@@ -993,3 +1017,16 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 - **v625 (17.12.2026, Leonard-Wunsch):** Filtername „Gym + Lauf“ im Kopf des Übersichts-Kalenders
   ohne Hintergrund (nur weißer Text wie die Kennzahl). GEMESSEN (Preset mobile): Hintergrund
   transparent, rechtsbündig am Kopf, Kopf 15px; keine Konsolenfehler.
+- **v626 (17.12.2026, Leonard-Wahl „Variante A“, Etappe 1 der Fusion):** Weltschalter in der
+  Übersicht, Health Command Center als eingebettete Health-Welt (siehe Architektur „Zwei Welten“).
+  Leonard-Vorgaben: Wischmechanik von FitTrack (in HCC übernommen: ohne Schwung, Tabwechsel blendet
+  die Tableiste aus), Übersicht in beiden Welten in der FitTrack-Farbe (HCC hatte schon denselben
+  Verlauf), Schriftgrößen von FitTrack (in HCC: 13/15/18/19/21 auf dem Bildschirm). HCC dazu
+  `hcc-v255`. GEMESSEN (Preset mobile, HCC mit Prüfstand-Daten): Schalter in beiden Welten bei
+  x 112 / y 26, 102 × 38; echter Tipp aufs EKG → Health-Welt, auf die Hantel → zurück; HCC sieht
+  326px, Text 18 / Kartentitel 19 / Tableiste 13 auf dem Bildschirm, kein Überlauf in den vier
+  Tabs, Zeitleiste passt (endet bei 318); Tabwechsel blendet die HCC-Tableiste aus;
+  Anmeldeseite der Health-Welt mit Schalter oben; Weitergabe des Zugangs mit Testzugang
+  durchgespielt; Querformat 957px: beide Schalter bei 428/26; keine neuen Konsolenfehler.
+  NICHT gesehen: iPhone — echte Google-Anmeldung im Rahmen (Fenster von FitTrack aus dem Tipp im
+  Rahmen), Geräteränder, Wischen in der Health-Welt.

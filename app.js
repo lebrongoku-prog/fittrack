@@ -14202,3 +14202,74 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
     }, ANIM_MS);
   }, { passive: true });
 }
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ZWEI WELTEN (v626, Leonard-Wahl „Variante A", Etappe 1 der Fusion mit Health Command
+// Center). Der Weltschalter in der Übersicht blendet Health Command Center (HCC) als
+// eingebettete Seite über die ganze App. Beide Apps liegen unter derselben Adresse
+// (lebrongoku-prog.github.io), also gleicher Ursprung: Nachrichten nur von dort und nur
+// vom eigenen Rahmen annehmen. Der Code von HCC bleibt getrennt (eigenes Repo); er
+// erkennt die Einbettung an `?eingebettet=1`.
+// Nachrichten (Feld `fittrack`):
+//   HCC → FitTrack: 'bereit' (geladen), 'welt' {ziel:'fit'} (Schalter), 'token-anfrage'.
+//   FitTrack → HCC: 'safe' {t,r,b,l} (Ränder des Geräts — im Rahmen liefert iOS dafür 0),
+//                   'token' {token, gueltigBis} bzw. 'token-fehler' {meldung}.
+// Google-Anmeldung: HCC leitete dafür die ganze Seite zu Google um; im Rahmen verweigert
+// Google das. Deshalb holt FitTrack den Zugang über seinen Laufdaten-Zugang (`runRequestToken`,
+// dasselbe Recht „Tabellen lesen") und reicht ihn weiter.
+// ═══════════════════════════════════════════════════════════════════════════
+const HEALTH_PFAD = '/health-dashboard/?eingebettet=1';
+let _welt = 'fit';
+function _healthRahmen() { return document.getElementById('health-rahmen'); }
+function healthRahmenLaden() {
+  const f = _healthRahmen();
+  if (f && !f.getAttribute('src')) f.src = HEALTH_PFAD;
+}
+function _healthNachricht(d) {
+  const f = _healthRahmen();
+  if (f && f.getAttribute('src') && f.contentWindow) f.contentWindow.postMessage(d, location.origin);
+}
+// Ränder des Geräts in CSS-Pixeln (dieselben, mit denen `--safe-*` rechnet).
+function _geraeteRaender() {
+  const p = document.createElement('div');
+  p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;' +
+    'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.appendChild(p);
+  const cs = getComputedStyle(p);
+  const r = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0,
+              b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+  p.remove();
+  return r;
+}
+function _healthRaenderSenden() { _healthNachricht({ fittrack: 'safe', ..._geraeteRaender() }); }
+function weltWechseln(ziel) {
+  ziel = ziel === 'health' ? 'health' : 'fit';
+  if (ziel === _welt) return;
+  _welt = ziel;
+  if (ziel === 'health') { healthRahmenLaden(); _healthRaenderSenden(); }
+  document.documentElement.classList.toggle('welt-health', ziel === 'health');
+  const lage = document.getElementById('welt-health');
+  if (lage) lage.setAttribute('aria-hidden', ziel === 'health' ? 'false' : 'true');
+}
+window.addEventListener('message', async (e) => {
+  if (e.origin !== location.origin) return;
+  const f = _healthRahmen();
+  if (!f || e.source !== f.contentWindow) return;
+  const d = e.data || {};
+  if (d.fittrack === 'bereit') {
+    _healthRaenderSenden();
+  } else if (d.fittrack === 'welt') {
+    weltWechseln(d.ziel);
+  } else if (d.fittrack === 'token-anfrage') {
+    try {
+      const token = (runToken && Date.now() < runTokenExp) ? runToken : await runRequestToken({ interactive: false });
+      _healthNachricht({ fittrack: 'token', token, gueltigBis: runTokenExp });
+    } catch (err) {
+      _healthNachricht({ fittrack: 'token-fehler', meldung: String((err && err.message) || err) });
+    }
+  }
+});
+window.addEventListener('resize', () => { if (_healthRahmen()?.getAttribute('src')) _healthRaenderSenden(); });
+// Kurz nach dem Start im Hintergrund vorladen, damit der erste Wechsel sofort geht.
+window.addEventListener('load', () => setTimeout(healthRahmenLaden, 1500));
