@@ -374,7 +374,7 @@ grep -n "fittrack-v" sw.js
 - `showScreen` = harter Wechsel; `wischeZuTab` = Wischbewegung (`_tabFahrt`, Snap währenddessen aus,
   Notbremse).
 - Theme je Tab über `body.theme-*` und `THEME_GRADIENTS` (Übersicht Cyan, Training Grün — grau,
-  wenn auf der gezeigten Seite heute nichts ansteht —, Plan Amber, Einstellungen Hellblau). Alle
+  wenn auf der gezeigten Seite heute nichts ansteht —, Plan Kobaltblau `#172554→#2563EB` (seit v630, vorher Amber), Einstellungen Hellblau). Alle
   Vollbildseiten außer `mehr` tragen das Plan-Theme.
 
 ### ⚠️ AM WISCHEN NICHTS ÄNDERN
@@ -1077,3 +1077,11 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   wirkt auf die Muskelkarte; Querformat 1100px Muskel- und PR-Karte nebeneinander; HCC 3M/12M
   „Okt, Nov, Dez“, Y „2026“, Jahresvergleich „Dez 26“, 0 Infofelder, alle Datenlinien 3px; keine
   neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v630 (17.12.2026, Leonard-Wahl „Variante B“ aus vier Blautönen):** Tabfarbe Plan Kobaltblau
+  statt Amber: Verlauf `#172554→#2563EB` (`THEME_GRADIENTS.plans`, Plan-/Gymtag-/Laufplan-Detail,
+  Stats, Fenster „Aus den Gymtagen“), `--accent #2563EB`, `--accent-soft #DBEAFE`,
+  `--accent-dark #172554`; hervorgehobene Kalenderwoche, „Wn“ im Glas-Modus, Status-Chip „läuft“
+  (jetzt gefüllt blau, weil „kommt noch“ schon hellblau ist). Bewusst amber gelassen: Hinweis
+  „Stillstand“ (Warnhinweis, kein Tab-Akzent) und Konfetti. GEMESSEN (Preset mobile): Plan-Tab
+  und alle vier Vollbildseiten mit neuem Verlauf, `--accent` rgb(37,99,235), Statusleiste
+  rgb(23,37,84), Glas-Modus lesbar; keine neuen Konsolenfehler. NICHT gesehen: iPhone.

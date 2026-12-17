@@ -882,7 +882,7 @@ const THEME_GRADIENTS = {
   // (Leonard-Wunsch 08.09.2026). Gleicher Winkel, gleicher Hell-Dunkel-Sprung — nur die
   // Farbe faellt weg. Das Gruen ist ein Versprechen; ohne Training gibt es keins.
   'workouts-grau': 'linear-gradient(135deg, #334155, #94A3B8)',
-  plans:     'linear-gradient(135deg, #78350F, #F59E0B)',
+  plans:     'linear-gradient(135deg, #172554, #2563EB)',   // v630 Kobaltblau (vorher Amber)
   mehr:      'linear-gradient(135deg, #DBEAFE, #DBEAFE)',   // solid hellblau, kein sichtbarer Verlauf
 };
 
@@ -5579,7 +5579,7 @@ function _zeichneKmDiagramm(welches, plan, mo, alt) {
   // In der Laufplan-Detailansicht tragen die Saeulen die TABFARBE des Plan-Tabs (Amber,
   // 22.09.2026, Leonard-Wunsch) — dort geht es um den Plan, nicht um die Sportart. Gelesen wird
   // `--accent` vom Body, damit die Farbe an einer Stelle steht.
-  const tabFarbe = (getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#F59E0B');
+  const tabFarbe = (getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#2563EB');
   const pal = (cfg.nurPlan || cfg.nurIst)
     ? { vorbei: tabFarbe, vorbeiMatt: _withAlpha(tabFarbe, 0.55), plan: tabFarbe, planMatt: _withAlpha(tabFarbe, 0.55) }
     : _laufKmPalette(aufGlas);
@@ -5996,7 +5996,7 @@ function renderPlanVolumen(plan) {
   const vorbei = daten.filter(d => d.vorbei && !d.rest);
   const schnitt = vorbei.length ? vorbei.reduce((a, d) => a + d.vol, 0) / vorbei.length : null;
   document.getElementById('plan-vol-schnitt').textContent = schnitt != null ? 'Ø ' + fmtVol(schnitt) : '';
-  const farbe = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#F59E0B';
+  const farbe = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#2563EB';
   _planVolChart = _gymVolChartBauen(document.getElementById('plan-vol-chart'), daten,
     daten.map(() => farbe), farbe, schnitt, false);
 }

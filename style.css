@@ -120,11 +120,11 @@ body.theme-workouts {
   --gradient-from:      #064E3B;
 }
 body.theme-plans {
-  --accent:             #F59E0B;
-  --accent-bg:          rgba(245, 158, 11, 0.12);
-  --accent-soft:        #FEF3C7;       /* amber-100 */
-  --accent-dark:        #78350F;
-  --gradient-from:      #78350F;
+  --accent:             #2563EB;       /* v630: Kobaltblau (Leonard-Wahl „Variante B“), vorher Amber */
+  --accent-bg:          rgba(37, 99, 235, 0.12);
+  --accent-soft:        #DBEAFE;       /* blue-100 */
+  --accent-dark:        #172554;
+  --gradient-from:      #172554;
 }
 /* body.theme-mehr keeps the default (blue) */
 /* Nur html bekommt den var(--bg)-Background — body bleibt transparent, damit die
@@ -474,15 +474,15 @@ body.theme-plans .hist-action-dd {
 #screen-workouts,
 #screen-plans     { background: transparent; }
 #screen-mehr      { background: var(--bg); }
-/* Plan-Detail teilt Theme mit Plans (Amber). */
-#screen-plan-detail    { background: linear-gradient(135deg, #78350F, #F59E0B); }
-#screen-day-detail     { background: linear-gradient(135deg, #78350F, #F59E0B); }
-#screen-runplan-detail { background: linear-gradient(135deg, #78350F, #F59E0B); }
+/* Plan-Detail teilt Theme mit Plans (Kobaltblau, seit v630; vorher Amber). */
+#screen-plan-detail    { background: linear-gradient(135deg, #172554, #2563EB); }
+#screen-day-detail     { background: linear-gradient(135deg, #172554, #2563EB); }
+#screen-runplan-detail { background: linear-gradient(135deg, #172554, #2563EB); }
 #screen-gymtage,
 #screen-wettkaempfe,
 #screen-lauf-favoriten,
 #screen-exercises,
-#screen-stats          { background: linear-gradient(135deg, #78350F, #F59E0B); }   /* v480, v512 */
+#screen-stats          { background: linear-gradient(135deg, #172554, #2563EB); }   /* v480, v512 */
 
 /* ─── Bottom Nav ─── */
 #bottom-nav {
@@ -731,7 +731,7 @@ body .abschnitt-kopf .rb-zu { color: #fff; }
 .gymtag-wahl-raster {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
   padding: 14px; border-radius: 14px;
-  background: linear-gradient(135deg, #78350F, #F59E0B);
+  background: linear-gradient(135deg, #172554, #2563EB);
 }
 .gymtag-wahl-raster > .plan-day-empty { grid-column: 1 / -1; color: rgba(255,255,255,.9); }
 /* v463: Abschnitte „In diesem Plan" / „Weitere Gymtage" — weiss in Grossbuchstaben wie die
@@ -829,7 +829,7 @@ body .abschnitt-kopf .rb-zu { color: #fff; }
   padding: 4px 9px; border-radius: 6px; flex-shrink: 0;
   text-transform: none;
 }
-.plan-status-chip-active   { background: #FEF3C7; color: #78350F; }   /* Amber */
+.plan-status-chip-active   { background: #2563EB; color: #fff; }   /* v630 Tabfarbe Kobaltblau, gefuellt — „kommt noch“ ist schon hellblau */
 .plan-status-chip-future   { background: #DBEAFE; color: #1E3A8A; }   /* Blau (kommt noch) */
 .plan-status-chip-past     { background: var(--card2); color: var(--text3); }
 .plan-status-chip-archived { background: var(--card2); color: var(--text3); }
@@ -2848,10 +2848,10 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    Aussehen des Balkens bleiben gleich. */
 .lcal-fuss .lauf-wochen-scroll { margin-left: -6px; margin-right: -6px; }
 .lcal-fuss .lauf-wochen-seite { box-sizing: border-box; padding-left: 6px; padding-right: 6px; overflow-x: clip; }
-.cal-week.wk-hl { background: rgba(245,158,11,.22); border-radius: 8px; box-shadow: 0 0 0 3px rgba(245,158,11,.22); }
+.cal-week.wk-hl { background: rgba(37,99,235,.18); border-radius: 8px; box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
 .cal-planname.cal-wnr.wk-hl { background: var(--accent); color: #fff; border-radius: 5px; }
 /* Im Transparenz-Modus ist die Tabfarbe weiss — sonst stuende „W5" weiss auf weiss. */
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .cal-planname.cal-wnr.wk-hl { background: rgba(255,255,255,.92); color: #92400E; }
+html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .cal-planname.cal-wnr.wk-hl { background: rgba(255,255,255,.92); color: #1E3A8A; }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .cal-week.wk-hl { background: rgba(255,255,255,.2); box-shadow: 0 0 0 3px rgba(255,255,255,.2); }
 .lp-feld, .lp-notiz { height: 38px; box-sizing: border-box; }
 .lp-feld {
@@ -3392,8 +3392,8 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 .lcal-fuss-titel b.rest { color: var(--accent); }
 /* Hervorgehobene Woche, die zugleich Rest Week ist: weiss auf der gefuellten Marke (sonst orange auf orange). */
 .cal-planname.cal-wnr.wk-hl.rest { color: #fff; }
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .cal-planname.cal-wnr.wk-hl.rest { color: #92400E; }
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .cal-planname.cal-wnr.rest { color: #FDE68A; }
+html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .cal-planname.cal-wnr.wk-hl.rest { color: #1E3A8A; }
+html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .cal-planname.cal-wnr.rest { color: #BFDBFE; }
 /* v559: „Rest" unter dem Gym-Balken in der Spalte einer Rest Week (Farbe = Gymplan, im
    Transparenz-Modus weiss ueber `--cal-plan-color`). */
 .cal-rest {
