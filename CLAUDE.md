@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v622**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v623**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -490,8 +490,8 @@ steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymp
   Ansichtswechsel `_ansichtWechsel`, Listenzeile löschen `_zeileWegKlappen`, Blätter fahren beim
   Schließen hinunter (`closeModal`, `MODAL_AUS_MS`). Bei `prefers-reduced-motion` sofort.
   Kein `animationend` als Auslöser verwenden.
-- Statusleiste bleibt `black-translucent`; in der installierten App rückt der Inhalt um
-  `--schleier-t` (20px) nach unten (iOS-27-Schleier).
+- Statusleiste bleibt `black-translucent`; oberes Polster aller Seiten = `--safe-t` + 8px. Den
+  Zusatzabstand gegen den iOS-27-Schleier (`--schleier-t`, 20px) gibt es seit v623 nicht mehr.
 - Karten mit eigenem Scrollbereich und reine Formulare haben keine Tipp-Animation.
 - Kein `backdrop-filter` auf dem Seitenschalter (dunkle Linie auf iOS).
 
@@ -977,3 +977,7 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   „fittrack-8124“), weil 8123 von einer anderen App belegt war. GEMESSEN (Preset mobile, ohne
   Pläne): Gym „Aktuell kein laufender Gymplan“, Laufen „Aktuell kein laufender Laufplan“; mit
   Test-Laufplan Di/Do/So → Zeilen wie bisher; keine Konsolenfehler.
+- **v623 (17.12.2026, Leonard-Wunsch):** Vergrößertes Polster oben (Statusleiste → Titelzeile)
+  entfernt: `--schleier-t` (20px, nur installierte App im Hochformat, seit v364) samt Media-Query
+  weg; `.screen` und `.plan-detail-overlay` oben wieder `--safe-t` + 8px. GEPRÜFT: CSS-Klammern
+  ausgeglichen. NICHT gesehen: installierte App auf dem iPhone (im Browser greift die Regel nie).
