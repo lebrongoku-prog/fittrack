@@ -325,6 +325,10 @@ grep -n "fittrack-v" sw.js
   Transparenzmodus wie `html.glas #bottom-nav` in FitTrack.
   Seit `hcc-v258`: Legenden rechts neben dem Kartentitel (gekürzt, wenn nötig), keine
   Zwischentitel mehr in den ausgeklappten Einblicken.
+- Seit `hcc-v259` (17.12.2026): Karte „Trainingsvolumen“ im Tab Training der Health-Welt unter
+  „Laufstrecke“ — HCC liest dafür `ft_workouts`, `ft_exercises`, `ft_koerpergewicht` (nur lesen)
+  und rechnet wie `calcVolume`. Wer die Volumenrechnung oder das Format dieser Schlüssel in
+  FitTrack ändert, muss `fitTrackGymTage()` in HCC mitziehen.
 - Tabfarben der Health-Welt bleiben HCCs eigene (Herz, Schlaf, Training) — Leonard-Entscheidung
   17.12.2026, keine Angleichung an FitTrack. Nur die Übersicht hat in beiden Welten FitTracks Farbe.
 - Lokal testen: Symlink `health-dashboard` (siehe Dateien); HCCs Prüfstand
