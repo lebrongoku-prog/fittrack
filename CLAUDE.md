@@ -320,6 +320,9 @@ grep -n "fittrack-v" sw.js
   nachzieht. Verglichen wird mit der ANGEZEIGTEN Stufe (Klassen `glas`/`glas-voll`), nicht mit dem
   Speicher — der steht schon auf dem neuen Wert. Kopfknöpfe, Tab-Symbol (38.4px, Haus) und
   Abstände der HCC-Titelzeile sind seit v627 1:1 die von FitTrack.
+- Seit `hcc-v257` (17.12.2026, nur HCC geändert): Kartentitel der Health-Welt stehen wie
+  FitTracks Abschnittstitel über der Karte (Großbuchstaben, weiß), die Tableiste folgt dem
+  Transparenzmodus wie `html.glas #bottom-nav` in FitTrack.
 - Lokal testen: Symlink `health-dashboard` (siehe Dateien); HCCs Prüfstand
   `.claude/_render-test.html` braucht für den Rahmen eine Kopie mit Pfaden `/health-dashboard/…`
   (nach dem Test löschen). Beide Service Worker deregistrieren.
