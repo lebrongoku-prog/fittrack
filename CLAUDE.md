@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v624**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v625**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -353,7 +353,7 @@ gewählten Tag, Titel klappt die Tageszeilen auf) · Trainingskalender als LETZT
 `#ov-cal-card` in `#ov-cal-abschnitt`, einklappbar über den Titel — eingeklappt ist die Karte
 ganz weg, startet zu; Kennzahl oben rechts seit v595 NUR bei laufendem Plan: die Quote der
 Sportart(en) mit Plan; bleibt sie leer — kein Plan für die gezeigte Sportart, Jahresansicht —,
-steht dort seit v624 der Filtername „Gym + Lauf“/„Gym“/„Lauf“ als Pille `.cal-filter-name`,
+steht dort seit v624 der Filtername „Gym + Lauf“/„Gym“/„Lauf“ (`.cal-filter-name`, seit v625 ohne Hintergrund),
 damit der Filter-Schalter `#cal-stats` antippbar bleibt). Keine Herocard mehr.
 
 **Training → Gym**: Herocard „Heute" (`buildHeuteHero`, Knopf nennt den Gymtag, Titel klappt die
@@ -990,3 +990,6 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   15px hoch bleibt). GEMESSEN (Preset mobile, ohne Pläne): Tipp schaltet „Gym + Lauf“ → „Gym“ →
   „Lauf“ → „Gym + Lauf“, Titel wechselt mit; Kopf 15px mit und ohne Pille; keine Konsolenfehler.
   Mit laufendem Plan unverändert (Pille nur, wenn die Kennzahl leer wäre).
+- **v625 (17.12.2026, Leonard-Wunsch):** Filtername „Gym + Lauf“ im Kopf des Übersichts-Kalenders
+  ohne Hintergrund (nur weißer Text wie die Kennzahl). GEMESSEN (Preset mobile): Hintergrund
+  transparent, rechtsbündig am Kopf, Kopf 15px; keine Konsolenfehler.
