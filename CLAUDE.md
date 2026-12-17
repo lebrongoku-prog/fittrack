@@ -336,6 +336,11 @@ grep -n "fittrack-v" sw.js
   „Ruhepuls & HRV“), gestrichelte Ø-/Ziellinien 1.5px. Neue Diagramme: `borderWidth` weglassen.
 - Tabfarben der Health-Welt bleiben HCCs eigene (Herz, Schlaf, Training) — Leonard-Entscheidung
   17.12.2026, keine Angleichung an FitTrack. Nur die Übersicht hat in beiden Welten FitTracks Farbe.
+- **Gemeinsamer Zwischenspeicher (v631/hcc-v264):** Cache Storage gilt je Ursprung, also für
+  BEIDE Apps. Jeder Service Worker löscht beim Aktivieren NUR seine eigenen alten Caches
+  (`fittrack-…` bzw. `hcc-…`). Vorher löschte jeder alle fremden — die Versionsanzeige
+  (`renderAppVersion`, liest den Cache-Namen) zeigte „unbekannt“, die andere App verlor ihren
+  Offline-Speicher.
 - Lokal testen: Symlink `health-dashboard` (siehe Dateien); HCCs Prüfstand
   `.claude/_render-test.html` braucht für den Rahmen eine Kopie mit Pfaden `/health-dashboard/…`
   (nach dem Test löschen). Beide Service Worker deregistrieren.
@@ -373,8 +378,8 @@ grep -n "fittrack-v" sw.js
   nur per Tipp auf den blanken Tab-Hintergrund.
 - `showScreen` = harter Wechsel; `wischeZuTab` = Wischbewegung (`_tabFahrt`, Snap währenddessen aus,
   Notbremse).
-- Theme je Tab über `body.theme-*` und `THEME_GRADIENTS` (Übersicht Cyan, Training Grün — grau,
-  wenn auf der gezeigten Seite heute nichts ansteht —, Plan Kobaltblau `#172554→#2563EB` (seit v630, vorher Amber), Einstellungen Hellblau). Alle
+- Theme je Tab über `body.theme-*` und `THEME_GRADIENTS` (Übersicht Cyan, Training Grün — seit v631 immer, das Grau
+  ohne anstehendes Training ist entfernt —, Plan Kobaltblau `#172554→#2563EB` (seit v630, vorher Amber), Einstellungen Hellblau). Alle
   Vollbildseiten außer `mehr` tragen das Plan-Theme.
 
 ### ⚠️ AM WISCHEN NICHTS ÄNDERN
@@ -1085,3 +1090,11 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   „Stillstand“ (Warnhinweis, kein Tab-Akzent) und Konfetti. GEMESSEN (Preset mobile): Plan-Tab
   und alle vier Vollbildseiten mit neuem Verlauf, `--accent` rgb(37,99,235), Statusleiste
   rgb(23,37,84), Glas-Modus lesbar; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v631 (17.12.2026, Leonard-Meldung „unbekannt“ + Wunsch):** (1) Einstellungen → App-Version
+  zeigte „unbekannt“: Der Service Worker von HCC (gleicher Ursprung) löschte beim Update
+  FitTracks Cache und umgekehrt. Beide löschen nur noch eigene (HCC dazu `hcc-v264`).
+  (2) Training-Tab immer grün: grauer Verlauf ohne anstehendes Training entfernt
+  (`workouts-grau`, `trainingHeuteGeplant`, `themeBgKey`). GEMESSEN (Preset mobile, ohne Pläne):
+  Caches `fittrack-v631` und `hcc-v264` nebeneinander, Anzeige „v631“; Gym und Laufen grüner
+  Verlauf; keine Konsolenfehler. Hinweis: Auf dem iPhone ist FitTracks Cache vom letzten
+  HCC-Update schon weg — die Anzeige stimmt wieder, sobald v631 installiert ist.

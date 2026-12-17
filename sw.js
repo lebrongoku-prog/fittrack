@@ -1,5 +1,5 @@
 // FitTrack Service Worker — Offline-Support
-const CACHE = 'fittrack-v630';
+const CACHE = 'fittrack-v631';
 const ASSETS = [
   './',
   './index.html',
@@ -34,7 +34,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k.startsWith('fittrack-') && k !== CACHE).map(k => caches.delete(k)))  // nur eigene löschen: HCC teilt den Ursprung (v631)
     ).then(() => self.clients.claim())
   );
 });
