@@ -4358,9 +4358,7 @@ function discardWorkout() {
 // SCREEN: VERLAUF
 // ═══════════════════════════════════════════════
 
-let volumeChart = null;
 let histRangeDays = 30;
-let volumeUnit = 'kg';   // 'kg' | 'sets'
 
 // ueber App-Restart hinweg merkt.
 
@@ -4380,31 +4378,19 @@ function setHistRange(days) {
   renderStatsPage();
 }
 
-// Kg oder Sätze — beide Möglichkeiten stehen nebeneinander, statt sich einen Knopf zu
-// teilen, der bei jedem Tipp umschlägt (Leonard-Wunsch, 20.08.2026).
-function setVolumeUnit(unit) {
-  volumeUnit = (unit === 'sets') ? 'sets' : 'kg';
-  document.querySelectorAll('#vol-unit-toggle .stats-mode-pill').forEach(p => {
-    p.classList.toggle('active', p.dataset.unit === volumeUnit);
-  });
-  renderVolumeChart(filterWorkoutsByRange(DB.getWorkouts(), histRangeDays));
-}
-
 function filterWorkoutsByRange(ws, days) {
   const cutoff = Date.now() - days * TAG_MS;
   return ws.filter(w => w.startTs >= cutoff);
 }
 
-// Rendert die 3 Stats-Karten (Volumenentwicklung, Muskelgruppen-Volumen, PRs) in der Übersicht.
+// Rendert die Stats-Karten (Muskelgruppen-Volumen, Letzte Gym Sessions, PRs).
 // Wird aus renderOverview aufgerufen — der frühere Verlauf-Tab existiert nicht mehr.
 function renderStatsPage() {
   const allWs = DB.getWorkouts();
   const ws = filterWorkoutsByRange(allWs, histRangeDays);
 
-  // ── Karte 1: Volumenentwicklung ──
-  renderVolumeChart(ws);
-
-  // ── Karte 2: Volumen pro Muskelgruppe ──
+  // ── Volumen pro Muskelgruppe ── (die Volumenentwicklung ist seit v629 entfallen;
+  // das Volumen steht als Verlauf in der Health-Welt, Tab Training)
   const volEl = document.getElementById('muscle-bars');
   if (volEl) {
     if (ws.length) renderMuscleMap(calcMuscleVolume(ws), volEl);
@@ -4423,206 +4409,6 @@ function renderStatsPage() {
       : '<p style="font-size:var(--fs-neben);color:var(--text3);text-align:center;padding:8px 0">Noch keine PRs</p>';
   }
 
-  _gleicheHoeheStatsKarten();
-}
-
-// Im HOCHFORMAT stehen „Volumenentwicklung" und „Volumen pro Muskelgruppe" untereinander und
-// gleichen ihre Hoehe nicht von allein aus. Sie sollen gleich hoch sein (Leonard-Wunsch
-// 01.09.2026), also wird die Muskelkarte auf die GEMESSENE Hoehe der Volumenkarte gesetzt.
-// Gemessen statt fest verdrahtet, weil der Kopf der Volumenkarte je nach Breite ein- oder
-// zweizeilig ist (Zeitraum-Auswahl + Kg/Saetze) und damit die Hoehe schwankt.
-// Im Querformat macht das Grid die Angleichung selbst — dort wird nichts gesetzt.
-function _gleicheHoeheStatsKarten() {
-  const karten = document.querySelectorAll('#ex-view-stats .chart-card-v2');   // v570: Karten stehen in Abschnitten
-  const vol = karten[0], mus = karten[1];
-  if (!vol || !mus) return;
-  const querformat = window.matchMedia && window.matchMedia('(min-width: 890.43px)').matches;
-  if (querformat) { mus.style.minHeight = ''; return; }
-  mus.style.minHeight = '';
-  const h = vol.getBoundingClientRect().height;
-  // Hoehe 0 heisst: Die Seite ist gerade nicht sichtbar (Vorab-Rendern) — dann nichts setzen.
-  if (h > 0) mus.style.minHeight = Math.round(h) + 'px';
-}
-
-function renderVolumeChart(ws) {
-  if (volumeChart) { volumeChart.destroy(); volumeChart = null; }
-  const canvas = document.getElementById('volume-chart');
-  const ctx = canvas.getContext('2d');
-  if (!ws.length) {
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    return;
-  }
-  const einteilung = _volEinteilung(histRangeDays);
-  const isKg = volumeUnit === 'kg';
-  const punkte = _volPunkte(ws, einteilung, isKg);
-  let vorher = null;
-  const xLabels = punkte.map(p => {
-    const lbl = einteilung.beschriftung(p.start, vorher);
-    vorher = p.start;
-    return lbl;
-  });
-  // Volle Datumsangabe für die Kopfzeile beim Antippen eines Punktes
-  const xTitles = punkte.map(p => einteilung.titel(p.start));
-  const achseInTonnen = isKg && punkte.some(p => p.val >= 1000);
-  // Weiss NUR auf dem Schleier (der Glas-Modus gilt bloss innerhalb der Tabs) — sonst laege
-  // die Linie in der Farbe des Untergrunds. Sonst die Akzentfarbe des aktiven Tabs.
-  const aufGlas = glasAktiv() && !!canvas.closest('.screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)');
-  const accent = aufGlas ? '#ffffff'
-    : (getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#0066ff');
-  const accentRGB = _hexZuRgb(accent);
-  const wertText = (v) => isKg ? fmtVol(v) : (v + ' Sätze');
-  volumeChart = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: xLabels,
-      datasets: [{
-        data: punkte.map(p => Math.round(p.val)),
-        borderColor: accent,
-        backgroundColor: (ctx2) => {
-          const g = ctx2.chart.ctx.createLinearGradient(0,0,0,200);
-          g.addColorStop(0,`rgba(${accentRGB},0.22)`);
-          g.addColorStop(1,`rgba(${accentRGB},0.00)`);
-          return g;
-        },
-        borderWidth: 2.5,
-        pointBackgroundColor: '#fff',
-        pointBorderColor: accent,
-        pointBorderWidth: 2,
-        pointRadius: 5,
-        tension: 0.35, fill: true
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      animation: { duration: 600 },
-      // Tooltip an der ganzen Spalte auslösen, nicht nur exakt auf dem Punkt: Auf dem
-      // Touchscreen ist der 5px-Punkt sonst kaum zu treffen.
-      interaction: { mode: 'index', intersect: false },
-      // Top-Padding gibt dem Badge ueber dem letzten Punkt Platz (siehe `_volLetzterPunktPlugin`).
-      layout: { padding: { top: 28 } },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          enabled: true,
-          callbacks: {
-            title: (items) => (items && items.length) ? (xTitles[items[0].dataIndex] || '') : '',
-            label: c => wertText(c.raw),
-          }
-        }
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          // Reserve ~10% ueber dem Max-Wert, damit der letzte Punkt nicht direkt am Top liegt
-          grace: '10%',
-          grid: { color: 'rgba(0,0,0,0.05)', drawBorder: false },
-          ticks: { callback: v => isKg ? volAchsenWert(v, achseInTonnen) : v, font:{size:11} }
-        },
-        // Im Wochen-Modus sind viele Labels absichtlich leer (nur Monatswechsel beschriftet) —
-        // dort darf Chart.js nichts wegskippen. Bei Tagen/Monaten schon, sonst überlappen
-        // zwölf Monatsnamen auf iPhone-Breite.
-        x: { grid: { display: false }, ticks: { font:{size:11}, autoSkip: einteilung.art !== 'week', maxRotation: 0 } }
-      }
-    },
-    // Das Badge wird sonst in derselben Farbe gefuellt wie seine Schrift — auf dem Schleier
-    // also weiss auf weiss und damit unlesbar (gemeldet 01.09.2026).
-    plugins: [_volLetzterPunktPlugin(punkte.length - 1, wertText,
-      aufGlas ? '#ffffff' : accent, aufGlas ? '#0F172A' : '#fff')]
-  });
-}
-
-// Einteilung der Volumenentwicklung nach gewähltem Zeitraum: 7 Tage = pro Tag, bis 90 Tage =
-// pro Woche, 1 Jahr = pro Monat. Kalenderwochen-Nummern („W30") sagten wenig und passten bei
-// „7 Tage" gar nicht, während „Letztes Jahr" auf acht Wochen gekappt wurde.
-function _volEinteilung(tage) {
-  const art = tage <= 7 ? 'day' : (tage >= 365 ? 'month' : 'week');
-  const kurz = (d, opt) => d.toLocaleDateString('de-DE', opt);
-  return {
-    art,
-    maxPunkte: art === 'day' ? 7 : (art === 'month' ? 12 : (tage >= 90 ? 13 : 6)),
-    // Beginn des Abschnitts, in den ein Datum faellt (Tag, Montag der Woche, Monatserster).
-    abschnitt(d) {
-      if (art === 'month') return new Date(d.getFullYear(), d.getMonth(), 1);
-      const x = new Date(d); x.setHours(0,0,0,0);
-      if (art === 'week') x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
-      return x;
-    },
-    beschriftung(start, vorher) {
-      if (art === 'day')   return kurz(start, { weekday: 'short' });
-      if (art === 'month') return kurz(start, { month: 'short' });
-      // Wochen: bei langen Zeiträumen nur den Monatswechsel beschriften, sonst das Datum
-      if (tage >= 90) {
-        return (!vorher || vorher.getMonth() !== start.getMonth()) ? kurz(start, { month: 'long' }) : '';
-      }
-      return kurz(start, { day: 'numeric', month: 'short' });
-    },
-    titel(s) {
-      if (art === 'day')   return kurz(s, { weekday:'long', day:'numeric', month:'long' });
-      if (art === 'month') return kurz(s, { month:'long', year:'numeric' });
-      const e = new Date(s); e.setDate(s.getDate() + 6);
-      return `Woche ${kurz(s, {day:'numeric',month:'short'})} – ${kurz(e, {day:'numeric',month:'short'})}`;
-    },
-  };
-}
-
-// Summiert Volumen (kg) bzw. Saetze je Abschnitt; chronologisch AUFSTEIGEND (aelteste links),
-// gekappt auf die letzten `maxPunkte`.
-function _volPunkte(ws, einteilung, isKg) {
-  const buckets = {};
-  ws.forEach(w => {
-    const start = einteilung.abschnitt(new Date(w.startTs));
-    const key = start.getTime();
-    const val = isKg
-      ? calcVolume(w)
-      : w.exercises.reduce((a,e) => a + (Array.isArray(e.sets) ? e.sets.length : 0), 0);
-    if (!buckets[key]) buckets[key] = { start, val: 0 };
-    buckets[key].val += val;
-  });
-  return Object.values(buckets).sort((a, b) => a.start - b.start).slice(-einteilung.maxPunkte);
-}
-
-// "#rrggbb" → "r,g,b" fuer rgba(); andere Schreibweisen fallen auf das Standardblau zurueck.
-// Liest auch „rgb(r, g, b)": `--accent` ist per `@property` als <color> registriert, und dann
-// liefert getComputedStyle den Wert als rgb() statt als Hex. Vorher fiel das auf Blau
-// (0,102,255) zurueck — die Flaeche unter der Volumenentwicklung war deshalb blau statt in der
-// Tabfarbe (Leonard-Meldung v513).
-function _hexZuRgb(hex) {
-  const rgb = String(hex).trim().match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
-  if (rgb) return [rgb[1], rgb[2], rgb[3]].join(',');
-  const h = hex.replace('#','').trim();
-  if (h.length !== 6) return '0,102,255';
-  return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)].join(',');
-}
-
-// Chart.js-Plugin: Badge mit dem Wert ueber dem letzten Punkt der Volumenentwicklung.
-function _volLetzterPunktPlugin(lastIdx, wertText, flaeche, schrift) {
-  return {
-    id: 'lastPointLabel',
-    afterDatasetsDraw(chart) {
-      const ds = chart.data.datasets[0];
-      if (!ds || !ds.data.length) return;
-      const last = chart.getDatasetMeta(0).data[lastIdx];
-      if (!last) return;
-      const txt = wertText(ds.data[lastIdx]);
-      const c = chart.ctx;
-      c.save();
-      c.font = '600 12px -apple-system, sans-serif';
-      const w = c.measureText(txt).width + 14;
-      const h = 22;
-      // In die Zeichenfläche einpassen: Beim letzten Punkt liegt die Hälfte des Badges
-      // sonst außerhalb und wird am Kartenrand abgeschnitten (sichtbar ab „1 Jahr").
-      const ca = chart.chartArea;
-      const x = Math.min(Math.max(last.x - w/2, ca.left), ca.right - w);
-      const y = Math.max(last.y - h - 8, 2);
-      c.fillStyle = flaeche;
-      c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill();
-      c.fillStyle = schrift;
-      c.textBaseline = 'middle';
-      c.textAlign = 'center';
-      c.fillText(txt, x + w/2, y + h/2);   // Mitte des Kastens, nicht des Punktes
-      c.restore();
-    }
-  };
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -5816,7 +5602,7 @@ function _zeichneKmDiagramm(welches, plan, mo, alt) {
   const linienFarbe = aufGlas ? 'rgba(255,255,255,0.55)' : 'rgba(51,65,85,0.4)';
   const datensaetze = [];
   if (schnitt != null) datensaetze.push({
-    type: 'line', data: daten.map(() => schnitt), borderColor: linienFarbe, borderWidth: 1,
+    type: 'line', data: daten.map(() => schnitt), borderColor: linienFarbe, borderWidth: 1.5,
     borderDash: [4, 4], pointRadius: 0, pointHoverRadius: 0, fill: false, order: 0, hidden: !_schnittAn,
   });
   const chart = new Chart(canvas.getContext('2d'), {
@@ -6149,7 +5935,7 @@ function _gymVolChartBauen(canvas, daten, farben, vollFarbe, schnitt, aufGlas, b
   }];
   if (schnitt != null) sets.push({
     type: 'line', data: daten.map(() => schnitt), borderColor: aufGlas ? 'rgba(255,255,255,0.55)' : 'rgba(51,65,85,0.4)',
-    borderWidth: 1, borderDash: [4, 4], pointRadius: 0, pointHoverRadius: 0, fill: false, order: 0, hidden: !_schnittAn,
+    borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0, pointHoverRadius: 0, fill: false, order: 0, hidden: !_schnittAn,
   });
   return new Chart(canvas.getContext('2d'), {
     type: 'bar',
@@ -11593,7 +11379,7 @@ function _zeichneExDiagramm(canvas, exId) {
         borderColor: accent,
         backgroundColor: accentFill,
         fill: true, tension: 0.3,
-        pointRadius: 3, pointBackgroundColor: accent, borderWidth: 2,
+        pointRadius: 3, pointBackgroundColor: accent, borderWidth: 3,
       }],
     },
     options: {

@@ -330,7 +330,10 @@ grep -n "fittrack-v" sw.js
   und rechnet wie `calcVolume`. Wer die Volumenrechnung oder das Format dieser Schlüssel in
   FitTrack ändert, muss `fitTrackGymTage()` in HCC mitziehen.
   Seit `hcc-v260` als Verlauf in HCCs Tabfarbe; „Trainingszeit“ und alle Median-Zeilen sind
-  in der Health-Welt entfallen.
+  in der Health-Welt entfallen. Seit v629 gibt es das Volumen NUR noch dort (FitTracks
+  „Volumenentwicklung“ auf der Stats-Seite ist entfernt).
+- **Linienstärke in beiden Welten (v629/hcc-v262):** Datenlinien 3px (Chart.js-Standard, wie
+  „Ruhepuls & HRV“), gestrichelte Ø-/Ziellinien 1.5px. Neue Diagramme: `borderWidth` weglassen.
 - Tabfarben der Health-Welt bleiben HCCs eigene (Herz, Schlaf, Training) — Leonard-Entscheidung
   17.12.2026, keine Angleichung an FitTrack. Nur die Übersicht hat in beiden Welten FitTracks Farbe.
 - Lokal testen: Symlink `health-dashboard` (siehe Dateien); HCCs Prüfstand
@@ -523,8 +526,7 @@ steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymp
   unten). Wochenplan-Karten (`.plan-card-v2`) haben keine Mindesthöhe mehr, sondern 14px Polster
   und 10px zwischen den Blöcken; die der Übersicht ist fest 111.6px (alle drei Filter gleich,
   kein Springen). Planlisten unten 5.75px (die Wochentagsspalte hält 8.25px für das Heute-Feld
-  frei). Herocard-Knöpfe 63.6px. Ausnahme: „Volumen pro Muskelgruppe" ist auf die Höhe der
-  Volumenkarte gestreckt und deshalb oben/unten 25px.
+  frei). Herocard-Knöpfe 63.6px.
 - Tab-Kopfzeilen gleich hoch (`--ph-h` 74px), Knöpfe oben rechts 38px (`--ph-btn`); seit v628
   18px Polster unter den Knöpfen bis zum ersten Abschnitt (wie die Kopfzeile der Health-Welt).
 - **Ein Ausklapp-Pfeil** für die App (`.aex-v2-chev` + `AEX_CHEV_SVG`), rechts, zugeklappt nach
@@ -566,8 +568,7 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 - `array.map(buildPlanCard)` reicht den Index als `onTap` durch — immer Lambda.
 - Laufende Session: `html.wo-running` nur, wenn Session läuft, Training-Tab + Seite Gym offen und
   der Tag passt. `syncWorkoutActiveUI` läuft jede Sekunde — dort nichts neu aufbauen.
-- `--accent` ist per `@property` als `<color>` registriert und kommt als `rgb(…)` zurück
-  (`_hexZuRgb` kann beides).
+- `--accent` ist per `@property` als `<color>` registriert und kommt als `rgb(…)` zurück.
 - Nav-Symbole: Punkte sind `fill="currentColor"` — `color` mitsetzen, nicht nur `stroke`.
 - Beim Suchen nach totem CSS: zur Laufzeit zusammengesetzte Klassen (`theme-*`,
   `plan-status-chip-*`, `drive-log-*`, `cal-stat-*`, `rd-w-*`, `hero-farbe-von-*`) sind lebendig;
@@ -1064,3 +1065,15 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   GEMESSEN (Preset mobile, HCC im echten Rahmen mit Prüfstand-Daten): Knopf-Unterkante → erster
   Abschnitt FitTrack 64 → 82 in allen drei Tabs, Health-Welt 64.2 → 82.4; Querformat 1100px
   ebenso; CSS-Klammern ausgeglichen; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v629 (17.12.2026, Leonard-Wunsch):** Stats-Seite ohne „Volumenentwicklung“ (Karte,
+  `renderVolumeChart`, `_volEinteilung`, `_volPunkte`, `_volLetzterPunktPlugin`, `_hexZuRgb`,
+  Kg/Sätze-Umschalter `setVolumeUnit`, `_gleicheHoeheStatsKarten` entfernt). Die Zeitraum-Auswahl
+  (`#hist-range-btn`, gilt für „Volumen pro Muskelgruppe“) steht jetzt im Kopf dieser Karte —
+  schlicht wie die übrigen Kopfangaben (weiß, ohne Fläche, rechtsbündig; bricht auf 326px in eine
+  zweite Zeile, weil der Titel lang ist). Linien: Übungsverlauf 2 → 3px, Ø-Linien 1 → 1.5px.
+  Dazu HCC `hcc-v262` (Tab Training: Monatsachsen ohne Jahr außer im Jahresvergleich, Infofelder
+  bei Pace und VO₂max weg, Titel „VO₂max“, Volumenlinie 2.5 → 3px). GEMESSEN (Preset mobile):
+  Stats 3 Abschnitte, Auswahl 251–312 = rechter Kopfrand, Tipp öffnet „Zeitraum wählen“, 1 Jahr
+  wirkt auf die Muskelkarte; Querformat 1100px Muskel- und PR-Karte nebeneinander; HCC 3M/12M
+  „Okt, Nov, Dez“, Y „2026“, Jahresvergleich „Dez 26“, 0 Infofelder, alle Datenlinien 3px; keine
+  neuen Konsolenfehler. NICHT gesehen: iPhone.

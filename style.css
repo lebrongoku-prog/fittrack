@@ -1404,10 +1404,8 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ex-item-name,
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .hd-stat b { color: #fff; }
 /* Akzentfarbene Schrift liegt zu nah am Tab-Hintergrund. */
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ex-chart-toggle .stats-mode-pill.active,
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .vol-unit-toggle .stats-mode-pill.active { color: #fff; }
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ex-chart-toggle .stats-mode-pill.active,
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .vol-unit-toggle .stats-mode-pill.active { background: rgba(255,255,255,.28); }
+html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ex-chart-toggle .stats-mode-pill.active { color: #fff; }
+html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ex-chart-toggle .stats-mode-pill.active { background: rgba(255,255,255,.28); }
 /* Abgeschlossene Uebung: `.aex-v2.done .aex-v2-notes` traegt sonst ein helles Gruen, auf
    dem die im Glas-Modus weisse Notizschrift nicht mehr lesbar ist. */
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .aex-v2.done .aex-v2-notes {
@@ -2364,6 +2362,15 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
   cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: var(--shadow);
 }
 .hist-action-dd svg { width: 14px; height: 14px; }
+/* v629: Seit die Volumenentwicklung entfallen ist, steht die Zeitraum-Auswahl der Stats-Seite im
+   Kopf von „Volumen pro Muskelgruppe“ — dort wie die übrigen Angaben rechts im Abschnittskopf:
+   weiße Schrift ohne Fläche, Kalender-Symbol weg, Tippbereich per Polster/negativem Rand. */
+.abschnitt-kopf .hist-action-dd {
+  background: none !important; border: none; box-shadow: none !important; border-radius: 0;
+  padding: 8px 0; margin: -8px 0 -8px auto; gap: 3px; color: #fff; font-size: var(--fs-etikett); font-weight: 700;
+}
+.abschnitt-kopf .hist-action-dd svg { stroke: #fff !important; }
+.abschnitt-kopf .hist-action-dd svg:first-child { display: none; }
 .chart-card-v2 {
   margin: 0 12px 12px; background: var(--card); border-radius: 18px;
   box-shadow: var(--shadow); padding: 14px;
@@ -2457,9 +2464,8 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 /* 84px ist praktisch das Maximum: Groesser fressen die beiden Figuren der Legende so viel
    Breite weg, dass „Schultern" und der Wert daneben umbrechen. */
 .mmap-svg { width: 84px; height: auto; }
-/* Die Karte ist per min-height auf die Hoehe der Volumenkarte gebracht (siehe
-   `_gleicheHoeheStatsKarten`). Damit der uebrige Raum nicht als Loch unten stehen bleibt,
-   waechst der Inhalt in ihn hinein und sitzt senkrecht mittig. */
+/* Im Querformat streckt das Raster die Karte auf die Hoehe der PR-Karte daneben; der
+   Inhalt waechst mit und sitzt senkrecht mittig. */
 .muscle-card { display: flex; flex-direction: column; }
 .muscle-card > #muscle-bars { flex: 1; display: flex; align-items: center; }
 .mmap-cap { font-size: var(--fs-etikett); font-weight: 600; color: var(--text3); letter-spacing: .3px; }
@@ -4470,8 +4476,7 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 /* In der Einheiten-Detailansicht ist der Platz schmaler als im Katalog. */
 #hist-detail-body .ex-chart-wrap { height: 120px; margin: 2px 0 0; }
 #hist-detail-body .ex-chart-empty { margin-bottom: 0; }
-.ex-chart-toggle .stats-mode-pill.active,
-.vol-unit-toggle .stats-mode-pill.active { background: var(--accent); color: #fff; }
+.ex-chart-toggle .stats-mode-pill.active { background: var(--accent); color: #fff; }
 
 /* Knopfleiste rechts im Tab-Kopf (Übungen). Eigene Klasse statt Inline-Stil, damit die
    Leiste auf der Stats-Seite per visibility ausgeblendet werden kann und ihre Höhe

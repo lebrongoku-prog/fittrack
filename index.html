@@ -379,30 +379,13 @@
     <div id="ex-view-stats">
       <div class="mehr-section">
         <div class="mehr-section-kopf abschnitt-kopf">
-          <span class="mehr-section-title" id="vol-card-title">Volumenentwicklung</span>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
-            <div class="hist-action-dd" onclick="openHistRangeDropdown()" id="hist-range-btn">
-              <svg viewBox="0 0 24 24" style="stroke:var(--accent);fill:none;stroke-width:1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <span id="hist-range-label">30 Tage</span>
-              <svg viewBox="0 0 24 24" style="stroke:var(--accent);fill:none;stroke-width:1.8;width:12px;height:12px"><polyline points="6 9 12 15 18 9"/></svg>
-            </div>
-            <div class="stats-mode-toggle vol-unit-toggle" id="vol-unit-toggle">
-              <div class="stats-mode-pill active" data-unit="kg" onclick="setVolumeUnit('kg')">Kg</div>
-              <div class="stats-mode-pill" data-unit="sets" onclick="setVolumeUnit('sets')">Sätze</div>
-            </div>
-          </div>
-        </div>
-        <div class="chart-card-v2 abschnitt-karte">
-          <div class="chart-wrap">
-            <canvas id="volume-chart"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <div class="mehr-section">
-        <div class="mehr-section-kopf abschnitt-kopf">
           <span class="mehr-section-title" id="muscle-card-title">Volumen pro Muskelgruppe</span>
           <button class="info-btn" onclick="openModal('modal-muscle-info')" aria-label="Wie ist diese Auswertung zu lesen?">i</button>
+          <div class="hist-action-dd" onclick="openHistRangeDropdown()" id="hist-range-btn">
+            <svg viewBox="0 0 24 24" style="stroke:var(--accent);fill:none;stroke-width:1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span id="hist-range-label">30 Tage</span>
+            <svg viewBox="0 0 24 24" style="stroke:var(--accent);fill:none;stroke-width:1.8;width:12px;height:12px"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
         </div>
         <div class="chart-card-v2 abschnitt-karte muscle-card">
           <div class="muscle-bars-v2" id="muscle-bars">
@@ -773,8 +756,8 @@
         alle anderen im Verhältnis dazu. Die Farbtiefe zeigt also das Verhältnis der Gruppen
         zueinander, keinen absoluten Wert.</p>
 
-        <p><b>Zeitraum.</b> Es gilt der Zeitraum, der oben in der Volumenentwicklung
-        eingestellt ist. Stellst du ihn dort um, ändert sich auch diese Auswertung.</p>
+        <p><b>Zeitraum.</b> Es gilt der Zeitraum, der oben rechts über der Karte eingestellt
+        ist (z. B. „30 Tage“).</p>
 
         <p><b>Wozu.</b> Der Blick zeigt Schieflagen: Wenn eine Gruppe über Wochen blass bleibt,
         kommt sie im Plan zu kurz. Ein Vergleich der Zahlen zwischen zwei Muskelgruppen sagt
