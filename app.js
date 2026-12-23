@@ -14080,7 +14080,7 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
 // Nachrichten (Feld `fittrack`):
 //   HCC → FitTrack: 'bereit' (geladen), 'welt' {ziel:'fit'} (Schalter), 'token-anfrage',
 //                   'einstellungen' (Zahnrad), 'stand', 'lade-ergebnis' (siehe `healthLaden`),
-//                   'trainingstabelle' {werte, gelesen} (in beide Richtungen, NUR nach Knopfdruck).
+//                   'trainingstabelle' {werte, gelesen} (in beide Richtungen).
 //   FitTrack → HCC: 'safe' {t,r,b,l} (Ränder des Geräts — im Rahmen liefert iOS dafür 0),
 //                   'token' {token, gueltigBis} (null = abgemeldet) bzw. 'token-fehler' {meldung},
 //                   'stand-anfrage', 'laden'.
@@ -14173,8 +14173,17 @@ window.addEventListener('message', async (e) => {
     // Hatte sie noch gar keine Daten, lädt sie nach der Anmeldung neu, statt 'laden' zu beantworten.
     if (_healthLaedt && d.start) _healthFertig({ ok: true, text: 'Aktualisiert' }); else renderHealthDaten();
   } else if (d.fittrack === 'trainingstabelle') {
-    // Beim Aktualisieren der Gesundheitsdaten mitgelesen — die Laeufe stehen in derselben Tabelle.
-    try { runTabelleUebernehmen(d.werte, Number(d.gelesen) || Date.now()); runFehler = ''; _laufAnsichtenZeichnen(); }
+    // Von der Health-Welt mitgelesen — auf Knopfdruck und seit v642 auch beim App-Start.
+    // Ohne neue Laeufe nichts neu zeichnen; auf der Seite „Gym" auch sonst nicht: Sie zeigt keine
+    // Laeufe, und eine laufende Gym Session soll nicht unter dem Finger neu aufgebaut werden.
+    try {
+      const vorher = JSON.stringify(DB.getRuns());
+      runTabelleUebernehmen(d.werte, Number(d.gelesen) || Date.now());
+      runFehler = '';
+      if (JSON.stringify(DB.getRuns()) === vorher) renderRunSourceCard();
+      else if (currentScreen === 'workouts' && workoutsViewMode === 'gym') { renderLaufVerwaltung(); renderRunSourceCard(); }
+      else { _laufAnsichtenZeichnen(); if (currentScreen === 'plans') renderPlansScreen(); }
+    }
     catch (err) { console.warn('[Laufdaten] Tabelle der Health-Welt nicht übernommen:', err.message); }
   } else if (d.fittrack === 'lade-ergebnis') {
     if (_healthLaedt) _healthFertig({ ok: !!d.ok, text: String(d.text) });

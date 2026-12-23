@@ -404,8 +404,8 @@ async function _fetchSheet(sheetId, blattName) {
   return { values: r.json.values || [] };
 }
 
-// Zuletzt gelesene Trainingstabelle im Original. Nach einem Tipp auf „Aktualisieren" geht sie an
-// FitTrack, das die Laeufe daraus liest (v641) – beim Laden von selbst bewusst nicht.
+// Zuletzt gelesene Trainingstabelle im Original. Sie geht nach jedem Laden an
+// FitTrack, das die Laeufe daraus liest (v641; seit v642 auch beim Laden von selbst).
 let _workoutTabelle = null;
 function workoutUebernehmen(werte) {
   const koepfe = werte[0].map(h => String(h).trim());
@@ -6360,6 +6360,7 @@ async function hintergrundLaden() {
   const vorher = datenStand();
   const ergebnis = await loadFromAPI({ still: true });
   if (ergebnis !== true) return;               // Netzfehler: der alte Stand bleibt stehen
+  if (_workoutTabelle) trainingstabelleTeilen();
   standSenden();
   // Identischer Stand – der Normalfall, wenn die App kurz nacheinander geoeffnet wird.
   // Dann nichts anfassen: ein Neuaufbau saehe nach Ruckeln aus, ohne etwas zu zeigen.
@@ -6480,5 +6481,6 @@ _gestartet = {
   }, 300),
 };
 standSenden(true);
+if (_workoutTabelle) trainingstabelleTeilen();   // Start ohne Zwischenspeicher: schon geladen
 
 })();

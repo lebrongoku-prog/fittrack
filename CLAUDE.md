@@ -25,7 +25,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v639**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v631 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v632 |
 | `health/` (`index.html`, `app.js`, `style.css`) | Health-Welt (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -182,8 +182,9 @@ grep -n "fittrack-v" sw.js
 - Anmeldung über das gemeinsame Google-Konto (`googleHolen(RUN_SCOPE)`, siehe „Google-Konto“).
   `sheets.googleapis.com` MUSS in der CSP (`connect-src`) UND in `NO_CACHE_HOSTS` (sw.js) stehen.
 - Abruf nur über „Aktualisieren" (Einstellungen → Laufdaten) bzw. die Laufknöpfe
-  (`runLaeufeLaden`). KEIN automatischer Abruf, KEINE Kopplung an den Drive-Sync (beides war da und
-  ist auf Leonards Wunsch zurückgenommen — nicht ohne Frage wieder einbauen).
+  (`runLaeufeLaden`) — und seit v642 (Leonard: „Ja, automatisch“) beim App-Start über die Health-Welt, die
+  die Tabelle dann ohnehin liest. KEIN eigener automatischer Abruf in FitTrack, KEINE Kopplung an den
+  Drive-Sync (beides zurückgenommen — nicht ohne Frage wieder einbauen).
 - Laufplan `{ id, name, notes, startDate, endDate, runDays:[0..6], archived, raceDate,
   units:[{week, dayIdx, km, minutes, note, skipped}] }`; Datum einer Einheit wird gerechnet
   (`runEinheitDatum`). Geplant werden die Läufe seit v566 in der Fußzeile des Laufkalenders im
@@ -360,10 +361,10 @@ grep -n "fittrack-v" sw.js
   Adressen in `health/index.html` UND `NO_CACHE_HOSTS` (sw.js) eintragen.
 - **Altes Repo `health-dashboard`** (Ordner `../Health Dashboard`) bleibt vorerst online, weil noch nicht
   aktualisierte Geräte es laden. Dort nichts mehr ändern. Abschalten nur nach Leonards Ja.
-- **Trainingstabelle gemeinsam (v641, Etappe 4):** Wer „Workout Data“ nach einem KNOPFDRUCK liest, schickt
+- **Trainingstabelle gemeinsam (v641, Etappe 4):** Wer „Workout Data“ liest, schickt
   sie der anderen Welt ('trainingstabelle' {werte, gelesen}): `trainingstabelleTeilen()` in HCC →
-  `runTabelleUebernehmen` in FitTrack; `runLaeufeLaden` → `_gestartet.training` in HCC. Lädt HCC beim Start
-  von selbst, bekommt FitTrack bewusst NICHTS (Regel „kein automatischer Laufdaten-Abruf“, Laufen).
+  `runTabelleUebernehmen` in FitTrack; `runLaeufeLaden` → `_gestartet.training` in HCC. Seit v642 auch, wenn
+  HCC beim Start von selbst lädt; FitTrack zeichnet dann nur bei neuen Läufen neu, die Seite „Gym“ nie.
   FitTracks Sicherung enthält bewusst keine Daten aus der Health-Tabelle.
 - Lokal testen: `/.claude/health-test.html?tage=900` füllt `hcc_daten_v3`, danach zeigt auch der Rahmen in
   FitTrack diese Daten. Nachher `hcc_*`, `g_*` aus dem Speicher löschen.
@@ -585,7 +586,7 @@ steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymp
 
 Loslassen beim Tab-Wisch selbst führen · Akzentfarben-Blende beim Wisch · Statusleiste `black` ·
 Kalender-Rad (Commit 3fd3f9a) · feste Höhe der Kalenderkarte beim Filterwechsel · gespeicherte
-Kalenderansicht · automatischer Laufdaten-Abruf (Commit e9e07a6) · Laufdaten-Sync an Drive
+Kalenderansicht · eigener automatischer Laufdaten-Abruf in FitTrack (Commit e9e07a6) · Laufdaten-Sync an Drive
 gekoppelt · Kreis-Animation beim Glas-Wechsel (Commit 7fb92af) · Herzfrequenzzonen · Sportsymbole
 in Knöpfen/Titeln/Seitenschalter · Herocard in der Übersicht · Wochenplan-Karte im Trainings-Tab ·
 Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
@@ -616,26 +617,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v631) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v632) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v632 (23.12.2026, Leonard-Auftrag „ganzes Projekt durchsehen“):** Behoben: (1) Gymtag während
-  laufender Session geändert → nur in der Session hinzugefügte Übungen verschwanden samt Sätzen.
-  (2) Drive: Endlosschleife alle 2 s bei Fehler/Konflikt; Änderungen während des Hoch-/Herunterladens
-  galten als gesichert bzw. wurden überschrieben. (3) Zeitumstellung: Lauf am Montag danach zählte
-  doppelt, Planwoche um eins daneben. (4) Gelöschte Gym Session blieb auf Gym/Plan/Stats stehen.
-  (5) „+ Zu Gymtag“ ohne laufenden Plan zeigte Phantom-Tage und speicherte nichts; Übung löschen
-  räumt jetzt alle Gymtage auf. (6) Geplante Wochenkilometer zählten abgewählte Lauftage mit.
-  (7) Neue Gympläne endeten einen Tag zu spät (13 statt 12 Kalenderwochen); bestehende unverändert.
-  (8) Übung über den großen Haken erledigt → Bestleistung wird gefeiert, Satzpause stoppt.
-  (9) Namen mit Sonderzeichen; lange Meldungen brechen um statt abgeschnitten zu werden; sw.js lädt
-  beim Update am HTTP-Zwischenspeicher vorbei. „Trainingstag“ → „Gymtag“. Entfernt: tote CSS-Regeln,
-  unsichtbare Unterzeilen (`#ov-week-info`, `#plans-subline`, `getWeekStatus`, `getProgramWeek`),
-  nie gezeichnete Schulter-/Hüftstücke in `figSVG`. GEMESSEN (Preset mobile, Testdaten auf 8124):
-  neun Seiten ohne Überlauf, Session von Start bis Abschluss, Löschen + Rückgängig (2 → 1 → 2 Zeilen),
-  Sync mit künstlichem Fehler: kein neuer Versuch innerhalb 5 s; Figur alt/neu in 54.900 Stellungen
-  gleich; Querformat 957px, Glas-Modus; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echter
-  Google-Sync.
 - **v633 (23.12.2026, Leonard-Wahl „Nur abgehakte“):** Beim Beenden einer Gym Session werden nur
   abgehakte Sätze gespeichert (vorher auch übersprungene Übungen und offene Sätze mit den Vorwerten).
   Das Fenster „Gym Session beenden?“ nennt die Zahl der offenen Sätze; ist nichts abgehakt, fehlt
@@ -697,3 +681,7 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   auch die Läufe (0 → 482), auch bei „Schon aktuell“; neuer Lauf über „Laufdaten“ steht sofort in der
   Health-Welt, je Knopfdruck ein Abruf der Werte; bei Netzfehler bleiben beide Stände; keine
   Konsolenfehler. NICHT gesehen: iPhone, echte Google-Daten.
+- **v642 (23.12.2026, Leonard-Wahl „Ja, automatisch“):** Läufe kommen auch beim App-Start in FitTrack an,
+  sobald die Health-Welt von selbst lädt (nur mit gültiger Anmeldung, kein zusätzlicher Abruf). GEMESSEN
+  (Preset mobile, Google nachgestellt): 0 → 154 Läufe ohne Knopfdruck, Übersicht einmal neu gezeichnet,
+  ohne Neues gar nicht, Seite „Gym“ nie; keine Konsolenfehler. NICHT gesehen: iPhone.

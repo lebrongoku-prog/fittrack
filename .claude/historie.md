@@ -5189,3 +5189,20 @@ grep -n "fittrack-v" sw.js
   Caches `fittrack-v631` und `hcc-v264` nebeneinander, Anzeige „v631“; Gym und Laufen grüner
   Verlauf; keine Konsolenfehler. Hinweis: Auf dem iPhone ist FitTracks Cache vom letzten
   HCC-Update schon weg — die Anzeige stimmt wieder, sobald v631 installiert ist.
+- **v632 (23.12.2026, Leonard-Auftrag „ganzes Projekt durchsehen“):** Behoben: (1) Gymtag während
+  laufender Session geändert → nur in der Session hinzugefügte Übungen verschwanden samt Sätzen.
+  (2) Drive: Endlosschleife alle 2 s bei Fehler/Konflikt; Änderungen während des Hoch-/Herunterladens
+  galten als gesichert bzw. wurden überschrieben. (3) Zeitumstellung: Lauf am Montag danach zählte
+  doppelt, Planwoche um eins daneben. (4) Gelöschte Gym Session blieb auf Gym/Plan/Stats stehen.
+  (5) „+ Zu Gymtag“ ohne laufenden Plan zeigte Phantom-Tage und speicherte nichts; Übung löschen
+  räumt jetzt alle Gymtage auf. (6) Geplante Wochenkilometer zählten abgewählte Lauftage mit.
+  (7) Neue Gympläne endeten einen Tag zu spät (13 statt 12 Kalenderwochen); bestehende unverändert.
+  (8) Übung über den großen Haken erledigt → Bestleistung wird gefeiert, Satzpause stoppt.
+  (9) Namen mit Sonderzeichen; lange Meldungen brechen um statt abgeschnitten zu werden; sw.js lädt
+  beim Update am HTTP-Zwischenspeicher vorbei. „Trainingstag“ → „Gymtag“. Entfernt: tote CSS-Regeln,
+  unsichtbare Unterzeilen (`#ov-week-info`, `#plans-subline`, `getWeekStatus`, `getProgramWeek`),
+  nie gezeichnete Schulter-/Hüftstücke in `figSVG`. GEMESSEN (Preset mobile, Testdaten auf 8124):
+  neun Seiten ohne Überlauf, Session von Start bis Abschluss, Löschen + Rückgängig (2 → 1 → 2 Zeilen),
+  Sync mit künstlichem Fehler: kein neuer Versuch innerhalb 5 s; Figur alt/neu in 54.900 Stellungen
+  gleich; Querformat 957px, Glas-Modus; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echter
+  Google-Sync.
