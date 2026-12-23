@@ -4,7 +4,8 @@ Herz (Ruhepuls/HRV), Schlaf, Training und VO₂max aus Apple-Health-Daten. Seit 
 FitTrack; Workflow, Deploy und Sprache wie dort. Vorgeschichte: `.claude/historie-health.md`
 (`grep -n "<Bezeichner>" …` vor Änderungen an Dingen, die schon einmal anders waren).
 
-- `app.js` (~6700 Z., eine IIFE, nichts global), `style.css` (~1300 Z.), `index.html` (Hülle, CSP).
+- `app.js` (~6700 Z., eine IIFE, nichts global), `style.css`, `karten.css` (Karten und Zeitleiste, auch von
+  FitTracks Übersicht geladen), `takt.js` (Bildtakt, vor Chart.js), `index.html` (Hülle, CSP).
 - Version = `fittrack-vNN` in `../sw.js`; bei jeder Änderung hier hochzählen.
 - **Kein `onclick`/Inline-Skript** (CSP); Listener oder die Klick-Delegation nehmen.
 - Beim Löschen von CSS nur den toten Teil einer Selektorliste entfernen (die Klammerbalance merkt eine
@@ -27,12 +28,16 @@ FitTrack; Workflow, Deploy und Sprache wie dort. Vorgeschichte: `.claude/histori
 
 FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt über `EINGEBETTET` →
 `html.eingebettet`. Direkt aufgerufen leitet sie zu FitTrack; ohne Rahmen läuft nur der Prüfstand.
-- **Weltschalter** (`#welt-leiste`, `zuFitTrack()`, v643) unten über der Tableiste, nur in der Übersicht
-  sowie auf Anmelde- und Fehlerseite (`oben`). Maße und Lage 1:1 wie FitTracks `#seitenleiste` — immer
-  beide ändern. Die Zeitleiste steht in der Übersicht darüber (`--wl-off`).
+- **Übersicht (v645):** steht in FitTrack (`OV_DOC`), hier gibt es nur `TAB_ORDER` = Herz, Schlaf, Stats.
+  'overview' ist ein GEDACHTER Tab (`ALLE_TABS`, aktiv, solange der Rahmen nicht zu sehen ist). Elemente über
+  `tabScreen(name)`/`_beideIds(id)` holen, Klick- und Touch-Listener über `lauschen()` (hört auch auf
+  `.hcc-teil` und `#zeitleiste` in FitTracks Seite; hängt an `OV_SIGNAL`). Schnittstelle:
+  `window.hccUebersicht`, zurück über `zieleMelden()`. Die Zeitleiste gibt es zweimal (`zlAlle`, `zlAktiv`).
+- **Zurückwischen** aus „Herz“: Der Browser reicht die Geste an FitTrack weiter (`overscroll-behavior-x:
+  auto`); bewegt sich dort nichts, schickt der Rahmen 'uebersicht' {wisch}.
 - **Nachrichten** (`postMessage`, Feld `fittrack`, nur gleicher Ursprung und Elternfenster): an
-  FitTrack 'bereit' / 'welt' / 'token-anfrage' / 'glas'; von FitTrack 'safe' (Geräteränder, im Rahmen
-  liefert iOS 0) / 'token' / 'token-fehler' / 'glas' / 'welt-an'.
+  FitTrack 'bereit' / 'uebersicht' / 'uebersicht-bereit' / 'token-anfrage'; von FitTrack 'safe' (Geräteränder, im Rahmen
+  liefert iOS 0) / 'token' / 'token-fehler' / 'glas'.
 - **Anmeldung:** Google verweigert sie im Rahmen; FitTrack holt den Zugang mit demselben
   Leserecht.
 - **115 %:** Der Rahmen wird mitvergrössert (326px Breite); `--skala: 1.15` teilt die Schrift wieder.
@@ -82,19 +87,19 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
   → `_tabNachbereiten`. Diagramme über `zeichneDiagramm(id, cfg)` mit `__keys`/`__keyTyp` (sonst
   fehlen Markierung und Wochentrenner) und `__werteFmt` (Zahlen über den Punkten). Neues am Diagramm
   VOR dem abschliessenden `draw()` anhängen.
-- **Übersicht:** Belastungswarnung · Ziele (7T: Wochenbilanz Mo–So, sonst Abschnitte des Zeitraums;
-  Tipp auf Spalte → Detail) · „Zielerreichung“ · ausgeklappt „Muster & Zusammenhänge“.
+- **Übersicht** (in FitTrack): Belastungswarnung · Ziele (`zieleModell`/`zieleDetail` liefern, FitTrack
+  zeichnet) · ausgeklappt „Zielerreichung“ und Muster.
   **Herz:** Ruhepuls & HRV · Ruhepuls-, HRV-, Herz-Kreislauf-Einordnung · Einblicke.
   **Schlaf:** Schlafdauer · Verteilung · Schlafschuld · Schlafphasen · Einblicke.
   **Stats** (bis v642 „Training“, intern weiter `training`): Laufstrecke · Trainingsvolumen · Pace · VO₂max · Einblicke. Reihenfolge ist
   Leonards Festlegung.
-- **Trainingsziel (3× pro Woche):** `istTrainingstag(d)` — Einheit im Workout-Blatt ODER Gym in
-  FitTrack, je Tag höchstens einmal (v266). Die Einblicke rechnen weiter nur mit dem Workout-Blatt.
+- **Trainingsziel (v645):** 3 Trainingstage je Woche Mo–So, ab dem dritten gilt es für alle Tage der Woche.
+  `istTrainingstag(d)` = Gym oder Lauf (`trainingsArt`), aus Workout-Blatt oder FitTrack, je Tag einmal. Die Einblicke rechnen weiter nur mit dem Workout-Blatt.
 - **Belastungswarnung** nur, wenn der neueste Datentag heute oder gestern ist (v266).
 - **Ruhepuls-Stufen** überall < 50 / 60 / 70 / 80 (Bezeichnung und Verteilung, gleiche Farben, v266).
 - **Ausklappen:** ein Knopf in der Zeitleiste für alle Tabs (`AUSKLAPP`, `_weitereOffen`, Start zu).
   Alles, was er zeigt, trägt `ausklapp-teil`. Verborgene Diagramme haben Breite 0 → neu aufbauen.
-- **Einstellungen** gibt es hier seit v640 nicht mehr: Das Zahnrad öffnet die von FitTrack. `standSenden()`
+- **Einstellungen** gibt es hier seit v640 nicht mehr: Sie stehen in FitTrack (Zahnrad der Übersicht). `standSenden()`
   und `refreshData()` beantworten deren Karte „Gesundheits- und Laufdaten“ (Zugriffe in `_gestartet`).
 - **Tabs:** waagrechter Snap-Scroller; ein Grössenwechsel wechselt nie den Tab (`groesseGeaendert`).
   Tabfarbe nur über `themaSetzen()`, nie `body.className =` (nähme `nav-weg` mit).

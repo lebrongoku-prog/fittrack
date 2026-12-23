@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Render-Prüfstand (nur lokal)</title>
+  <link rel="stylesheet" href="/health/karten.css">
   <link rel="stylesheet" href="/health/style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js"></script>
 </head>
-<body class="theme-overview">
+<body class="theme-herz">
 <div class="bg-fade-layer" id="bg-fade-a"></div>
 <div class="bg-fade-layer" id="bg-fade-b"></div>
 <div id="hinweis-oben" hidden><span class="hinweis-txt"></span><button type="button" class="hinweis-akt"></button></div>
@@ -16,7 +17,6 @@
 <div id="err-screen" class="overlay-screen" style="display:none"><p class="err-msg" id="err-txt"></p><button type="button" id="err-btn" class="btn-google">Erneut versuchen</button></div>
 <div id="app">
   <div id="tab-container">
-    <section id="screen-overview"   class="screen"></section>
     <section id="screen-herz"       class="screen"></section>
     <section id="screen-schlaf"     class="screen"></section>
     <section id="screen-training"   class="screen"></section>
@@ -26,8 +26,8 @@
      Element und tut ohne es gar nichts – die Seite waere im Pruefstand dann nicht
      pruefbar, ohne dass etwas auffiele. -->
 <nav id="bottom-nav">
-  <button class="nav-btn active" id="nav-overview"   data-tab="overview"><span>Übersicht</span></button>
-  <button class="nav-btn"        id="nav-herz"       data-tab="herz"><span>Herz</span></button>
+  <button class="nav-btn" id="nav-overview"   data-tab="overview"><span>Übersicht</span></button>
+  <button class="nav-btn active"        id="nav-herz"       data-tab="herz"><span>Herz</span></button>
   <button class="nav-btn"        id="nav-schlaf"     data-tab="schlaf"><span>Schlaf</span></button>
   <button class="nav-btn"        id="nav-training"   data-tab="training"><span>Stats</span></button>
 </nav>

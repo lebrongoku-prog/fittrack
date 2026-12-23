@@ -70,6 +70,7 @@
      seit dem Rahmen aus HCC je 2px mehr. Hier steht der GROESSERE der beiden: ein Pixel
      zu viel Polster faellt nicht auf, ein Pixel zu wenig verdeckte die unterste Karte. */
   --sl-h:      43px;
+  --zl-h:      53px;   /* Zeitleiste der Übersicht, wie `--zeit-h` in health/style.css */
   /* Hoehe, um die die Laufanzeige-Pille der Seitenleiste ausweicht. 0, solange keine
      sichtbar ist; `html.sl-an` setzt sie — die Klasse haengt an der tatsaechlichen
      Sichtbarkeit der Leiste, nicht am Tab (die Vollbild-Overlays tragen das Theme
@@ -118,6 +119,13 @@ body.theme-workouts {
   --accent-soft:        #D1FAE5;       /* emerald-100 */
   --accent-dark:        #059669;
   --gradient-from:      #064E3B;
+}
+body.theme-health {   /* Rahmen mit Herz, Schlaf, Stats (v645) */
+  --accent:             #EF4444;
+  --accent-bg:          rgba(239, 68, 68, 0.12);
+  --accent-soft:        #FEE2E2;
+  --accent-dark:        #7F1D1D;
+  --gradient-from:      #7F1D1D;
 }
 body.theme-plans {
   --accent:             #2563EB;       /* v630: Kobaltblau (Leonard-Wahl „Variante B“), vorher Amber */
@@ -426,6 +434,7 @@ body.theme-plans .hist-action-dd {
    auch nicht waehrend man in einem anderen steht — sonst spraenge beim Tabwechsel die
    gemerkte Scrollposition der Nachbartabs. */
 #screen-overview, #screen-workouts, #screen-plans { --sl-pad: calc(var(--sl-h) + 6px); }
+#screen-overview { --sl-pad: calc(var(--sl-h) + var(--zl-h) + 12px); }   /* dazu die Zeitleiste (v645) */
 
 /* `.screen.active` traegt keine Regeln — die Klasse ist nur ein Marker fuer die JS-Logik. */
 
@@ -625,7 +634,7 @@ body.theme-plans .hist-action-dd {
 /* Planlisten: Dort gibt es kein Heute-Feld (`hideToday`) — die 8.25px, die die Wochentagsspalte
    fuer dieses Feld unten freihaelt, zaehlen deshalb ins Polster (14 = 5.75 + 8.25). */
 #plans-list .plan-card-v2, #runplans-list .plan-card-v2 { padding-bottom: 5.75px; }
-body .abschnitt-kopf :is(.chart-card-v2-title, .cal-filter-btn, .ppv-name, .ppv-filter-btn, .hero-heute-titel, .lauf-wochen-titel, .hero-aktiv-name) {
+body .abschnitt-kopf :is(.chart-card-v2-title, .cal-filter-btn, .ppv-name, .hero-heute-titel, .lauf-wochen-titel, .hero-aktiv-name) {
   font-family: inherit; font-size: var(--fs-etikett); font-weight: 700; text-transform: uppercase;
   letter-spacing: 0.8px; line-height: 1.3; color: #fff; padding: 0; margin: 0; background: none; border: none;
 }
@@ -905,16 +914,10 @@ body .abschnitt-kopf .rb-zu { color: #fff; }
 .plan-card-v2 { min-height: 0; padding: 14px; }
 .plan-card-v2::after { display: none; }
 /* `body` davor: Die Bloecke tragen eigene Abstaende in spaeteren Einzelklassen-Regeln
-   (`.ppv-k-labels`, `.ppv-k-reihe` …), die sonst gewaennen. */
+   (`.ppv-progress` …), die sonst gewaennen. */
 body .plan-card-v2 > * { margin-top: 0; padding-top: 0; }
 body .plan-card-v2 > * + * { margin-top: 10px; }
 body .plan-card-v2 > .ppv-head + .ppv-meta { margin-top: 4.4px; }
-body .plan-card-v2 > .ppv-k-reihe { padding-bottom: 0; }
-/* Die Wochenkarte der Uebersicht springt beim Filterwechsel (Trainings-/Gym-/Laufwoche) nicht:
-   feste Hoehe = die hoehere der beiden Bauformen (gemessen, v574). */
-/* GEMESSEN: Kombi-, Gym- und Laufwoche je 111.59px. Fest gesetzt, damit auch die leeren Karten
-   („Kein aktiver Trainingsplan") beim Umschalten nicht springen. */
-#ov-week-card .plan-card-v2.abschnitt-karte { height: 111.6px; }
 /* Tipp-Rueckmeldung fuer ALLE Karten (Leonard-Wunsch 28.08.2026) — dieselbe dezente
    Stauchung wie bei der Wochenplan-Karte. `transition` NUR auf transform, damit die
    Farbwechsel der Karten (z. B. erledigte Uebung) unveraendert bleiben. */
@@ -1928,97 +1931,16 @@ html.wo-running #wo-gym-woche,
    („Heute" traegt dagegen den Ring um den Kreis, beide bleiben unterscheidbar.) */
 .ppv-col.selected { background: var(--accent-bg); border-radius: 9.9px; }
 
-/* ─── Kombinierte Wochenplankarte der Uebersicht („Variante A", 07.09.2026) ───────────────
-   EINE Wochentagszeile, darunter zwei Reihen Kreise: Gym dunkelgruen, Lauf hellgruen.
-   Senkrecht liest man ab, was an einem Tag ansteht.
-   Beschriftung und beide Reihen liegen auf DEMSELBEN Raster (`--ppv-k-lead` fuer die
-   Symbolspalte, dann 7 gleiche Spalten) — nur so stehen die Kreise unter ihrem Wochentag. */
-/* 24px statt 20px: Das Sportsymbol ist am 12.09.2026 um 20 % gewachsen (19 → 22.8px) und
-   braucht eine breitere Spalte — es sitzt darin mittig. */
-.ppv-kombi { --ppv-k-lead: 26.4px; }
-.ppv-k-labels, .ppv-k-reihe {
-  display: grid;
-  grid-template-columns: var(--ppv-k-lead) repeat(7, 1fr);
-  align-items: center; gap: 4.4px;
-}
-/* Dieselben seitlichen Masse wie die Reihen darunter (−6px Rand, 6px Polster). Ohne das
-   sind die beiden INHALTSBOXEN verschieden breit, sobald die Breite gekappt ist — im
-   Querformat drifteten die Wochentage dadurch bis zu 11px gegen ihre Kreise. */
-.ppv-k-labels {
-  /* 5px statt 12px Abstand nach oben: Die Karte ist FEST 143px hoch, und die um 20 %
-     groesseren Kreise und Wochentage (12.09.2026) brauchen den Platz. Genommen wird er hier
-     und aus dem Abstand ueber den Reihen (6.5 → 4.5px) — das ist der Raum, der am wenigsten
-     wehtut. Die Alternative waere eine hoehere Karte gewesen; alle Wochenplan-Karten und
-     Herocards sind aber genau 143px (09.09.2026). */
-  margin: 5.5px -6px 0; padding: 0 6px;
-  font-size: var(--fs-text); font-weight: 600; color: var(--text3); text-align: center;
-}
-/* Die Reihe ist seit dem 12.09.2026 STUMM (Leonard-Entscheidung): Antippbar sind jetzt die
-   einzelnen Wochentage darin, und zwei Ziele in einer Kachel hat Leonard am 06.09.2026
-   abgelehnt. Das Polster bleibt — es gibt den Kreisen Luft, ohne sie auseinanderzuziehen —,
-   Zeigefinger und Tipp-Aufleuchten der Reihe sind entfallen. Die Karte traegt dafuer
-   `.karte-inert` (kein Zeigefinger, keine Stauchung). */
-.ppv-k-reihe {
-  /* 6.5px Abstand ueber JEDER der beiden Reihen: von der Wochentagszeile zur Gym-Reihe und
-     von dort zur Lauf-Reihe (Leonard-Wunsch 09.09.2026). Zusammen sind das die +13px, um die
-     die Karte hoeher werden soll — gemessen 130 → 143px (+10 %). Die Reihen standen vorher
-     direkt aneinander und die Wochentage klebten auf den Kreisen darunter.
-     Am 12.09.2026 auf 4.5px gekuerzt: Die um 20 % groesseren Kreise brauchen den Platz, und
-     die Karte darf nicht ueber 143px wachsen. */
-  margin: 4.95px -6px 0; padding: 3.3px 6px; border-radius: 11px;
-  -webkit-tap-highlight-color: transparent;
-}
-/* Eine Spalte je Wochentag; der Kreis darin ist ohne Einheit hellgrau. */
-.ppv-k-col {
-  display: flex; justify-content: center; min-width: 0;
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
+/* ─── Tageszeichen Gym/Lauf (`_kombiZeichen`, Karte „Ziele"; bis v644 Karte „Trainingswoche") ───
+   Eine Sportart allein fuellt das Quadrat, beide teilen es diagonal (oben links Gym, unten rechts Lauf).
+   Gefuellt = absolviert, Umriss = offen; Tag ohne Einheit rund. Groesse: `.zi-zelle .ppv-k-dot`. */
 .ppv-k-dot {
-  position: relative;
-  width: 29.04px; height: 29.04px; box-sizing: border-box; border-radius: 50%;
+  position: relative; box-sizing: border-box; border-radius: 50%;
   background: var(--card2);
-}
-/* Heute und der gewaehlte Tag tragen dasselbe transparente Feld wie in den Wochenplan-Karten.
-   Die fruehere Zwei-Reihen-Fassung (`.ppv-k-reihe.gym/.lauf`, Sportsymbole `.ppv-k-ic`) ist seit
-   v502 nicht mehr im Markup; ihre Regeln sind am 11.11.2026 entfernt. Die Karte zeichnet nur
-   noch `.ppv-k-reihe.beide` (siehe „KOMBI-KARTE EINZEILIG" weiter unten). */
-.ppv-k-col.today, .ppv-k-col.selected { background: var(--accent-bg); padding: 3.3px 0; margin: -3.3px 0; }
-/* Der Filtertitel sieht aus wie jeder Kartentitel, ist aber ein Knopf. */
-.ppv-filter-btn {
-  border: none; background: none; padding: 0; margin: 0; text-align: left;
-  font: inherit; font-size: var(--fs-titel); font-weight: 700; color: var(--text);   /* = .ppv-name, Kartentitel */
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
-  -webkit-user-select: none; user-select: none;
-}
-.ppv-filter-btn:active { opacity: .6; }
-/* Transparenz-Modus: Die Karte liegt auf dem Farbverlauf. Kreise ohne Plan und die
-   Reihen-Rueckmeldung brauchen dort eigene Werte, sonst verschwinden sie. */
-/* Der LEERE Kreis: 22-%-Weiss. Die Regel ist auf `:not(.training):not(.done)` eingeengt —
-   ungefiltert traf sie auch die geplanten (id-Selektor im `:not()`), und geplant und leer
-   sahen gleich aus. */
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-col:not(.training):not(.done) .ppv-k-dot {
-  background: rgba(255,255,255,.22);
 }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .plan-card-v2 .ppv-col.verschoben .ppv-wd {
   background: rgba(255,255,255,.22); color: rgba(255,255,255,.85);
 }
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-labels { color: rgba(255,255,255,.75); }
-/* KOMBI-KARTE EINZEILIG (v502, 04.11.2026, Leonard-Wunsch): eine Reihe Quadrate wie im
-   Trainingskalender (Variante B) — eine Sportart allein fuellt das Quadrat, beide teilen es
-   diagonal (oben links Gym `.kt.gym`, unten rechts Lauf `.kt.lauf`). Gefuellt = absolviert,
-   Umriss = offen; eine absolvierte Haelfte liegt obenauf (`z-index`). Tag ohne Einheit rund.
-   Keine Symbolspalte mehr, das Raster hat nur noch die sieben Tage. Der Ring einer GETEILTEN
-   offenen Haelfte ist ein Dreiecksring, seit v504 4px (11.11 % von 36px, Leonard-Wunsch; v503 15 %);
-   innere Kathete 100 % − 11.11 % × (2 + √2). Der Ring eines ganzen Quadrats ebenso 4px. */
-.ppv-kombi.einzeilig .ppv-k-labels,
-.ppv-kombi.einzeilig .ppv-k-reihe { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-/* v509 (Leonard-Wunsch): Das Feld fuer heute/gewaehlt ist so hoch wie in Gym- und Laufwoche
-   (56.1px = 39.6px Quadrat + 2 × 8.25px): Polster (56.1 − 36) / 2 = 10.05px, im Fluss (kein
-   negativer Rand) — die Reihe waechst, die verteilten Abstaende der festen Karte geben nach. */
-.ppv-k-reihe.beide .ppv-k-col.today,
-.ppv-k-reihe.beide .ppv-k-col.selected { border-radius: 9.9px; padding: 10.05px 0; margin: 0; }
-.ppv-k-reihe.beide .ppv-k-dot { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; }
-.ppv-k-reihe.beide .ppv-k-dot.hat { border-radius: 6px; }
 .ppv-k-dot .kt { position: absolute; inset: 0; border-radius: inherit; }
 .ppv-k-dot .kt.gym.erledigt  { background: #0F766E; }
 .ppv-k-dot .kt.lauf.erledigt { background: #4ADE80; }
@@ -2035,14 +1957,13 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    einseitige inset-Schatten). Die Diagonale faellt damit weg; der Dreiecks-`clip-path` der Haelfte
    bleibt und teilt die Ecken oben rechts/unten links sauber an der Schraege. */
 /* Glas: wie im Kalender Gym 60-%-, Lauf 92-%-Weiss — sonst waeren die Haelften gleich. */
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-reihe.beide .ppv-k-dot { background: rgba(255,255,255,.22); }
+html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-dot { background: rgba(255,255,255,.22); }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-dot .kt.gym.erledigt  { background: rgba(255,255,255,.6); }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-dot .kt.lauf.erledigt { background: rgba(255,255,255,.92); }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-dot .kt.gym.offen  { box-shadow: inset 0 0 0 5px rgba(255,255,255,.6); }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-dot .kt.lauf.offen { box-shadow: inset 0 0 0 5px rgba(255,255,255,.92); }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-dot.geteilt .kt.gym.offen  { box-shadow: inset 5px 0 0 0 rgba(255,255,255,.6), inset 0 5px 0 0 rgba(255,255,255,.6); }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-dot.geteilt .kt.lauf.offen { box-shadow: inset -5px 0 0 0 rgba(255,255,255,.92), inset 0 -5px 0 0 rgba(255,255,255,.92); }
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-filter-btn { color: #fff; }
 /* ═══════════════════════════════════
    WORKOUT (Active session) – Mockup v2
 ═══════════════════════════════════ */
@@ -4251,7 +4172,7 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
   /* ALLE Karten mit demselben Abstand zum Bildschirmrand: 14px. `.plan-card-v2` fehlte hier
      und stand deshalb 2px weiter aussen als ihre Nachbarn (Leonard-Meldung 06.09.2026) —
      im Hochformat faellt das nicht auf, weil dort keine zwei Karten nebeneinander liegen. */
-  .card, .mehr-section,
+  .card, .mehr-section, .hcc-teil,
   .hero-v2, .plan-section-card, .chart-card-v2, .aex-v2, .plan-card-v2, .plan-list-row,
   .ex-group {
     max-width: none;
@@ -4282,10 +4203,8 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
     align-content: start;
   }
   #screen-overview.active > .ph { grid-column: 1 / -1; }
-  /* Die kombinierte Wochenkarte haelt beide Sportarten und spannt deshalb ueber beide
-     Spalten — wie die Herocard darueber (07.09.2026, vorher lagen hier zwei Karten
-     nebeneinander, je eine Sportart pro Spalte). */
-  #screen-overview.active > #ov-week-card,
+  #screen-overview.active > #ov-ziele,
+  #screen-overview.active > .hcc-teil,
   #screen-overview.active > #ov-rueckblick,
   #screen-overview.active > #ov-diese-woche { grid-column: 1 / -1; }
   /* Das Wochenraster nutzt die VOLLE Breite (Leonard-Wunsch 07.09.2026). Eine erste Fassung
@@ -4603,19 +4522,67 @@ input, select, textarea { font-size: calc(19px / var(--skala)) !important; }
 .aktueller-plan.kein-plan { margin-bottom: 0; }
 .aktueller-plan.kein-plan .abschnitt-kopf { margin-bottom: 8px; }
 
-/* ═══ ZWEI WELTEN (v626; Schalter seit v643 unten, siehe `.seg-symbol`) ═══ */
-/* Die Health-Welt liegt über allem (auch Tableiste, Seitenschalter, Blätter) und blendet
-   in 200 ms ein/aus. Hintergrund = Farbe der Übersicht, damit beim Laden nichts aufblitzt. */
-#welt-health {
-  position: fixed; inset: 0; z-index: 5000;
-  background: linear-gradient(135deg, #0C4A6E, #0891B2);
-  opacity: 0; visibility: hidden; pointer-events: none;
-  transition: opacity .2s ease, visibility 0s linear .2s;
+/* ═══ ZWEI BEREICHE, EINE ÜBERSICHT (v645) ═══ */
+/* Die Tabs des anderen Bereichs liegen unsichtbar hinter dem Tab-Scroller: Sie behalten ihre Grösse
+   (Diagramme, Rahmen), zählen aber nicht als Wischziel. */
+html:not(.welt-health) #screen-health,
+html.welt-health :is(#screen-workouts, #screen-plans) {
+  position: absolute; inset: 0; visibility: hidden; pointer-events: none;
 }
-html.welt-health #welt-health { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .2s ease; }
-/* Einstellungen aus der Health-Welt geöffnet (v640): Sie liegt solange direkt UNTER der Seite
-   (z-index 40) — beim Zurückwischen sieht man sie, nicht die Übersicht von FitTrack. */
-html.mehr-aus-health #welt-health { z-index: 39; }
-html.mehr-aus-health :is(#bottom-nav, #seitenleiste, #workout-active-bar, #rest-bar) { visibility: hidden; }
+#screen-health { padding: 0; overflow: hidden; }
 #health-rahmen { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
-@media (prefers-reduced-motion: reduce) { #welt-health, html.welt-health #welt-health { transition: none; } }
+html:not(.welt-health) #bottom-nav .nav-h,
+html.welt-health :is(#nav-workouts, #nav-plans) { display: none; }
+/* Der Rahmen hat eine eigene Tableiste und Zeitleiste. */
+body.theme-health :is(#bottom-nav, #workout-active-bar, #rest-bar) { visibility: hidden; }
+/* Teile der Gesundheitsauswertung in der Übersicht: Variablen für `health/karten.css`. */
+.hcc-teil, #zeitleiste, #ov-ziele {
+  --txt: var(--text); --txt2: var(--text2); --txt3: var(--text3);
+  --r: var(--radius); --tab-color: var(--accent); --zeit-h: var(--zl-h);
+}
+.hcc-teil { margin: 0 12px; }
+.hcc-teil .hcc-abschnitt, .hcc-teil .hcc-abschnitt:has(> .chart-card), .hcc-teil > .warn-card { margin-bottom: 14px; }
+/* Die Zeitleiste gehört nur zur Übersicht und steht über dem Seitenschalter. */
+#zeitleiste { --zl-off: calc(var(--sl-h) + 6px); transition: bottom .25s cubic-bezier(0.4, 0, 0.2, 1), opacity .2s ease, visibility 0s; }
+body:not(.theme-overview) #zeitleiste { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
+body:not(.theme-overview) #zeitleiste * { pointer-events: none; }
+#rest-bar.show ~ #zeitleiste { --zl-off: calc(var(--sl-h) + 6px + var(--nav-h)); }
+html.sl-an body.theme-overview { --sl-off: calc(var(--sl-h) + var(--zl-h) + 12px); }
+
+/* Karte „Ziele": Symbol | sieben Tage (bzw. Abschnitte des Zeitraums). Kreise und Quadrate 36px wie bis
+   v644 in der „Trainingswoche"; seitlich nur 8px Polster, damit sie auf 326px Breite hineinpassen. */
+.zi-karte.abschnitt-karte { padding: 14px 8px; }
+.zi-raster {
+  --zi-aus: #DCE2EA; --zi-leer: #F1F4F8;
+  position: relative; display: grid; align-items: center; row-gap: 8px;
+  grid-template-columns: 28px repeat(var(--zi-n, 7), minmax(0, 1fr));
+  grid-template-rows: auto repeat(4, minmax(36px, auto));
+}
+.zi-tag { text-align: center; font-size: var(--fs-text); font-weight: 600; color: var(--text3); white-space: nowrap; }
+.zi-tag.eng { font-size: var(--fs-etikett); }
+.zi-ic { font-size: calc(21px / var(--skala)); line-height: 1; text-align: center; }
+.zi-filter { border: none; background: none; padding: 0; margin: 0; height: 36px; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zi-filter:active { opacity: .6; }
+.zi-zelle { display: flex; justify-content: center; min-width: 0; }
+.zi-kreis, .zi-zelle .ppv-k-dot { width: min(36px, 100%); height: auto; aspect-ratio: 1; }
+.zi-zelle .ppv-k-dot { overflow: hidden; }
+.zi-zelle .ppv-k-dot.hat { border-radius: 6px; }
+.zi-kreis { display: block; border-radius: 50%; background: var(--zi-leer); }
+.zi-kreis.aus { background: var(--zi-aus); }
+.zi-kreis.an { background: var(--zi-f); }
+.zi-kreis.teil { background: conic-gradient(var(--zi-f) calc(var(--anteil) * 1%), var(--zi-aus) 0); }
+.zi-restHR { --zi-f: #EF4444; } .zi-hrv { --zi-f: #2563EB; } .zi-sleepTotal { --zi-f: #7C3AED; } .zi-train { --zi-f: #F97316; }
+/* Heute und gewählte Spalte: ein Feld über alle Zeilen; darüber je Spalte die Tippfläche. */
+.zi-feld { grid-row: 1 / -1; align-self: stretch; margin: -6px 0; border-radius: 9.9px; background: var(--accent-bg); }
+.zi-raster > :not(.zi-feld, .zi-tipp) { position: relative; }
+.zi-tipp { grid-row: 1 / -1; align-self: stretch; z-index: 1; border: none; background: none; padding: 0; margin: -6px 0; border-radius: 9.9px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zi-tipp:active { background: rgba(15,23,42,.05); }
+.zi-tipp:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.zi-detail { padding-top: 14px; color: var(--txt); }
+.zi-detail .zt { margin: 0 6px; }
+html.glas #ov-ziele .zi-raster { --zi-aus: rgba(255,255,255,.3); --zi-leer: rgba(255,255,255,.1); }
+html.glas #ov-ziele { --txt: #fff; --txt2: rgba(255,255,255,.85); --txt3: rgba(255,255,255,.65); }
+html.glas #ov-ziele .zi-tag { color: rgba(255,255,255,.75); }
+html.glas #ov-ziele .zi-feld { background: rgba(255,255,255,.18); }
+html.glas .zi-restHR { --zi-f: #F78F8F; } html.glas .zi-hrv { --zi-f: #7CA1F3; }
+html.glas .zi-sleepTotal { --zi-f: #B18AF4; } html.glas .zi-train { --zi-f: #FBAB73; }

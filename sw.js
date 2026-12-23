@@ -1,5 +1,5 @@
 // FitTrack Service Worker — Offline-Support
-const CACHE = 'fittrack-v644';
+const CACHE = 'fittrack-v645';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,9 @@ const ASSETS = [
   // Health-Welt (v639): eigener Ordner, eigene Chart.js-Fassung, gemeinsame Version
   './health/',
   './health/index.html',
+  './health/karten.css',
   './health/style.css',
+  './health/takt.js',
   './health/app.js',
   'https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js'
 ];

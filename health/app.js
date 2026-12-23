@@ -9,15 +9,48 @@
 //  • Darstellung: FitTrack läuft auf 115 % (Viewport), der Rahmen wird mitvergrößert.
 //    `html.eingebettet` setzt `--skala: 1.15`, damit die Schriftstufen auf dem
 //    Bildschirm dieselben Werte ergeben wie in FitTrack (siehe style.css „Schriftstufen").
-//  • In der Übersicht steht unten der Weltschalter (`#welt-leiste`), Tipp auf die Hantel
-//    → zurück zu FitTrack ('welt').
+//  • Die ÜBERSICHT gehört seit v645 FitTrack: eine Seite für beide Bereiche. Diese App liefert
+//    dafür die Ziele (`window.hccUebersicht`) und zeichnet Warnung, „Zielerreichung", Muster und
+//    Zeitleiste direkt in FitTracks Seite (`OV_DOC`). Der Rahmen zeigt nur Herz, Schlaf, Stats.
 const EINGEBETTET = window.self !== window.top && new URLSearchParams(location.search).has('eingebettet');
 // Direkt aufgerufen (Lesezeichen, geteilter Link) → zu FitTrack. Nur unter /health/, damit der
 // Pruefstand (.claude/health-test.html) weiter ohne Rahmen laeuft.
 if (window.self === window.top && /\/health\/(index\.html)?$/.test(location.pathname)) location.replace('../');
 if (EINGEBETTET) document.documentElement.classList.add('eingebettet');
 function anFitTrack(d) { if (EINGEBETTET) window.parent.postMessage(d, location.origin); }
-function zuFitTrack() { anFitTrack({ fittrack: 'welt', ziel: 'fit', navWeg: document.body.classList.contains('nav-weg') }); }
+// Das Dokument, in dem die Übersicht steht. Im Prüfstand (ohne Rahmen) gibt es keine.
+const OV_DOC = EINGEBETTET ? window.parent.document : document;
+// Alle Listener in FitTracks Seite hängen an diesem Signal: Lädt der Rahmen neu, sind sie weg.
+const OV_SIGNAL = new AbortController();
+window.addEventListener('pagehide', () => OV_SIGNAL.abort());
+// Element der Übersicht (steht in FitTracks Seite) bzw. eines eigenen Tabs.
+function tabScreen(name) { return name === 'overview' ? (EINGEBETTET ? OV_DOC.getElementById('screen-overview') : null) : document.getElementById('screen-' + name); }
+function _beideIds(id) { return document.getElementById(id) || (EINGEBETTET ? OV_DOC.getElementById(id) : null); }
+// Listener für die eigene Seite UND für die Teile dieser App in FitTracks Übersicht.
+const OV_TEILE = '.hcc-teil, #zeitleiste';
+function lauschen(typ, fn, opt = {}) {
+  document.addEventListener(typ, fn, opt);
+  if (EINGEBETTET) OV_DOC.addEventListener(typ, e => { if (e.target.closest && e.target.closest(OV_TEILE)) fn(e); }, { ...opt, signal: OV_SIGNAL.signal });
+}
+// ZURÜCK ZUR ÜBERSICHT WISCHEN: Das macht der Browser selbst – am linken Ende gibt er die Geste an
+// FitTracks Tab-Scroller weiter. Nur wenn sich dort nichts bewegt hat, fährt FitTrack selbst hin.
+if (EINGEBETTET) {
+  let g = null;
+  const lage = () => OV_DOC.getElementById('tab-container')?.scrollLeft || 0;
+  document.addEventListener('touchstart', e => {
+    const c = document.getElementById('tab-container');
+    g = e.touches.length === 1 && (!c || c.scrollLeft < 2) && !(e.target.closest && e.target.closest('.chart-wrap, #zeitleiste'))
+      ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, dy: 0, start: lage() } : null;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (g) { g.dx = e.touches[0].clientX - g.x; g.dy = e.touches[0].clientY - g.y; }
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    const z = g; g = null;
+    if (!z || z.dx < 70 || z.dx < Math.abs(z.dy) * 1.5) return;
+    setTimeout(() => { if (Math.abs(lage() - z.start) < 2) anFitTrack({ fittrack: 'uebersicht', wisch: true }); }, 120);
+  }, { passive: true });
+}
 if (EINGEBETTET) {
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;
@@ -26,10 +59,6 @@ if (EINGEBETTET) {
       const s = document.documentElement.style;
       s.setProperty('--safe-t', (+d.t || 0) + 'px'); s.setProperty('--safe-r', (+d.r || 0) + 'px');
       s.setProperty('--safe-b', (+d.b || 0) + 'px'); s.setProperty('--safe-l', (+d.l || 0) + 'px');
-    } else if (d.fittrack === 'welt-an') {
-      // Gleiche Lage wie in FitTrack, damit der Schalter beim Wechsel stehen bleibt.
-      weltLeistePassiv(false);
-      if (_gestartet) _gestartet.nav(!!d.navWeg);
     } else if (d.fittrack === 'token') {
       // Gespeichert hat ihn schon FitTrack (gleiche Schluessel). null = abgemeldet.
       if (!d.token) { accessToken = null; tokenExpiry = 0; return; }
@@ -52,27 +81,11 @@ if (EINGEBETTET) {
   anFitTrack({ fittrack: 'bereit' });
 }
 
-// Weltschalter (v643, Leonard-Wunsch): Seitenschalter unten über der Tableiste, gleiche Stelle,
-// Masse und Farben wie FitTracks `#seitenleiste` — hier mit dem EKG aktiv. Sichtbar nur in der
-// Übersicht (CSS über `body.theme-overview`), dort rückt die Zeitleiste eine Etage höher. Auf der
-// Anmelde- und der Fehlerseite liegt er darüber (`oben`), damit man nie festsitzt.
-if (EINGEBETTET) {
-  document.body.insertAdjacentHTML('beforeend', `<div id="welt-leiste" class="passiv"><div class="wl-schalter" role="group" aria-label="Bereich wählen">`
-    + `<button type="button" class="wl-btn" data-welt="fit" aria-label="FitTrack"><svg viewBox="150 360 724 300" aria-hidden="true"><g fill="currentColor"><rect x="320" y="481" width="384" height="62" rx="14"/><rect x="240" y="411" width="84" height="202" rx="22"/><rect x="178" y="391" width="60" height="242" rx="22"/><rect x="700" y="411" width="84" height="202" rx="22"/><rect x="786" y="391" width="60" height="242" rx="22"/></g></svg></button>`
-    + `<button type="button" class="wl-btn aktiv" aria-label="Gesundheit"><svg viewBox="130 320 760 440" aria-hidden="true"><polyline points="161,541 336,541 424,351 527,731 614,541 863,541" fill="none" stroke="currentColor" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>`);
-  document.body.classList.add('mit-welt');
-  // Aktiv/passiv wie bei FitTrack: Tipp auf den Schalter weckt ihn, Tipp daneben, Scrollen und
-  // Wischen (siehe `zeitleistePassiv(true)`) lassen ihn zurücktreten.
-  document.body.addEventListener('click', (e) => {
-    weltLeistePassiv(!e.target.closest('#welt-leiste'));
-    if (e.target.closest('.wl-btn[data-welt="fit"]')) zuFitTrack();
-  });
-}
-function weltLeistePassiv(ja) { document.getElementById('welt-leiste')?.classList.toggle('passiv', !!ja); }
-
 // Als Listener statt `onclick`: die Schutzregel (CSP in index.html) verbietet Skript im Markup.
 document.getElementById('login-btn')?.addEventListener('click', () => signIn());
 document.getElementById('err-btn')?.addEventListener('click', () => location.reload());
+// Anmelde- und Fehlerseite verdecken die Tableiste – ohne diesen Knopf sässe man fest.
+document.querySelectorAll('.ov-zurueck').forEach(b => b.addEventListener('click', () => anFitTrack({ fittrack: 'uebersicht' })));
 
 // ── Sheets API ──
 const HEALTH_SHEET_ID  = '1eZ47hJUc7yX_o-eH0p9JL3Wi34wWMQ8gSEI1a46VRKM';
@@ -317,14 +330,12 @@ Chart.register({
 function fehlerZeigen(meldung) {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('err-screen').style.display = 'flex';
-  document.getElementById('welt-leiste')?.classList.add('oben');
   document.getElementById('err-txt').textContent = meldung;
   anFitTrack({ fittrack: 'lade-ergebnis', ok: false, text: meldung });
 }
 function anmeldungZeigen() {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
-  document.getElementById('welt-leiste')?.classList.add('oben');
   anFitTrack({ fittrack: 'lade-ergebnis', ok: false, text: 'Anmeldung nötig' });
 }
 
@@ -894,6 +905,7 @@ function updateNavUI() {
     const days = weekDays7();
     prevDis = days[0] <= minDate;
     nextDis = days[6] >= maxDate;
+    if (ovVerzug()) { prevDis = _datumSelbstGewaehlt && prevDis; nextDis = !_datumSelbstGewaehlt; }
   } else {
     const mw = moWindow();
     prevDis = mw ? mw.s <= minDate : !_navZiel(-1);
@@ -909,19 +921,25 @@ function updateNavUI() {
     b.classList.toggle('inaktiv', aus);
     b.setAttribute('aria-disabled', aus ? 'true' : 'false');
   };
-  document.querySelectorAll('.nav-prev').forEach(b => setzeInaktiv(b, prevDis));
-  document.querySelectorAll('.nav-next').forEach(b => setzeInaktiv(b, nextDis));
+  const alle = sel => zlAlle().flatMap(z => [...z.querySelectorAll(sel)]);
+  alle('.nav-prev').forEach(b => setzeInaktiv(b, prevDis));
+  alle('.nav-next').forEach(b => setzeInaktiv(b, nextDis));
   // „Heute" verblasst, wenn man schon am neuesten Tag steht – dann gaebe es nichts zu
   // springen. Bewusst `referenceDate === maxDate` und NICHT „vorwaerts geht nicht":
   // bei 7T kann der Pfeil › schon inaktiv sein, waehrend der neueste Tag in der
   // naechsten Woche liegt.
-  document.querySelectorAll('.zl-heute').forEach(b => setzeInaktiv(b, referenceDate === maxDate));
+  alle('.zl-heute').forEach(b => setzeInaktiv(b, referenceDate === maxDate && !(ovVerzug() && _datumSelbstGewaehlt)));
 }
 
 // Wohin fuehrt ein Schritt in diese Richtung — oder `null`, wenn der Datenbestand
 // dort endet? EINE Quelle fuer Pfeile, Wischgeste und deren Gummiband-Verhalten.
 function _navZiel(richtung) {
   if (!referenceDate || !allData.length || ist1Y()) return null;
+  if (ovVerzug()) {
+    const letzter = allData[allData.length - 1].date;
+    if (!_datumSelbstGewaehlt) return richtung < 0 ? letzter : null;
+    if (richtung > 0 && getWeekMonday(referenceDate) === getWeekMonday(letzter)) return letzter;
+  }
   // Einzeljahr: ein Schritt ist ein Jahr – sofern es fuer das Zieljahr Daten gibt.
   if (istJahr()) {
     const ziel = jahrVon(referenceDate) + richtung;
@@ -950,7 +968,10 @@ function _navSchritt(richtung, schritte = 1) {
   _spaltenAbbrechen();
   const spalten = _spaltenBereich() && !bewegungAus();
   const vorher = spalten ? _spaltenMerken() : null;
-  referenceDate = nr; _datumSelbstGewaehlt = true;
+  // Vorwaerts aus der Woche der neuesten Daten → die laufende Woche (siehe `ovVerzug`).
+  const zurLaufenden = ovVerzug() && richtung > 0 && _datumSelbstGewaehlt
+    && getWeekMonday(referenceDate) === getWeekMonday(allData[allData.length - 1].date);
+  referenceDate = nr; _datumSelbstGewaehlt = !zurLaufenden;
   updateNavUI();
   _navSliding = true;
   _refreshAfterStateChange();
@@ -2092,7 +2113,7 @@ function alleDiagrammeZerstoeren() {
   Object.keys(charts).forEach(k => delete charts[k]);
 }
 function zeichneDiagramm(id, cfg) {
-  const el = document.getElementById(id);
+  const el = _beideIds(id);
   if (!el) return null;
   if (charts[id]) { try { charts[id].destroy(); } catch(e){} }
   cfg.options = cfg.options || {};
@@ -2344,10 +2365,26 @@ function aktuelleWoche() {
 }
 // Die Woche der Wochenbilanz: im Zeitfilter 7T die angezeigte Woche (die Pfeile ‹ ›
 // blättern sie mit, auf Wunsch 30.09.2026), in allen anderen Bereichen die laufende.
-function bilanzWoche() { return is7D() && referenceDate ? weekDays7() : aktuelleWoche(); }
+// Ohne eigene Wahl IMMER die laufende – auch am Montagmorgen, wenn die Daten erst bis Sonntag reichen.
+function bilanzWoche() { return is7D() && referenceDate && _datumSelbstGewaehlt ? weekDays7() : aktuelleWoche(); }
+// Die Uebersicht steht auf 7T und die Daten enden VOR der laufenden Woche. Dann ist die Woche der
+// neuesten Daten eine eigene Station: ‹ fuehrt von der laufenden dorthin, › wieder zurueck.
+function ovVerzug() {
+  return currentScreen === 'overview' && is7D() && allData.length > 0
+    && getWeekMonday(allData[allData.length - 1].date) < getWeekMonday(toLocalDateStr(new Date()));
+}
+
 // Ein Trainingstag zaehlt einmal, egal ob die Einheit im Workout-Blatt steht, eine Gym
 // Session aus FitTrack ist oder beides (auf Wunsch, 23.12.2026).
-function istTrainingstag(d) { return workoutData[d]?.durationMin > 0 || d in gymTage(); }
+// Seit v645 zaehlen NUR Gym und Laufen (samt Intervalltraining) – keine anderen Einheiten aus dem
+// Workout-Blatt. `trainingsArt` sagt FitTrack, was an dem Tag war.
+const _LAUF_ART = /lauf|ausf(ü|ue)hren|run|jog|intervalltraining|hochintensiv|hiit/i;   // wie FitTracks istLauf/istHiit
+const _GYM_ART  = /kraft|strength|gym/i;
+function trainingsArt(d) {
+  const e = (workoutData[d]?.einheiten || []).filter(x => x.dauer > 0);
+  return { gym: d in gymTage() || e.some(x => _GYM_ART.test(x.typ)), lauf: e.some(x => _LAUF_ART.test(x.typ)) };
+}
+function istTrainingstag(d) { const a = trainingsArt(d); return a.gym || a.lauf; }
 // Tage mit Gym laut FitTrack → Minuten (0 = nachgetragener Tag ohne Aufzeichnung,
 // `ft_manual_days`). Gemerkt, weil die Zielkarten je Aufbau tausendfach fragen; neu
 // gelesen bei jedem Aufbau der Uebersicht und wenn FitTrack speichert (`storage`).
@@ -2365,143 +2402,41 @@ function gymTage() {
 
 function wocheVon(ds) { const mo = getWeekMonday(ds); return Array.from({ length: 7 }, (_, i) => addDays(mo, i)); }
 
-// ── Gewählter Tag (Tagesdetail, auf Wunsch 04.11.2026) ───────────────────────────
-// Ein Tipp auf eine Tagesspalte der Wochenbilanz klappt unter der Wochenbilanz die Werte dieses Tags auf; ein zweiter Tipp auf
-// denselben Tag schliesst sie. Gemerkt wird das DATUM: liegt es nach dem Blättern
-// nicht mehr in der gezeigten Woche, bleibt das Detail zu. „Heute" setzt es zurück.
-let _bilanzTag = null;
-
-function ovObenHTML() {
-  if (!allData.length) return '';
-  // Bei 7T die Woche, sonst die Abschnitte des Zeitraums (seit 04.11.2026).
-  return `<div class="ov-oben">${is7D() ? zielWocheHTML(bilanzWoche()) : zielZeitraumHTML()}</div>`;
+// ── Karte „Ziele" (v645): FitTrack zeichnet sie, von hier kommen die Zustaende ──
+// 7T: je Ziel sieben Zustaende 'an' | 'aus' | 'leer'. Sonst je Abschnitt des Zeitraums der Anteil
+// erreichter Tage in Prozent (null = kein Wert).
+// FitTrack sagen, dass sich Zeitraum oder Werte geändert haben (es zeichnet die Karte neu).
+function zieleMelden() {
+  if (!EINGEBETTET || !window.hccUebersicht) return;
+  try { window.parent.renderZiele(); } catch (e) { console.warn('[Ziele]', e); }
 }
-function ovObenNeu() {
-  const el = document.querySelector('#screen-overview .ov-oben');
-  if (!el) return;
-  const vorher = ovObenMerken();
-  el.outerHTML = ovObenHTML();
-  ovObenAnimieren(vorher);
-}
-
-// ── Animation der Wochenbilanz (auf Wunsch, 30.09.2026) ─────────────────────────
-// Woche wechseln (Pfeile/Wisch bei 7T, Bereichswechsel) → die Punkte gleiten
-// spaltenweise aus der Richtung herein, aus der die Woche kommt. Tag wählen → das
-// Tagesdetail wächst auf bzw. die helle Fläche gleitet zur neuen Spalte. Vorher/nachher
-// wird am DOM gemessen: `ovObenMerken()` VOR dem Neuaufbau, `ovObenAnimieren()` danach.
-const OV_DAUER = 260;
-function ovObenMerken() {
-  const ob = document.querySelector('#screen-overview .ov-oben');
-  if (!ob) return null;
-  const mark = ob.querySelector('.zw-spalte.gewaehlt');
-  return {
-    woche: ob.querySelector('.ziel-woche')?.dataset.woche,
-    detail: ob.querySelector('.zt')?.dataset.tag,
-    markLinks: mark ? mark.getBoundingClientRect().left : null
-  };
-}
-// WAAPI mit Rückfall: eine nicht gezeichnete Seite hielte sonst das erste Bild fest
-// (Deckkraft 0) – dieselbe Falle wie bei `_ausklappAnimieren`.
-function _ovAnim(el, frames, opt) {
-  if (!el.animate) return;
-  const a = el.animate(frames, opt);
-  setTimeout(() => { try { if (a.playState !== 'finished') a.finish(); } catch (_) {} }, (opt.delay || 0) + opt.duration + 120);
-}
-function ovObenAnimieren(vorher) {
-  const ob = document.querySelector('#screen-overview .ov-oben');
-  if (!vorher || !ob || bewegungAus() || currentScreen !== 'overview') return;
-  const easing = 'cubic-bezier(.22,.8,.3,1)';
-  const woche = ob.querySelector('.ziel-woche')?.dataset.woche;
-  if (woche && vorher.woche && woche !== vorher.woche) {
-    // Neuere Woche kommt von rechts, ältere von links – wie beim Blättern der Diagramme.
-    const r = woche > vorher.woche ? 1 : -1;
-    const n = ob.querySelectorAll('.zw-tag').length || 7;   // Spalten je Zeile
-    ob.querySelectorAll('.zw-punkt').forEach((el, i) => _ovAnim(el,
-      [{ transform: `translateX(${r * 18}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
-      { duration: OV_DAUER, delay: (r > 0 ? i % n : n - 1 - i % n) * 18, easing, fill: 'backwards' }));
-    ob.querySelectorAll('.zw-zahl, .zw-kw').forEach(el => _ovAnim(el,
-      [{ opacity: 0 }, { opacity: 1 }], { duration: OV_DAUER, easing }));
-    return;
-  }
-  // Tagesdetail: neu → wächst auf; anderer Tag → Inhalt blendet über.
-  const zt = ob.querySelector('.zt');
-  if (zt && !vorher.detail) {
-    // Die Lücke davor kommt aus dem `gap` der Karte und stünde sofort voll da – der
-    // negative Rand gleicht sie am Anfang aus.
-    const h = zt.offsetHeight, luecke = parseFloat(getComputedStyle(zt.parentElement).rowGap) || 0;
-    zt.style.overflow = 'hidden';
-    _ovAnim(zt, [{ height: '0px', opacity: 0, marginTop: -luecke + 'px' }, { height: h + 'px', opacity: 1, marginTop: '0px' }],
-      { duration: OV_DAUER, easing });
-    setTimeout(() => { zt.style.overflow = ''; }, OV_DAUER + 140);
-  } else if (zt && vorher.detail !== zt.dataset.tag) {
-    _ovAnim(zt, [{ opacity: .3 }, { opacity: 1 }], { duration: OV_DAUER, easing });
-  }
-  const mark = ob.querySelector('.zw-spalte.gewaehlt');
-  if (mark && vorher.markLinks != null) {
-    const dx = vorher.markLinks - mark.getBoundingClientRect().left;
-    if (Math.abs(dx) > .5) _ovAnim(mark, [{ transform: `translateX(${dx}px)` }, { transform: 'none' }],
-      { duration: OV_DAUER, easing });
-  } else if (mark) {
-    _ovAnim(mark, [{ opacity: 0 }, { opacity: 1 }], { duration: OV_DAUER, easing });
-  }
-}
-
-// Wochenbilanz: je Ziel sieben Punkte (Mo … So, siehe bilanzWoche), gefüllt = Ziel
-// erreicht bzw. beim Training: an diesem Tag trainiert. Hohler Punkt = verfehlt,
-// blasser Punkt = kein Messwert (auch: Tag liegt noch in der Zukunft). Rechts die Zahl
-// erreichter Tage von denen mit Messwert (beim Training die Trainingstage gegen das
-// Wochenziel).
-// Darunter das Tagesdetail (`zielTagHTML`, nur mit gewähltem Tag).
-// `tage`: die sieben Tage der angezeigten Woche.
-function zielWocheHTML(tage) {
+function zieleModell() {
+  if (!allData.length) return null;
   const heute = toLocalDateStr(new Date());
   const byDate = {}; allData.forEach(r => { byDate[r.date] = r; });
-  const gewaehlt = tage.includes(_bilanzTag) ? _bilanzTag : null;
-  // EIN Raster für Kopf und alle Zeilen: Name | 7 Tage | Zahl. Dahinter liegt ein
-  // zweites Raster mit denselben Spalten (`.zw-spalten`): je Tag eine Fläche über alle
-  // Zeilen – die Tippfläche (auch zwischen den Punkten) und die Hervorhebung des
-  // gewählten Tags. Im selben Raster verdrängten die Flächen die übrigen Zellen.
-  const spalten = tage.map((d, i) => d > heute
-    ? `<span class="zw-spalte zukunft" style="grid-column:${i + 2}"></span>`
-    : `<span class="zw-spalte${d === gewaehlt ? ' gewaehlt' : ''}" style="grid-column:${i + 2}" data-tag="${d}" role="button" tabindex="0"` +
-      ` aria-label="${WOCHENTAG_LANG[new Date(d + 'T00:00:00').getDay()]}, ${fmtWeek(d)}: Werte zeigen"${d === gewaehlt ? ' aria-pressed="true"' : ''}></span>`).join('');
-  // Erreichte Tage tragen die Farbe ihrer Kategorie (auf Wunsch, 04.11.2026) – dieselbe
-  // wie in der Legende von „Zielerreichung" (`ZIEL_REIHEN`), im Transparenz-Modus wie
-  // dort aufgehellt. Die Zeile setzt sie als `--zw-an`; `.zw-punkt i.an` liest sie.
-  const reihenFarbe = name => {
-    const f = ZIEL_REIHEN.find(r => r.name === name)?.farbe;
-    return f && glasAktiv() ? hellerFarbe(f) : f;
-  };
-  const punkte = (zustaende, name) => {
-    const f = reihenFarbe(name);
-    return zustaende.map(z => `<span class="zw-punkt"${f ? ` style="--zw-an:${f}"` : ''}><i class="${z}"></i></span>`).join('');
-  };
-  const zeile = (name, zustaende, zahl, farbe) =>
-    `<span class="zw-name">${name}</span>${punkte(zustaende, name)}` +
-    `<b class="zw-zahl"${farbe ? ` style="color:${farbe}"` : ''}>${zahl}</b>`;
-  const messZeile = (key, name) => {
-    const z = tage.map(d => { const v = byDate[d]?.[key]; return v == null ? 'leer' : zielErfuellt(key, v) ? 'an' : 'aus'; });
-    const mit = z.filter(x => x !== 'leer').length;
-    return zeile(name, z, mit ? `${z.filter(x => x === 'an').length}/${mit}` : '—');
-  };
-  const training = tage.map(d => istTrainingstag(d) ? 'an' : d > heute ? 'leer' : 'aus');
-  const nTraining = training.filter(x => x === 'an').length;
-  // Wie viele Wochen liegt die angezeigte vor der laufenden? Dann steht das im Symbol
-  // statt der Kalenderwoche (auf Wunsch, 04.11.2026: „vor 1 W"; vorher daneben als
-  // „vor 1 Woche" – in der Wochentag-Zeile ist dafür kein Platz).
-  const vor = Math.round((new Date(getWeekMonday(heute) + 'T00:00:00') - new Date(tage[0] + 'T00:00:00')) / 86400000 / 7);
-  const kopfTage = tage.map(d => `<span class="zw-tag${d === gewaehlt ? ' gewaehlt' : ''}">${wochentagKurz(d)}</span>`).join('');
-  return `<div class="ziel-woche" data-woche="${tage[0]}">
-    <div class="zw-raster zw-woche"><div class="zw-spalten">${spalten}</div>
-      <h3 class="zw-titel">Ziele</h3>${kopfTage}<span class="zw-kw">${scopeBadge(vor > 0 ? `vor ${vor} W` : 'KW ' + isoKW(tage[0]))}</span>
-      ${messZeile('restHR', 'Ruhepuls')}
-      ${messZeile('hrv', 'HRV')}
-      ${messZeile('sleepTotal', 'Schlaf')}
-      ${zeile('Training', training, `${nTraining}/${ZIELE.trainDays.ziel}`,
-        zielErfuellt('trainDays', nTraining) ? 'var(--zw-gut)' : 'var(--zw-offen)')}
-    </div>
-    ${gewaehlt ? zielTagHTML(gewaehlt, byDate) : ''}
-  </div>`;
+  if (is7D()) {
+    const tage = bilanzWoche();
+    const mess = key => tage.map(d => { const v = byDate[d]?.[key]; return v == null ? 'leer' : zielErfuellt(key, v) ? 'an' : 'aus'; });
+    const vor = Math.round((new Date(getWeekMonday(heute) + 'T00:00:00') - new Date(tage[0] + 'T00:00:00')) / 86400000 / 7);
+    return { art: 'woche', tage, kopf: vor > 0 ? `vor ${vor} W` : 'KW ' + isoKW(tage[0]),
+      restHR: mess('restHR'), hrv: mess('hrv'), sleepTotal: mess('sleepTotal'), training: tage.map(trainingsArt) };
+  }
+  const sp = zielSpalten();
+  if (!sp) return null;
+  const werte = sp.spalten.map(s => zielAbschnitt(s.tage, byDate));
+  const anteil = key => werte.map((w, i) => sp.spalten[i].zukunft || !w[key].mit ? null : Math.round(w[key].an / w[key].mit * 100));
+  return { art: 'zeitraum', kopf: sp.symbol,
+    spalten: sp.spalten.map((s, i) => ({ key: s.key, label: s.label, titel: s.titel,
+      leer: s.zukunft || !(werte[i].restHR.mit + werte[i].hrv.mit + werte[i].sleepTotal.mit + werte[i].trainDays.mit) })),
+    restHR: anteil('restHR'), hrv: anteil('hrv'), sleepTotal: anteil('sleepTotal'), training: anteil('trainDays') };
+}
+// Aufgeklappte Werte einer Spalte: ein Tag (7T) bzw. ein Abschnitt.
+function zieleDetail(key) {
+  if (!allData.length) return '';
+  const byDate = {}; allData.forEach(r => { byDate[r.date] = r; });
+  if (is7D()) return zielTagHTML(key, byDate);
+  const s = zielSpalten()?.spalten.find(x => x.key === key);
+  return s ? zielAbschnittHTML(s, zielAbschnitt(s.tage, byDate)) : '';
 }
 
 // Knapp verfehlt (Ruhepuls 60.4 bei Ziel 60): gerundet stünde „60 · 0 zu hoch" da. Dann
@@ -2616,55 +2551,6 @@ function zielAbschnitt(tage, byDate) {
   };
 }
 
-function zielZeitraumHTML() {
-  const sp = zielSpalten();
-  if (!sp) return '';
-  const byDate = {}; allData.forEach(r => { byDate[r.date] = r; });
-  const { spalten } = sp;
-  const werte = spalten.map(s => zielAbschnitt(s.tage, byDate));
-  const gesamt = zielAbschnitt(spalten.flatMap(s => s.tage), byDate);
-  const gi = spalten.findIndex(s => s.key === _bilanzTag);
-  const gewaehlt = gi >= 0 && !spalten[gi].zukunft && werte[gi].restHR.mit + werte[gi].trainDays.mit ? spalten[gi] : null;
-  const leer = i => spalten[i].zukunft || !(werte[i].restHR.mit + werte[i].hrv.mit + werte[i].sleepTotal.mit + werte[i].trainDays.mit);
-  const flaechen = spalten.map((s, i) => leer(i)
-    ? `<span class="zw-spalte zukunft" style="grid-column:${i + 2}"></span>`
-    : `<span class="zw-spalte${s === gewaehlt ? ' gewaehlt' : ''}" style="grid-column:${i + 2}" data-tag="${s.key}" role="button" tabindex="0"` +
-      ` aria-label="${s.titel}: Werte zeigen"${s === gewaehlt ? ' aria-pressed="true"' : ''}></span>`).join('');
-  const farbe = name => { const f = ZIEL_REIHEN.find(r => r.name === name)?.farbe; return f && glasAktiv() ? hellerFarbe(f) : f; };
-  // Füllkreis: 0 % = hohl (wie verfehlt), 100 % = voll (wie erreicht), dazwischen ein
-  // Kreisausschnitt in der Kategoriefarbe (`.teil`, Anteil als `--anteil` in Prozent).
-  const kreis = (an, mit) => {
-    if (!mit) return '<i class="leer"></i>';
-    const p = Math.round(an / mit * 100);
-    return p >= 100 ? '<i class="an"></i>' : p <= 0 ? '<i class="aus"></i>' : `<i class="teil" style="--anteil:${p}"></i>`;
-  };
-  const zeile = (key, name, summe) => {
-    const f = farbe(name);
-    return `<span class="zw-name">${name}</span>` +
-      werte.map((w, i) => `<span class="zw-punkt" style="--zw-an:${f}">${spalten[i].zukunft ? '<i class="leer"></i>' : kreis(w[key].an, w[key].mit)}</span>`).join('') +
-      `<b class="zw-zahl">${summe}</b>`;
-  };
-  // Rechts der ANTEIL in Prozent statt „317/339": dreistellige Brüche passen ab 6M
-  // nicht in die Spalte. Die Zählung steht im Abschnittsdetail.
-  const prozent = (an, mit) => mit ? Math.round(an / mit * 100) + '%' : '—';
-  const bruch = g => prozent(g.an, g.mit);
-  const tr = gesamt.trainDays;
-  const kopf = spalten.map(s => `<span class="zw-tag${s === gewaehlt ? ' gewaehlt' : ''}">${s.label}</span>`).join('');
-  return `<div class="ziel-woche" data-woche="${spalten[0].key}">
-    <div class="zw-raster zw-woche" style="--zw-n:${spalten.length}"><div class="zw-spalten">${flaechen}</div>
-      <h3 class="zw-titel">Ziele</h3>${kopf}<span class="zw-kw">${scopeBadge(sp.symbol)}</span>
-      ${zeile('restHR', 'Ruhepuls', bruch(gesamt.restHR))}
-      ${zeile('hrv', 'HRV', bruch(gesamt.hrv))}
-      ${zeile('sleepTotal', 'Schlaf', bruch(gesamt.sleepTotal))}
-      ${zeile('trainDays', 'Training', prozent(tr.wochenOk, tr.wochen))}
-    </div>
-    ${gewaehlt ? zielAbschnittHTML(gewaehlt, werte[gi]) : ''}
-  </div>`;
-}
-
-// Detail eines Abschnitts: Ø-Wert je Ziel, daneben wie viele Tage im Ziel waren.
-// Grün, wenn der Durchschnitt das Ziel erreicht – beim Training, wenn im Schnitt
-// mindestens 3 Trainingstage pro Woche zusammenkamen.
 function zielAbschnittHTML(spalte, w) {
   const zelle = (name, wert, einheit, status, klasse) =>
     `<div class="zt-zelle"><span class="zt-name">${name} · <span class="zt-status ${klasse}">${status}</span></span>` +
@@ -2682,7 +2568,7 @@ function zielAbschnittHTML(spalte, w) {
       ${mess('hrv', 'HRV', 'ms', v => Math.round(v), 'Tage')}
       ${mess('sleepTotal', 'Schlaf', '', v => alsStdMin(v), 'Nächte')}
       ${zelle('Training', tr.proWoche == null ? '—' : 'Ø ' + zahl(tr.proWoche, 1), '/ Wo.',
-        `${tr.wochenOk}/${tr.wochen} Wo.`, tr.proWoche != null && tr.proWoche >= ZIELE.trainDays.ziel ? 'gut' : 'offen')}
+        `${tr.wochenOk}/${tr.wochen} Wo.`, (tr.wochen > 1 ? tr.proWoche >= ZIELE.trainDays.ziel : tr.wochenOk) ? 'gut' : 'offen')}
     </div>
   </div>`;
 }
@@ -3091,22 +2977,20 @@ function pgOverview() {
   const oeZiele = mittelArr(zielRows.map(z => z._zSumme));
   const alleVier = zielRows.filter(z => z._zSumme === 4).length;
 
-  const _ovVorher = ovObenMerken();
-  document.getElementById("screen-overview").innerHTML = `
-    ${pgBanner('Übersicht')}
-    <!-- Belastungswarnung (nur wenn ausgelöst). Steht ueber der Zielkarte:
-         eine Warnung gehoert nach oben. -->
-    ${warnSig ? `<div class="warn-card">
+  // Die Karte „Ziele" zeichnet FitTrack (`renderZiele`), hier stehen Warnung (darüber) und die
+  // ausklappbaren Karten (ganz unten).
+  const oben = _beideIds('ov-warnung'), unten = _beideIds('ov-mehr');
+  if (!oben || !unten) return;
+  oben.innerHTML = warnSig ? `<div class="warn-card">
       <div>
         <div class="warn-title">Belastungssignal erkannt ${scopeBadge('letzter Tag')}</div>
         <div class="warn-text">${warnSig.text}</div>
         <div class="warn-signals">${warnSig.signals.map(s=>`<span class="warn-sig">${s}</span>`).join('')}</div>
       </div>
-    </div>` : ''}
-    ${ovObenHTML()}
-    <!-- Zielerreichung: seit 04.11.2026 (auf Wunsch) in der Standardansicht; nur noch
-         das Muster-Raster liegt im Ausklapp-Bereich. -->
-    <div class="chart-card" style="margin-bottom:.7rem">
+    </div>` : '';
+  const offen = _weitereOffen.overview;
+  unten.innerHTML = offen ? `<div class="ausklapp-teil">
+    <div class="chart-card">
       <h3>Zielerreichung</h3>
       <div class="chart-legend">
         ${ZIEL_REIHEN.map(z => `<div class="cl-item"><span class="cl-dot" style="background:${z.farbe}"></span>${z.name}</div>`).join('')}
@@ -3117,15 +3001,11 @@ function pgOverview() {
         ${statZeile('Tage mit allen 4 Zielen', `<span${alleVier ? ' style="color:#10B981;font-weight:700"' : ''}>${alleVier}</span><span style="color:var(--txt3)">/${zielRows.length} (${Math.round(alleVier / zielRows.length * 100)}%)</span>`)}
       </div>` : ''}
     </div>
+    ${patternIns.length ? `<div class="pi-grid">${patternIns.map(insightKarte).join('')}</div>` : ''}
+  </div>` : '';
+  zieleMelden();
 
-    ${patternIns.length>0?`
-    <div class="pi-grid ausklapp-teil" style="${_weitereOffen.overview?'':'display:none'}">
-      ${patternIns.map(insightKarte).join('')}
-    </div>`:''}
-    `;
-  ovObenAnimieren(_ovVorher);
-
-  if (zHas) {
+  if (offen && zHas) {
     zeichneDiagramm('c-woche', {__keys: zKeys, __keyTyp: zKeyTyp,
       // Kein __werteFmt: bei gestapelten Balken stuende je Farbstueck eine Zahl.
       type: 'bar',
@@ -3520,14 +3400,14 @@ function _zeitraumVorschau(z) {
     referenceDate = ziel;
     try { text = zeitraumText(); } finally { referenceDate = alt; }
   }
-  document.querySelectorAll('#screen-' + currentScreen + ' .zeitraum-text').forEach(el => {
+  (tabScreen(currentScreen) || document).querySelectorAll('.zeitraum-text').forEach(el => {
     if (el.dataset.vorher == null) el.dataset.vorher = el.textContent;
     el.textContent = text || el.dataset.vorher;
     el.classList.toggle('vorschau', !!text);
   });
 }
 function _zeitraumVorschauEnde() {
-  document.querySelectorAll('#screen-' + currentScreen + ' .zeitraum-text').forEach(el => {
+  (tabScreen(currentScreen) || document).querySelectorAll('.zeitraum-text').forEach(el => {
     if (el.dataset.vorher != null) { el.textContent = el.dataset.vorher; delete el.dataset.vorher; }
     el.classList.remove('vorschau');
   });
@@ -3585,7 +3465,7 @@ function _wischHinaus(charts, richtung, fertig) {
 function diagrammWischen() {
   const ruhig = bewegungAus;
 
-  document.addEventListener('touchstart', (e) => {
+  lauschen('touchstart', (e) => {
     if (e.touches.length !== 1) { _diaWisch = null; return; }
     const flaeche = e.target.closest && e.target.closest('.chart-wrap');
     if (!flaeche) { _diaWisch = null; return; }
@@ -3595,7 +3475,7 @@ function diagrammWischen() {
                   charts: _wischCharts(), moeglich: true, frameOffen: false };
   }, { passive: true });
 
-  document.addEventListener('touchmove', (e) => {
+  lauschen('touchmove', (e) => {
     const z = _diaWisch;
     if (!z || e.touches.length !== 1) return;
     const dx = e.touches[0].clientX - z.x, dy = e.touches[0].clientY - z.y;
@@ -3649,19 +3529,19 @@ function diagrammWischen() {
     if (ruhig() || _spaltenBereich()) { blaettern(); return; }
     _wischHinaus(z.charts, z.richtung, blaettern);
   };
-  document.addEventListener('touchend', ende, { passive: true });
-  document.addEventListener('touchcancel', () => {
+  lauschen('touchend', ende, { passive: true });
+  lauschen('touchcancel', () => {
     const z = _diaWisch; _diaWisch = null;
     if (z && z.richtung && !ruhig()) _wischZurueckfedern(z.charts);
   }, { passive: true });
 
   // Nach dem Blaettern folgt auf iOS noch ein Klick. Der darf weder eine Saeule
   // markieren noch (ueber den Kartentitel) die Datenbeschriftungen umschalten.
-  document.addEventListener('click', (e) => {
+  lauschen('click', (e) => {
     if (Date.now() < _diaKlickSperreBis && e.target.closest && e.target.closest('.chart-card')) {
       e.preventDefault(); e.stopPropagation();
     }
-  }, true);
+  }, { capture: true });
 }
 // Welche Tabs haben ueberhaupt etwas zum Aufklappen – und wie heisst es?
 // EINE Quelle fuer Knopf, Zustand und Umschalten; sonst muesste jede der drei
@@ -3982,8 +3862,8 @@ window.addEventListener('storage', e => {
   clearTimeout(_gymNeuTimer);
   _gymNeuTimer = setTimeout(() => {
     if (!allData.length || !workoutSheetReady) return;
-    if (document.getElementById('screen-overview')) _renderTab('overview');
-    if (document.getElementById('screen-training')) _renderTab('training');
+    _renderTab('overview');
+    _renderTab('training');
   }, 400);
 });
 
@@ -5117,42 +4997,28 @@ function vo2Abschnitt(D) {
 
 // ── Navigation ─────────────────────────────────────────
 const PAGE_FNS={overview:pgOverview,herz:pgHerz,schlaf:pgSchlaf,training:pgTraining};
-// Symbol des Transparenz-Knopfs: zwei ueberlappende Karten, 1:1 aus FitTrack.
-const GLAS_SYMBOL = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="13" height="13" rx="3"/><rect x="8" y="9" width="13" height="11" rx="3"/></svg>`;
-// Titelzeile eines Tabs: nur der Tabname (das Emoji davor ist am 04.11.2026 auf
-// Wunsch entfallen), rechtsbündig – nur in der Übersicht – Zahnrad und
-// Transparenz-Knopf. Die Tab-Hintergründe liegen auf den .bg-fade-layer, nicht hier.
+// Titelzeile eines Tabs: das Symbol der Tableiste. Zahnrad und Transparenz-Knopf stehen in der Übersicht.
 // Symbole der Tableiste – dieselben Pfade wie in `index.html` (`#bottom-nav`). Seit
 // 13.11.2026 (auf Wunsch) stehen sie statt der Tabnamen im Banner; wer ein Symbol
 // ändert, ändert es an beiden Stellen.
 const TAB_SYMBOL = {
-  // Haus wie in FitTrack (17.12.2026, Leonard-Wunsch) — auch in `index.html` (#bottom-nav).
-  'Übersicht': '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
   'Herz':      '<path d="M12 21s-7-4.5-9.5-9C1 9 2.5 5 6.5 5c2 0 3.5 1 5.5 3.5C14 6 15.5 5 17.5 5c4 0 5.5 4 4 7-2.5 4.5-9.5 9-9.5 9Z"/>',
   'Schlaf':    '<path d="M20 14.5A8 8 0 1 1 9.5 4c0 5.5 4.5 10 10.5 10.5Z"/>',
   'Stats':     '<path d="M3 13c2-4 5-4 7 0s5 4 7 0 4-2 4-2"/>'
 };
 function pgBanner(title){
-  // Zahnrad NUR in der Uebersicht, in der durchscheinenden Optik der uebrigen `.pg-act`.
-  const einst = _currentRenderingTab === 'overview'
-    ? `<button class="pg-act einst-act" title="Einstellungen" aria-label="Einstellungen">
-         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-       </button>`
-    : '';
-  // Der Transparenz-Knopf steht seit 09.11.2026 (auf Wunsch) ebenfalls NUR in der
-  // Übersicht; der Modus gilt weiterhin für alle Tabs.
-  const glas = _currentRenderingTab === 'overview'
-    ? `<button class="pg-act glas-toggle" title="${GLAS_TITEL[glasStufe()]}" aria-label="Transparenz der Karten: weiterschalten" aria-pressed="${['false','mixed','true'][glasStufe()]}">${GLAS_SYMBOL}</button>`
-    : '';
   // Statt des Namens das Symbol der Tableiste, 20 % grösser (`.pg-banner-symbol`); der
   // Name bleibt als Überschrift für Screenreader (`aria-label`).
-  return`<div class="pg-banner"><div class="pg-banner-txt"><h1 class="pg-banner-symbol" aria-label="${title}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_SYMBOL[title] || ''}</svg></h1></div><div class="pg-banner-actions">${einst}${glas}</div></div>`;
+  return`<div class="pg-banner"><div class="pg-banner-txt"><h1 class="pg-banner-symbol" aria-label="${title}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_SYMBOL[title] || ''}</svg></h1></div></div>`;
 }
 // ═══════════════════════════════════════════════════════════
 // Tab-Navigation: horizontaler Snap-Scroller + Bottom-Nav
 // ═══════════════════════════════════════════════════════════
-const TAB_ORDER = ['overview','herz','schlaf','training'];
-let currentScreen = 'overview';
+const TAB_ORDER = ['herz','schlaf','training'];
+// 'overview' ist hier ein GEDACHTER Tab: Er steht in FitTrack (siehe `window.hccUebersicht`), teilt aber
+// Zeitfilter, Aufbau und Ausklappen mit den eigenen. Aktiv ist er, solange der Rahmen nicht zu sehen ist.
+const ALLE_TABS = EINGEBETTET ? ['overview', ...TAB_ORDER] : TAB_ORDER;
+let currentScreen = ALLE_TABS[0];
 let _suppressScrollSync = false;
 let _currentRenderingTab = null;
 const _renderedTabs = new Set();
@@ -5228,7 +5094,6 @@ function filterTitelTeil() {
 // wer am neuesten Tag steht, will beim naechsten Nachladen mitgezogen werden.
 function aufHeuteSpringen() {
   if (!allData.length) return;
-  _bilanzTag = null;   // das Tagesdetail der Wochenbilanz schliesst
   referenceDate = allData[allData.length-1].date;
   _datumSelbstGewaehlt = false;
 }
@@ -5242,9 +5107,12 @@ function aufHeuteSpringen() {
 // Kopien desselben Bedienelements für einen einzigen globalen Zustand. In den Karten
 // bleibt nur der angezeigte Zeitraum (filterTitelTeil).
 let _zlOffen = false;
+// Die Übersicht hat ihre eigene Leiste in FitTracks Seite; Zustand und Aufbau sind dieselben.
+function zlAlle() { return (EINGEBETTET ? [document, OV_DOC] : [document]).map(d => d.getElementById('zeitleiste')).filter(Boolean); }
+function zlAktiv() { return (EINGEBETTET && currentScreen === 'overview' ? OV_DOC : document).getElementById('zeitleiste'); }
 
-function zeitleisteBauen() {
-  if (document.getElementById('zeitleiste')) return;
+function zeitleisteBauen(doc = document) {
+  doc.getElementById('zeitleiste')?.remove();
   // Aus _RANGE_OPTS erzeugt — die Liste der Zeiträume bleibt damit an einer Stelle.
   const opts = _RANGE_OPTS.map(([k,lbl]) =>
     `<button class="zl-opt" data-range="${k}">${lbl}</button>`).join('');
@@ -5255,7 +5123,7 @@ function zeitleisteBauen() {
   // Die Jahres-Knoepfe fuellt zeitleisteAktualisieren() – sie haengen am Datenbestand.
   const aktionen = `<button class="zl-yoy" aria-pressed="false" title="Jahresvergleich">YoY</button>`
     + `<span class="zl-jahre"></span>`;
-  const el = document.createElement('div');
+  const el = doc.createElement('div');
   el.id = 'zeitleiste';
   el.innerHTML = `<button class="zl-ausklapp" hidden></button>`
     + `<div class="zl-optionen" hidden role="group" aria-label="Zeitraum">`
@@ -5284,7 +5152,7 @@ function zeitleisteBauen() {
   // Anfangszustand: es gibt nichts zu ueberblenden.
   el.classList.add('passiv');
   _zlPassiv = true;
-  document.body.appendChild(el);
+  doc.body.appendChild(el);
   zeitleisteAktualisieren();
 }
 
@@ -5292,7 +5160,7 @@ function zeitleisteBauen() {
 // aber am Tab: `AUSKLAPP` sagt, ob es dort etwas zu klappen gibt und wie es heisst.
 // Tabs ohne Eintrag zeigen ihn gar nicht.
 function zeitleisteAusklapp() {
-  const knopf = document.querySelector('#zeitleiste .zl-ausklapp');
+  const knopf = zlAktiv()?.querySelector('.zl-ausklapp');
   if (!knopf) return;
   const _k = AUSKLAPP[currentScreen];
   const k = _k && (!_k.sichtbar || _k.sichtbar()) ? _k : null;
@@ -5310,8 +5178,10 @@ function zeitleisteAusklapp() {
 }
 
 function zeitleisteAktualisieren() {
-  const el = document.getElementById('zeitleiste');
-  if (!el) return;
+  zlAlle().forEach(_zeitleisteFuellen);
+  zeitleisteAusklapp();
+}
+function _zeitleisteFuellen(el) {
   const pille = el.querySelector('.zl-pille');
   // Im Jahresvergleich und im Einzeljahr gehoert keiner der sechs Bereiche zum
   // Zustand – dann nennt die Pille den Modus bzw. das Jahr.
@@ -5342,7 +5212,6 @@ function zeitleisteAktualisieren() {
   el.querySelectorAll('.zl-opt').forEach(b => {
     b.classList.toggle('aktiv', b.dataset.range === timeRange);
   });
-  zeitleisteAusklapp();
 }
 
 // ── Passiver Modus ───────────────────────────────────────────────────────────
@@ -5356,10 +5225,9 @@ function zeitleisteAktualisieren() {
 let _zlPassiv = false;
 
 function zeitleistePassiv(ja) {
-  const el = document.getElementById('zeitleiste');
-  if (!el || _zlPassiv === !!ja) return;   // nichts tun, wenn der Zustand schon stimmt
+  if (_zlPassiv === !!ja) return;   // nichts tun, wenn der Zustand schon stimmt
   _zlPassiv = !!ja;
-  el.classList.toggle('passiv', _zlPassiv);
+  zlAlle().forEach(el => el.classList.toggle('passiv', _zlPassiv));
   // Eine offene Auswahl gehoert zum aktiven Bedienen. Sie stehen zu lassen, waehrend
   // die Reihe darunter schrumpft, saehe nach einem Fehler aus.
   if (_zlPassiv) zeitleisteAuswahl(false);
@@ -5376,7 +5244,7 @@ function zeitleistePassiv(ja) {
 //  - Gleicher Zustand wie vorher → nichts tun; eine laufende Animation laeuft weiter.
 let _zlAnim = null;
 function zeitleisteAuswahl(offen) {
-  const el = document.getElementById('zeitleiste');
+  const el = zlAktiv();
   if (!el) return;
   const war = _zlOffen;
   _zlOffen = !!offen;
@@ -5413,7 +5281,7 @@ function zeitleisteAuswahl(offen) {
 }
 // Den angezeigten Zeitraum in die Titelzeile jeder Diagrammkarte setzen.
 function _zeitraumEinsetzen(name) {
-  const screenEl = document.getElementById('screen-'+name);
+  const screenEl = tabScreen(name);
   if (!screenEl) return;
   screenEl.querySelectorAll('.chart-card').forEach(card => {
     if (!card.querySelector('canvas')) return;         // nur echte Diagramm-Karten
@@ -5431,20 +5299,17 @@ function _zeitraumEinsetzen(name) {
 // fett, Etikett-Grösse, weiss) steht DARÜBER in `.hcc-abschnitt-kopf`, rechts daneben Zeitraum,
 // Bezugszeitraum oder ⓘ. Umgesetzt NACH dem Zeichnen (wie FitTracks `_alsAbschnitt`), damit
 // die Seitenbauer unverändert bleiben: Das Titel-Element wird verschoben (Ereignisse wie der
-// Tipp für die Datenbeschriftung hängen an der Delegation und laufen weiter). Bei „Ziele"
-// sitzt der Titel in der Rasterzeile der Wochentage — dort wird er KOPIERT und das Original
-// nur unsichtbar (`titel-aussen`), sonst verrutschten die Rasterzellen.
+// Tipp für die Datenbeschriftung hängen an der Delegation und laufen weiter). 
 // Läuft nach jedem Tab-Aufbau und über einen MutationObserver auch nach Teil-Neuzeichnungen
 // (Tagesdetail der Ziele, Aufklappen). Bereits umgebaute Karten werden übersprungen.
 function _kartenTitelAussen(root) {
-  root.querySelectorAll('.chart-card, .rec-card, .pi-card, .ziel-woche').forEach(karte => {
+  root.querySelectorAll('.chart-card, .rec-card, .pi-card').forEach(karte => {
     if (karte.parentElement && karte.parentElement.classList.contains('hcc-abschnitt')) return;
     if (karte.closest('.overlay-screen')) return;
-    let titel = null, kopie = false;
+    let titel = null;
     if (karte.matches('.chart-card')) titel = karte.querySelector(':scope > .chart-head') || karte.querySelector(':scope > h3');
     else if (karte.matches('.rec-card')) titel = karte.querySelector(':scope > .rec-title');
-    else if (karte.matches('.pi-card')) titel = karte.querySelector(':scope > .pi-head');
-    else { titel = karte.querySelector('.zw-titel'); kopie = true; }
+    else titel = karte.querySelector(':scope > .pi-head');
     if (!titel) return;
     const abschnitt = document.createElement('div');
     abschnitt.className = 'hcc-abschnitt';
@@ -5452,21 +5317,7 @@ function _kartenTitelAussen(root) {
     kopf.className = 'hcc-abschnitt-kopf';
     karte.before(abschnitt);
     abschnitt.append(kopf, karte);
-    if (kopie) {
-      const h = document.createElement('h3');
-      h.textContent = titel.textContent;
-      kopf.append(h);
-      titel.classList.add('titel-aussen');
-      // Wochenangabe („KW 51“, „vor 2 W“) wie bei den übrigen Karten rechts im Kopf, ohne
-      // Pille (17.12.2026, Leonard-Wunsch). Kopie; das Original hält im Raster unsichtbar
-      // seinen Platz, damit die Spalte der Zahlen darunter gleich breit bleibt.
-      const kw = karte.querySelector('.zw-kw');
-      if (kw) {
-        const b = kw.querySelector('.scope-badge');
-        if (b) kopf.append(b.cloneNode(true));
-        kw.classList.add('titel-aussen');
-      }
-    } else kopf.append(titel);
+    kopf.append(titel);
     // Legende rechts neben den Titel (17.12.2026, Leonard-Wunsch), Zeitraum bzw. Bezug
     // ganz nach rechts. Reicht der Platz nicht, kürzt die CSS die Legendentexte („…").
     const legende = karte.matches('.chart-card') && karte.querySelector(':scope > .chart-legend');
@@ -5493,11 +5344,12 @@ function _kartenTitelAussen(root) {
 // Nach dem Aufbau eines Tabs: Zeitraum in die Karten, Balken animieren,
 // Pfeil-Zustand setzen und die Blickposition wiederherstellen.
 function _tabNachbereiten(name) {
-  const screenEl = document.getElementById('screen-'+name);
+  const screenEl = tabScreen(name);
   if (!screenEl) return;
+  // In der Übersicht gehören nur die `.hcc-teil` dieser App, der Rest ist FitTrack.
+  const teile = name === 'overview' ? [...screenEl.querySelectorAll('.hcc-teil')] : [screenEl];
   mitZeitstand(name, () => _zeitraumEinsetzen(name));
-  _kartenTitelAussen(screenEl);
-  glasHtmlAnpassen(screenEl);
+  teile.forEach(t => { _kartenTitelAussen(t); glasHtmlAnpassen(t); });
   balkenFuellen(name);
   updateNavUI();
   // Erst hier steht die endgueltige Hoehe fest – die Zeitraum-Angaben sind gesetzt.
@@ -5514,7 +5366,7 @@ function _tabNachbereiten(name) {
 // wachsen beim naechsten Aufklappen wieder von 0.
 const _balkenStand = {};     // Tab → { Position: letzte Breite }
 function balkenFuellen(tab) {
-  const screen = document.getElementById('screen-' + tab);
+  const screen = tabScreen(tab);
   if (!screen) return;
   const alt = _balkenStand[tab] || {};
   const neu = {};
@@ -5546,6 +5398,7 @@ function _renderTab(name) {
   const seitenFn = PAGE_FNS[name];
   if (!seitenFn) return;
   const fehler = e => {
+    if (name === 'overview') { console.error(e); return; }   // FitTracks Seite nie überschreiben
     document.getElementById('screen-'+name).innerHTML = `<div class="no-data"><strong>Fehler</strong> ${esc(e.message)}</div>`;
     _tabNachbereiten(name);
   };
@@ -5563,9 +5416,9 @@ function _renderTab(name) {
 // Bei async-Tabs wird auf den Abschluss gewartet, bevor der nächste startet – so
 // bleibt _currentRenderingTab korrekt und der Main-Thread wird nicht blockiert.
 function _neighborTabs(name) {
-  const i = TAB_ORDER.indexOf(name);
+  const i = ALLE_TABS.indexOf(name);
   if (i < 0) return [];
-  return [TAB_ORDER[i-1], TAB_ORDER[i+1]].filter(Boolean);
+  return [ALLE_TABS[i-1], ALLE_TABS[i+1]].filter(Boolean);
 }
 function _prerenderTabs(names) {
   const queue = names.filter(n => n && !_renderedTabs.has(n));
@@ -5588,7 +5441,6 @@ function _prerenderTabs(names) {
 // Pro-Tab Status-Bar-Tönung (theme-color meta) – iOS 16+ PWA respektiert das,
 // iOS wählt automatisch passende Schriftfarbe für Uhr/Akku.
 const TAB_THEME_COLORS = {
-  overview:   '#0891B2',
   herz:       '#EF4444',
   schlaf:     '#7C3AED',
   training:   '#F97316'
@@ -5604,11 +5456,13 @@ function _setStatusBarColor(name) {
 // Literale Hex-Werte verwenden (KEINE var()-Referenzen – iOS friert
 // var()-Gradients beim ersten Render ein). Reihenfolge passt zu TAB_ORDER.
 const THEME_GRADIENTS = {
-  overview:   'linear-gradient(135deg, #0C4A6E, #0891B2)',
   herz:       'linear-gradient(135deg, #7F1D1D, #EF4444)',
   schlaf:     'linear-gradient(135deg, #1E3A8A, #7C3AED)',
   training:   'linear-gradient(135deg, #7C2D12, #F97316)'
 };
+// Eingebettet malt FitTrack den Verlauf von „Herz" hinter dem Rahmen – so blendet er beim Wischen aus
+// der Übersicht mit. Hier bleibt diese Ebene durchsichtig.
+function _bgDeckkraft(name) { return EINGEBETTET && name === 'herz' ? '0' : '1'; }
 // Pro Wisch-Frame aufrufen. progress = container.scrollLeft / clientWidth
 // (z.B. 2.37 = zwischen Tab 2 und 3). Layer a ("von") bleibt deckend, Layer b
 // ("nach") blendet fingergebunden ein → sauberer Crossfade ohne html-Durchscheinen.
@@ -5625,8 +5479,8 @@ function updateBackgroundForSwipe(progress) {
   // backgroundImage nur neu setzen, wenn sich das Theme des Layers ändert (Performance)
   if (a.dataset.theme !== fromName) { a.style.backgroundImage = THEME_GRADIENTS[fromName] || ''; a.dataset.theme = fromName; }
   if (b.dataset.theme !== toName)   { b.style.backgroundImage = THEME_GRADIENTS[toName]   || ''; b.dataset.theme = toName;   }
-  a.style.opacity = '1';
-  b.style.opacity = String(t);
+  a.style.opacity = _bgDeckkraft(fromName);
+  b.style.opacity = _bgDeckkraft(toName) === '0' ? '0' : String(t);
 }
 // Sofort-Variante für nicht-gewischte Wechsel (Tableisten-Klick, App-Start, Resize).
 function setTabBackgroundInstant(name) {
@@ -5636,7 +5490,7 @@ function setTabBackgroundInstant(name) {
   a.classList.add('no-anim'); b.classList.add('no-anim');
   a.style.backgroundImage = THEME_GRADIENTS[name] || '';
   a.dataset.theme = name;
-  a.style.opacity = THEME_GRADIENTS[name] ? '1' : '0';
+  a.style.opacity = THEME_GRADIENTS[name] ? _bgDeckkraft(name) : '0';
   b.style.backgroundImage = ''; b.style.opacity = '0'; b.dataset.theme = '';
   void a.offsetWidth; // Reflow erzwingen, damit der Sofort-Wechsel sicher greift
 }
@@ -5691,6 +5545,7 @@ function _applyTabState(name) {
 
 // Programmatischer Tab-Wechsel (Klick auf Bottom-Nav-Button)
 function showScreen(name) {
+  if (name === 'overview') { anFitTrack({ fittrack: 'uebersicht' }); return; }
   if (!TAB_ORDER.includes(name)) return;
   // Wie FitTrack: ein Tabwechsel (hier per Tableiste) blendet die Tableiste aus.
   if (name !== currentScreen) navAusblenden(document.getElementById('bottom-nav'), true);
@@ -5713,10 +5568,11 @@ function _refreshAfterStateChange() {
   if (_hinweisZustand === 'neu') hinweisAus();
   // Alle Charts zerstören (Modus- oder Datenwechsel)
   alleDiagrammeZerstoeren();
-  TAB_ORDER.forEach(t => { tabCharts[t] = []; });
+  ALLE_TABS.forEach(t => { tabCharts[t] = []; });
   _renderedTabs.clear();
   _renderTab(currentScreen);
   _renderedTabs.add(currentScreen);
+  zeitleisteAktualisieren();
   // Nach Filter-/Datumswechsel nur die Nachbar-Tabs vorrendern (Kosten gering halten);
   // der Rest rendert bei Bedarf nach.
   _prerenderTabs(_neighborTabs(currentScreen));
@@ -5727,7 +5583,7 @@ function initTabScrollSync() {
   const container = document.getElementById('tab-container');
   if (!container) return;
   let ticking = false;
-  let lastReported = currentScreen;
+  let lastReported = TAB_ORDER[0];
   let settleTimer = null;
   // Groessenwechsel (Drehen Quer ↔ Hoch, 27.11.2026, nach Meldung): Die Tabs stehen
   // nebeneinander, die Position ist `Index × Breite`. Aendert sich die Breite, stimmt
@@ -5743,7 +5599,8 @@ function initTabScrollSync() {
   let ausrichtenBis = 0;
   let ausrichtenTimer = null;
   function tabAusrichten() {
-    if (!TAB_ORDER.includes(currentScreen)) return;
+    // Übersicht: der Rahmen ist nicht zu sehen und steht immer auf dem ersten Tab.
+    if (!TAB_ORDER.includes(currentScreen)) { breite = container.clientWidth; container.scrollLeft = 0; lastReported = TAB_ORDER[0]; return; }
     breite = container.clientWidth;
     if (breite <= 0) return;
     const ziel = TAB_ORDER.indexOf(currentScreen) * breite;
@@ -5764,6 +5621,7 @@ function initTabScrollSync() {
   }
   container.addEventListener('scroll', () => {
     if (_suppressScrollSync) return;
+    if (currentScreen === 'overview') return;
     if (Date.now() < ausrichtenBis) return;
     if (ticking) return;
     ticking = true;
@@ -5789,7 +5647,7 @@ function initTabScrollSync() {
         // erzeugt — beim Tabwechsel per Knopf greift laengst die Regel „Tipp neben die
         // Leiste" aus dem body-Handler, die Tableiste liegt ausserhalb von
         // `#zeitleiste`. Beide Wege enden damit im selben Zustand.
-        zeitleistePassiv(true); weltLeistePassiv(true);
+        zeitleistePassiv(true);
         // Wie FitTrack (17.12.2026, Leonard-Wunsch „Wischmechanik aus FitTrack"): Jeder
         // Tabwechsel blendet die Tableiste aus — hier an der 50-%-Schwelle des Wischs.
         navAusblenden(document.getElementById('bottom-nav'), true);
@@ -5858,7 +5716,7 @@ function initScrollHideNav() {
         // BEIDE Richtungen — anders als die Bottom-Nav, die nur beim Runterscrollen
         // verschwindet. Die 2 px Schwelle fangen das Nachfedern von iOS ab, das sonst
         // nach jedem Antippen ein Mini-dy meldet.
-        if (Math.abs(dy) > 2) { zeitleistePassiv(true); weltLeistePassiv(true); }
+        if (Math.abs(dy) > 2) { zeitleistePassiv(true); }
       });
     }, { passive: true });
   });
@@ -5873,7 +5731,7 @@ function initScrollHideNav() {
 }
 
 // Ausklapp-Knopf der Zeitleiste – alle Tabs laufen ueber dieselbe Tabelle (AUSKLAPP).
-document.body.addEventListener('click', (e) => {
+lauschen('click', (e) => {
   const knopf = e.target.closest('[data-ausklapp]');
   if (!knopf) return;
   ausklappUmschalten(knopf.dataset.ausklapp);
@@ -5895,7 +5753,7 @@ let _ausklappLaeuft = false;
 
 // Nur die aeussersten, sichtbaren Teile: ein Teil in einem Teil wuerde doppelt bewegt.
 function _ausklappTeile(tab) {
-  const screen = document.getElementById('screen-' + tab);
+  const screen = tabScreen(tab);
   if (!screen) return [];
   return [...screen.querySelectorAll('.ausklapp-teil')].filter(el =>
     !(el.parentElement && el.parentElement.closest('.ausklapp-teil')) &&
@@ -6029,16 +5887,10 @@ document.body.addEventListener('click', (e) => {
 // ── Event-Wiring (nach Daten-Load) ───────────────────────
 // Per Delegation auf document.body, weil die Seiten bei jedem Neuaufbau per
 // innerHTML ersetzt werden.
-document.body.addEventListener('click', (e) => {
+// FitTracks Übersicht: ein Tipp ausserhalb der Teile dieser App schickt die Zeitleiste in den passiven Modus.
+if (EINGEBETTET) OV_DOC.addEventListener('click', e => { if (e.target.closest && !e.target.closest(OV_TEILE)) zeitleistePassiv(true); }, { signal: OV_SIGNAL.signal });
+lauschen('click', (e) => {
   const t = e.target;
-  // Tipp auf einen Tag der Wochenbilanz: Tagesdetail auf/zu.
-  const _bilanzZelle = t.closest('.ziel-woche [data-tag]');
-  if (_bilanzZelle && !_bilanzZelle.classList.contains('zt')) {
-    const d = _bilanzZelle.dataset.tag;
-    _bilanzTag = _bilanzTag === d ? null : d;
-    ovObenNeu();
-    return;
-  }
   // Tipp auf den Kartentitel schaltet die Datenbeschriftungen ALLER Diagramme um.
   // „Zielerreichung" ist ausgenommen — es hat keinen Formatierer, `$werteFmt`
   // ist dort null und der Zweig greift gar nicht.
@@ -6114,9 +5966,6 @@ document.body.addEventListener('click', (e) => {
   const pfeilZurueck = t.closest('.nav-prev'), pfeilVor = t.closest('.nav-next');
   if (pfeilZurueck) { if (!pfeilZurueck.classList.contains('inaktiv')) { blickAnkerMerken(t); navPrev(); } return; }
   if (pfeilVor)     { if (!pfeilVor.classList.contains('inaktiv'))     { blickAnkerMerken(t); navNext(); } return; }
-  // Zahnrad: die gemeinsamen Einstellungen von FitTrack (v640)
-  if (t.closest('.einst-act'))   { anFitTrack({ fittrack: 'einstellungen' }); return; }
-  if (t.closest('.glas-toggle')) glasUmschalten();
 });
 // Bottom-Nav bleibt statisch im DOM, weiterhin direkt verkabelt
 document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
@@ -6131,15 +5980,6 @@ document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
     }
     showScreen(tab);
   });
-});
-
-// Die Tage der Wochenbilanz sind per `role="button"` Knoepfe – Enter und Leertaste gehoeren dazu.
-document.body.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' && e.key !== ' ') return;
-  const k = e.target.closest && e.target.closest('.ziel-woche [role="button"][data-tag]');
-  if (!k || e.target !== k) return;
-  e.preventDefault();
-  k.click();
 });
 
 // ── Transparenz-Modus (02.10.2026, auf Wunsch, 1:1 aus FitTracks Glas-Modus) ──────
@@ -6163,34 +6003,11 @@ function glasStufe() {
   try { const v = +localStorage.getItem(GLAS_KEY); return v === 1 || v === 2 ? v : 0; } catch (_) { return 0; }
 }
 function glasAktiv() { return glasStufe() > 0; }
-const GLAS_TITEL = ['Karten: deckend', 'Karten: halb transparent', 'Karten: ganz transparent'];
 function applyGlasModus() {
   const stufe = glasStufe();
   document.documentElement.classList.toggle('glas', stufe > 0);
   document.documentElement.classList.toggle('glas-voll', stufe === 2);
-  document.querySelectorAll('.glas-toggle').forEach(b => {
-    b.setAttribute('aria-pressed', stufe === 2 ? 'true' : stufe === 1 ? 'mixed' : 'false');
-    b.title = GLAS_TITEL[stufe];
-  });
   Chart.defaults.color = stufe > 0 ? GLAS_TEXT : '#94A3B8';
-}
-// Ueberblendung des ganzen Bildschirms (View Transitions, Dauer im CSS unter
-// `::view-transition-*`) wie vorher beim Dunkelmodus. `ready` lehnt ab, wenn der
-// Browser den Uebergang ueberspringt (verdeckte Seite) – abfangen, sonst steht es in
-// der Konsole. Ohne die API oder bei „Bewegung reduzieren" springt es.
-function glasUmschalten() {
-  const umschalten = () => {
-    try { localStorage.setItem(GLAS_KEY, String((glasStufe() + 1) % 3)); } catch (_) {}
-    applyGlasModus();
-    anFitTrack({ fittrack: 'glas', stufe: glasStufe() });
-    // Neu aufbauen, OHNE Aufbau-Animation – die Daten aendern sich nicht.
-    _navSliding = true;
-    try { _refreshAfterStateChange(); } finally { _navSliding = false; }
-  };
-  if (document.startViewTransition && !bewegungAus()) {
-    const vt = document.startViewTransition(umschalten);
-    if (vt && vt.ready) vt.ready.catch(() => {});
-  } else umschalten();
 }
 // FitTrack hat die Stufe umgeschaltet (dort getippt) → hier übernehmen, ohne Überblendung
 // (die Health-Welt ist dabei verdeckt). Nur bei echter Änderung, damit nichts hin- und herläuft.
@@ -6257,12 +6074,10 @@ function _glasDiagramm(cfg) {
   });
 }
 // Inline-Farben im HTML eines Tabs (Fusszeilen-Signale, Legendenpunkte, Kartenkanten,
-// Einblicke) ebenso aufhellen. Die Zielkarte (`.ov-oben`) bleibt aussen vor: sie
-// wechselt ihre Farben ueber CSS-Variablen (`html.glas .screen .ziel-woche`).
+// Einblicke) ebenso aufhellen.
 function glasHtmlAnpassen(root) {
   if (!glasAktiv() || !root) return;
   root.querySelectorAll('[style]').forEach(el => {
-    if (el.closest('.ov-oben')) return;
     ['color', 'backgroundColor', 'borderTopColor', 'borderLeftColor'].forEach(p => {
       const v = el.style[p];
       if (v && /^(rgb|#)/.test(v)) el.style[p] = hellerFarbe(v);
@@ -6294,7 +6109,7 @@ function obersteSichtbareKarte(screenEl) {
 
 function blickAnkerMerken(el) {
   _blickAnker = null;
-  const screenEl = document.getElementById('screen-' + currentScreen);
+  const screenEl = tabScreen(currentScreen);
   if (!screenEl) return;
   // Die Blätterpfeile sitzen seit der Zeitleiste NICHT mehr in einer Karte. Ohne
   // Rückfall bliebe der Anker leer und die Ansicht spränge beim Blättern genau so,
@@ -6317,7 +6132,7 @@ function blickAnkerWiederherstellen() {
   // ein Layout, die neuen Hoehen stehen also bereits fest. Ein Frame abzuwarten
   // wuerde den Sprung zusaetzlich sichtbar machen - und in einer nicht gezeichneten
   // Seite (Hintergrund-Tab) feuert der Frame gar nicht.
-  const screenEl = document.getElementById('screen-' + currentScreen);
+  const screenEl = tabScreen(currentScreen);
   const canvas = screenEl ? screenEl.querySelector('canvas[id="' + anker.canvasId + '"]') : null;
   const karte = canvas ? canvas.closest('.chart-card') : null;
   if (!karte) return;
@@ -6412,7 +6227,8 @@ async function hintergrundLaden() {
   // Identischer Stand – der Normalfall, wenn die App kurz nacheinander geoeffnet wird.
   // Dann nichts anfassen: ein Neuaufbau saehe nach Ruckeln aus, ohne etwas zu zeigen.
   if (datenStand() === vorher) return;
-  if (_beruehrt) {
+  // In der Übersicht still: Dort ändern sich nur Kreise und Farben, keine Höhe.
+  if (_beruehrt && currentScreen !== 'overview') {
     hinweisZeigen('neu', 'Neue Daten geladen', 'Anzeigen');
   } else {
     updateNavUI();
@@ -6489,24 +6305,53 @@ updateNavUI();
 // Tab-Snap-Sync + Auto-Hide-Bottom-Nav initialisieren
 initTabScrollSync();
 zeitleisteBauen();
+if (EINGEBETTET) zeitleisteBauen(OV_DOC);
 // Die Tableiste startet eingeklappt (auf Wunsch, 07.09.2026). Zurueck kommt sie wie
 // sonst auch: durch einen Tipp auf den freien Kartenhintergrund. Muss VOR dem ersten
 // showScreen stehen, damit die Zeitleiste gleich auf der richtigen Hoehe sitzt.
 navAusblenden(document.getElementById('bottom-nav'), true);
 diagrammWischen();
 initScrollHideNav();
-// Initial render des ersten Tabs
-showScreen('overview');
+// Erster Aufbau. Eingebettet ist zuerst die Übersicht zu sehen, der Rahmen wartet auf „Herz".
+if (EINGEBETTET) {
+  setTabBackgroundInstant('herz'); themaSetzen('herz'); tableisteMarkieren('herz');
+  _renderTab('overview'); _renderedTabs.add('overview');
+  // FitTrack zeigt oder verlässt die Seite mit dem Rahmen.
+  window.hccUebersicht = {
+    ziele: () => mitZeitstand('overview', zieleModell),
+    detail: key => mitZeitstand('overview', () => zieleDetail(key)),
+    passiv: zeitleistePassiv,
+    // Rahmen ist zu sehen → der Tab, auf dem er steht (oder `name`), ist wieder der aktive.
+    zeigen: name => { if (name) { currentScreen = name; showScreen(name); } else if (currentScreen === 'overview') { currentScreen = 'herz'; _applyTabState('herz'); } },
+    // Zurück in der Übersicht → Rahmen wieder auf „Herz", damit der nächste Wisch dort ankommt.
+    verlassen: () => {
+      if (currentScreen === 'overview') return;
+      zeitleisteAuswahl(false);
+      if (zeitStandWaehlen('overview')) { statsZuruecksetzen(); updateNavUI(); }
+      currentScreen = 'overview';
+      const c = document.getElementById('tab-container');
+      _suppressScrollSync = true; c.scrollTo({ left: 0, behavior: 'auto' });
+      requestAnimationFrame(() => requestAnimationFrame(() => { _suppressScrollSync = false; }));
+      setTabBackgroundInstant('herz'); themaSetzen('herz'); tableisteMarkieren('herz');
+      zeitleistePassiv(true);
+      if (!_renderedTabs.has('overview')) { _renderTab('overview'); _renderedTabs.add('overview'); }
+      zeitleisteAktualisieren();
+    },
+  };
+  anFitTrack({ fittrack: 'uebersicht-bereit' });
+  zieleMelden();
+  // Chart.js beobachtet nur die eigene Seite – nach dem Drehen das Diagramm der Übersicht nachziehen.
+  window.addEventListener('resize', () => setTimeout(() => { try { charts['c-woche']?.resize(); } catch (_) {} }, 400));
+} else showScreen(TAB_ORDER[0]);
 // Übrige Tabs direkt danach im Hintergrund vorrendern (deferred, einer pro Frame),
 // damit beim Wischen kein leeres Panel mehr erscheint.
-_prerenderTabs(TAB_ORDER);
+_prerenderTabs(ALLE_TABS);
 
 // Kam die Anzeige aus dem Zwischenspeicher, jetzt den frischen Stand nachholen –
 // die App ist zu diesem Zeitpunkt bereits vollstaendig bedienbar.
 if (_startAusCache) hintergrundLaden();
 
 _gestartet = {
-  nav: (weg) => navAusblenden(document.getElementById('bottom-nav'), weg),
   stand: standSenden,
   laden: refreshData,
   // FitTrack hat die Laufdaten aktualisiert und schickt die ganze Tabelle mit. `_lastLoadTs` bleibt:

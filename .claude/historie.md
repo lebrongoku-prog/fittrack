@@ -5221,3 +5221,8 @@ grep -n "fittrack-v" sw.js
   Testsessions): 1760 → 800 kg, abgehakter Satz einer übersprungenen Übung bleibt, falsche
   Bestleistung weg und echte ergänzt, Rückgängig stellt bytegleich her; keine neuen Konsolenfehler.
   NICHT gesehen: iPhone, Leonards echte Daten.
+- **v635 (23.12.2026, Leonard-Wunsch):** Dieselbe Übung kann nicht mehr doppelt in eine laufende Gym
+  Session (`addExToWorkout`); in „Übung hinzufügen“ steht sie blass mit Haken und „Schon in der Gym
+  Session“ (`.schon-drin`), ein Tipp zeigt nur eine Meldung. Gymtage waren schon gesperrt. GEMESSEN
+  (Preset mobile): zweiter Tipp → weiter 1 Übung, Liste bleibt offen, andere Übung → 2; keine neuen
+  Konsolenfehler. NICHT gesehen: iPhone.

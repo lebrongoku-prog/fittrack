@@ -19,14 +19,14 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 
 | Datei | Zweck |
 |---|---|
-| `index.html` (~1060 Z.) | Markup, alle Screens + Fenster (Modals) |
-| `style.css` (~4620 Z.) | gesamtes Styling, Theme-Variablen |
-| `app.js` (~13960 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v644**, gilt für FitTrack UND Health-Welt) |
+| `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
+| `style.css` (~4590 Z.) | gesamtes Styling, Theme-Variablen |
+| `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v645**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v634 |
-| `health/` (`index.html`, `app.js`, `style.css`) | Health-Welt (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v635 |
+| `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
 | `.claude/historie-health.md` | Vorgeschichte der Health-Welt bis `hcc-v265` |
@@ -83,7 +83,7 @@ grep -n "fittrack-v" sw.js
   „Kein Gym"/„Kein Lauf" (kurz), „Kein Gym geplant"/„Kein Lauf geplant" (lang).
 - Tableiste: **Übersicht · Training · Plan**. Training-Seiten **Gym · Laufen**, Plan-Seiten
   seit v643 im Schalter ebenfalls **Gym · Laufen** (die Seiten selbst heißen weiter Gymplan/Laufplan),
-  Health-Tabs **Übersicht · Herz · Schlaf · Stats**. Seit v572 zeigen die drei Tabs im Kopf statt eines Titels das Symbol
+  im Health-Bereich folgen auf dieselbe Übersicht **Herz · Schlaf · Stats** (v645). Seit v572 zeigen die drei Tabs im Kopf statt eines Titels das Symbol
   ihres Tabs aus der Tableiste (`.ph-tab-titel`/`.ph-tab-ic`, seit v573 38.4px weiß); der Name steht nur noch
   für Screenreader (`.sr-only`, `#wo-h1-text`, `#plans-h1-text`). Vollbildseiten behalten Titel.
 - Dezimaltrenner ist der **Punkt** (kein `toLocaleString('de-DE')` für Zahlen). `fmtVol` liefert
@@ -135,7 +135,7 @@ grep -n "fittrack-v" sw.js
   Startwoche, wie „Woche N / M"). Geprüft über `_istRestWoche(plan, datum)` / `_planWocheNr`.
   In einer Rest Week ist kein Gymtag geplant — eingebaut in `getCurrentWeekDays` (Feld
   `restWeek`), `getWeekStatus`, `getWeekStreak` (überspringt, bricht nicht ab), `_calPlanInfo`
-  (`rest: true`), `_calPlanStand`, Kombi-Karte, `buildPlanCard` (laufende Woche), rote Wochen,
+  (`rest: true`), `_calPlanStand`, `_kombiTage`, `buildPlanCard` (laufende Woche), rote Wochen,
   Ø-Wochenvolumen (`rest` in den Wochendaten). Knopf/Fußzeile/Wochenkarte sagen „Rest Week",
   im Kalender steht „Rest" unter dem Gym-Balken (`.cal-rest`). Einstellen im Gymplan-Detail über
   die Chip-Reihe „Rest Weeks" unter „Wochentage" (`_restWochenZeichnen`, `toggleRestWoche`,
@@ -309,32 +309,35 @@ grep -n "fittrack-v" sw.js
   danach (Kugel vorne). Seit v621 beginnt der Oberarm am RAND der Kugel (8 vom Schulterpunkt
   entlang Schulter → Ellbogen), nicht in ihrer Mitte.
 
-### Zwei Welten: FitTrack + Health Command Center (v626 eingebettet, v639 im selben Projekt)
-- Weltschalter seit v643 als Seitenschalter unten (`SEITEN_LEISTE.overview`, Hantel | EKG als Symbole,
-  `.seg-symbol`). Die Health-Welt zeigt in ihrer Übersicht denselben an derselben Stelle (`#welt-leiste`,
-  Maße doppelt gepflegt in `health/style.css`), die Zeitleiste rückt dort eine Etage höher (`--wl-off`).
-  Beim Wechsel wird mitgegeben, ob die Tableiste ausgeblendet ist (`navWeg`). Tipp aufs EKG → `weltWechseln('health')`:
-  `html.welt-health` blendet `#welt-health` (fest, z-index 5000, über allem) mit dem Rahmen
-  `#health-rahmen` ein. Health Command Center (HCC, Ordner `health/`)
-  läuft darin als eigene Seite unter `health/?eingebettet=1`, wird 1.5 s nach dem Start vorgeladen und
-  zeigt in seiner Übersicht denselben Schalter (EKG aktiv) — Tipp auf die Hantel → zurück.
-- Nachrichten per `postMessage` (Feld `fittrack`, nur gleicher Ursprung + eigener Rahmen):
-  HCC → 'bereit' / 'welt' / 'token-anfrage' / 'einstellungen' / 'stand' / 'lade-ergebnis';
-  FitTrack → 'safe' {t,r,b,l} (Geräteränder, im Rahmen liefert iOS 0) / 'token' (null = abgemeldet) /
-  'token-fehler' / 'stand-anfrage' / 'laden' / 'glas' / 'welt-an' {navWeg}.
-- **Eine Einstellungsseite (v640):** `#screen-mehr`. Das Zahnrad der Health-Welt öffnet sie
-  (`html.mehr-aus-health`: die Health-Welt liegt solange mit z-index 39 direkt darunter), Schliessen führt
-  dorthin zurück (`closeMehr`). Karte „Gesundheits- und Laufdaten“ (v641,
-  Leonard-Reihenfolge, je ein eigener Knopf): `renderHealthDaten`/`healthLaden`, `renderRunSourceCard`.
+### Zwei Bereiche, eine Übersicht (v645, Leonard-Wahl „Variante C“)
+- Es gibt nur noch EINE Übersicht (`#screen-overview`, FitTrack). Der Seitenschalter darin (Hantel | EKG,
+  `weltWechseln`, `_welt`) bestimmt, welche Tabs folgen: `TAB_ORDER` = `TABS_FIT` oder `TABS_HEALTH`
+  (`overview`, `health`); er blendet die Tableiste ein, damit man den Wechsel sieht. Wer einen Tab des
+  anderen Bereichs öffnet, wechselt von selbst mit (`_weltFuer`).
+- `#screen-health` ist eine Tab-Seite mit dem Rahmen `health/?eingebettet=1` (Herz, Schlaf, Stats mit eigenem
+  Tab-Scroller, eigener Tableiste und Zeitleiste). **Rahmen nie im DOM verschieben** (lädt neu). Die Tabs des
+  anderen Bereichs liegen `position: absolute` und unsichtbar dahinter (`html.welt-health`).
+- Direkter Zugriff (gleicher Ursprung): `hccUebersicht` im Rahmen (`ziele`, `detail`, `passiv`, `zeigen`,
+  `verlassen`); HCC ruft `renderZiele()` und zeichnet Warnung (`#ov-warnung`), „Zielerreichung“ und Muster
+  (`#ov-mehr`) sowie die Zeitleiste (`#zeitleiste`, nur bei `body.theme-overview`) selbst in die Übersicht.
+  Gemeinsames CSS: `health/karten.css` (lädt FitTrack VOR `style.css`), Variablen dafür an `.hcc-teil`.
+- `health/takt.js` leitet den Bildtakt an FitTrack um: Safari drosselt rAF in Rahmen ausserhalb des Bildes.
+- **Karte „Ziele“** (`renderZiele`): ❤️ Ruhepuls · 💙 HRV · 🌙 Schlaf · 💪🏼 Training, Kreise 36px, seitlich
+  8px Polster. Trainingszeile der laufenden Woche aus `_kombiTage` (Plan und Sessions), vergangene Wochen nur
+  Absolviertes, ab 1M Füllkreise. 💪🏼 = Filter Trainings-/Gym-/Laufwoche (gilt auch für „Heute“). Tipp auf
+  einen Tag: „Heute“ zeigt diesen Tag UND seine Werte klappen auf (künftige Tage nur „Heute“). Ohne
+  Gesundheitsdaten bleibt die Karte bedienbar; `ft_ziele_cache` überbrückt das Laden (nicht in der Sicherung).
+- **Trainingsziel (v645):** 3 Tage mit Gym und/oder Lauf je Woche Mo–So. Ab dem 3. Trainingstag gilt es für
+  ALLE Tage der Woche als erreicht. Nicht mehr „letzte sieben Tage“.
+- Nachrichten (`postMessage`, Feld `fittrack`): Liste im Kopf des Blocks „ZWEI BEREICHE“ in app.js.
 - Google verweigert die Anmeldung im Rahmen — FitTrack meldet an und schickt den Zugang als 'token'.
 - Der Rahmen wird mit der 115-%-Anzeige mitvergrößert (HCC sieht 326px Breite); HCC gleicht
   das mit `html.eingebettet` aus (`--skala: 1.15`, Schriftstufen wie FitTrack, kein
   Schleier-Abstand, Titelzeile auf FitTrack-Höhe). Gleicher Ursprung = gemeinsamer
   `localStorage` (FitTrack `ft_*`, HCC `hcc_*`/`g_*` — keine Überschneidung; FitTrack sichert
   nur seine eigenen Schlüssel).
-- Transparenzmodus gilt für BEIDE Welten (v627): HCC liest eingebettet `ft_glas` (gemeinsamer
-  Speicher), Umschalten in einer Welt schickt 'glas' {stufe} an die andere, die ohne Überblendung
-  nachzieht. Verglichen wird mit der ANGEZEIGTEN Stufe (Klassen `glas`/`glas-voll`), nicht mit dem
+- Transparenzmodus gilt für BEIDE Bereiche (v627): HCC liest `ft_glas` (gemeinsamer
+  Speicher), Umschalten (nur noch in FitTrack) schickt 'glas' {stufe} an HCC. Verglichen wird mit der ANGEZEIGTEN Stufe (Klassen `glas`/`glas-voll`), nicht mit dem
   Speicher — der steht schon auf dem neuen Wert. Kopfknöpfe, Tab-Symbol (38.4px, Haus) und
   Abstände der HCC-Titelzeile sind seit v627 1:1 die von FitTrack.
 - Seit `hcc-v257` (17.12.2026, nur HCC geändert): Kartentitel der Health-Welt stehen wie
@@ -433,15 +436,16 @@ iOS ab) und das unsichtbare sticky Kind `.cal-sticky-anchor`.
 
 ## Was wo steht (aktueller Aufbau)
 
-**Übersicht** (`renderOverview`): Rückblick „Letzte Woche" (`renderRueckblick`, ab Montag) · Wochenkarte
-(`#ov-week-card`, Titel = Filter Trainingswoche/Gymwoche/Laufwoche, Tipp auf Wochentag wählt Tag)
+**Übersicht** (`renderOverview`): Rückblick „Letzte Woche" (`renderRueckblick`, ab Montag) · Belastungswarnung (falls ausgelöst) ·
+„Ziele" (`#ov-ziele`, `renderZiele`, v645, ersetzt die Wochenkarte)
 · „Heute" (`#ov-diese-woche`, `renderUebersichtWoche`: Startblock mit Gym- und Laufknopf für den
-gewählten Tag, Titel klappt die Tageszeilen auf) · Trainingskalender als LETZTER Abschnitt (v571;
+gewählten Tag, Titel klappt die Tageszeilen auf) · Trainingskalender (v571;
 `#ov-cal-card` in `#ov-cal-abschnitt`, einklappbar über den Titel — eingeklappt ist die Karte
 ganz weg, startet zu; Kennzahl oben rechts seit v595 NUR bei laufendem Plan: die Quote der
 Sportart(en) mit Plan; bleibt sie leer — kein Plan für die gezeigte Sportart, Jahresansicht —,
 steht dort seit v624 der Filtername „Gym + Lauf“/„Gym“/„Lauf“ (`.cal-filter-name`, seit v625 ohne Hintergrund),
-damit der Filter-Schalter `#cal-stats` antippbar bleibt). Keine Herocard mehr.
+damit der Filter-Schalter `#cal-stats` antippbar bleibt) · ausgeklappt über den Pfeil der Zeitleiste:
+„Zielerreichung" und Muster (v645). Keine Herocard mehr.
 
 **Training → Gym**: Herocard „Heute" (`buildHeuteHero`, Knopf nennt den Gymtag, Titel klappt die
 Übungsvorschau auf) · „Diese Woche" (`renderGymWoche`, wischbar über die Planwochen, Diagramm
@@ -479,7 +483,7 @@ steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymp
 - **Gym = Quadrat in #0F766E, Lauf = Quadrat in #4ADE80** (seit v500/v501), Tag ohne Einheit rund.
   Gefüllt = absolviert, Umriss = geplant/offen, rot = verpasst, grau = verschoben/übersprungen.
   Beide Sportarten an einem Tag: diagonal geteilt (oben links Gym, unten rechts Lauf); geplante
-  Hälfte = Randstück. Kombi-Karte zeichnet nur `.ppv-k-reihe.beide`.
+  Hälfte = Randstück. Zeichen: `_kombiZeichen` (`.ppv-k-dot`).
 - Wettkampf im Kalender: goldenes Quadrat `#EAB308`.
 - **Transparenz-Modus** (`html.glas`, `toggleGlasModus`, Überblendung per View Transitions),
   seit v596 DREI Stufen wie im Health Command Center (`glasStufe()` 0/1/2 in `ft_glas`, ein Tipp
@@ -566,8 +570,7 @@ steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymp
   — neue Karten dort eintragen. Senkrechter Abstand kommt immer von der Karte darüber.
 - **Sichtbares Kartenpolster überall 14px** (v574 nachgemessen: Inhalt bis Kartenrand oben und
   unten). Wochenplan-Karten (`.plan-card-v2`) haben keine Mindesthöhe mehr, sondern 14px Polster
-  und 10px zwischen den Blöcken; die der Übersicht ist fest 111.6px (alle drei Filter gleich,
-  kein Springen). Planlisten unten 5.75px (die Wochentagsspalte hält 8.25px für das Heute-Feld
+  und 10px zwischen den Blöcken. Planlisten unten 5.75px (die Wochentagsspalte hält 8.25px für das Heute-Feld
   frei). Herocard-Knöpfe 63.6px.
 - Tab-Kopfzeilen gleich hoch (`--ph-h` 74px), Knöpfe oben rechts 38px (`--ph-btn`); seit v628
   18px Polster unter den Knöpfen bis zum ersten Abschnitt (wie die Kopfzeile der Health-Welt).
@@ -621,14 +624,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v634) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v635) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v635 (23.12.2026, Leonard-Wunsch):** Dieselbe Übung kann nicht mehr doppelt in eine laufende Gym
-  Session (`addExToWorkout`); in „Übung hinzufügen“ steht sie blass mit Haken und „Schon in der Gym
-  Session“ (`.schon-drin`), ein Tipp zeigt nur eine Meldung. Gymtage waren schon gesperrt. GEMESSEN
-  (Preset mobile): zweiter Tipp → weiter 1 Übung, Liste bleibt offen, andere Übung → 2; keine neuen
-  Konsolenfehler. NICHT gesehen: iPhone.
 - **v636 (23.12.2026, Leonard-Wunsch):** „+ Zu Gymtag“ im Übungskatalog bietet zwei Abschnitte: „Im
   laufenden Gymplan“ (Plan-Kopien) und „Vorlagen“ (`_exZuTagListen`; ohne archivierte und ohne Tage
   anderer Pläne). Hinzufügen/Entfernen arbeitet jetzt über die Id (`addExerciseToDay`,
@@ -684,5 +682,13 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   App-Start). Zurückgesetzt wird beim Verlassen des Tabs, neu gebaut im Hintergrund
   (`statsZuruecksetzen`). GEMESSEN (Preset mobile): nach 1M + Blättern, YoY und Einzeljahr jeweils wieder
   „Y“, die anderen Tabs behalten ihren Zeitraum; keine Fehler. NICHT gesehen: iPhone, Wischen.
+- **v645 (23.12.2026, Leonard-Wahl „Variante C“ mit eigenen Vorgaben):** Eine gemeinsame Übersicht: Ziele ·
+  Heute · Trainingskalender, ausklappbar Zielerreichung und Muster, Zeitleiste immer sichtbar; Trainingsziel je
+  Kalenderwoche; Schalter wechselt nur noch die folgenden Tabs. Entfallen: Karte „Trainingswoche“, eigene
+  Übersicht, Zahnrad und Transparenz-Knopf der Health-Welt. GEMESSEN (Preset mobile und 957px, Testdaten):
+  Kreise 36px, alle Zeiträume, Blättern, Tagestipp, Filter, Ausklappen, Diagramm-Tipp, Bereichswechsel, drei
+  Transparenzstufen, ohne Daten/Anmeldung, laufende Session; keine Konsolenfehler. NICHT gesehen: iPhone,
+  Wischen (v. a. Herz → Übersicht), echte Daten. Offen: Zeitleisten-Knöpfe „›“ und Ausklappen überlappen auf
+  schmalen iPhones (375 Punkte: 30px), schon seit v626.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

@@ -827,7 +827,10 @@ let currentScreen = 'overview';
 // ein Overlay hinter dem Zahnrad in der Übersicht — es wird selten und nie im Training gebraucht.
 // Seit v512 (04.11.2026, Leonard-Wunsch) ist auch „Übungen" kein Tab mehr: Katalog und Stats sind
 // Vollbildseiten hinter zwei Knoepfen auf der Seite „Gymplan" (`OVERLAY_SCREENS`).
-const TAB_ORDER = ['overview', 'workouts', 'plans'];
+// Seit v645 folgen auf die gemeinsame Übersicht je nach Schalter andere Tabs (`weltWechseln`): im Bereich
+// Health ist es EINE Seite mit dem Rahmen `health/`, der Herz, Schlaf und Stats selbst nebeneinander hält.
+const TABS_FIT = ['overview', 'workouts', 'plans'], TABS_HEALTH = ['overview', 'health'];
+let TAB_ORDER = TABS_FIT;
 
 // Wenn JS gerade einen Scroll programmatisch ausloest, soll der Scroll-Listener
 // nicht zusaetzlich currentScreen/Theme/Renderer triggern (vermeidet Doppel-Render).
@@ -860,6 +863,7 @@ const THEME_GRADIENTS = {
   // Bis v630 wurde der Training-Tab grau, wenn heute nichts anstand — seit v631 auf
   // Leonard-Wunsch immer gruen (`workouts-grau`, `trainingHeuteGeplant`, `themeBgKey` entfernt).
   plans:     'linear-gradient(135deg, #172554, #2563EB)',   // v630 Kobaltblau (vorher Amber)
+  health:    'linear-gradient(135deg, #7F1D1D, #EF4444)',   // Verlauf von „Herz" in health/app.js
   mehr:      'linear-gradient(135deg, #DBEAFE, #DBEAFE)',   // solid hellblau, kein sichtbarer Verlauf
 };
 
@@ -1000,6 +1004,7 @@ function _applyTabState(name) {
   // Sie braucht nichts davon — nur die Seiten-Tabelle und die gewaehlte Seite, und die setzt
   // kein Renderer.
   seitenleisteAktualisieren();
+  _healthSeiteMelden(name);
 
   _seiteZeichnen(name);
 
@@ -1040,6 +1045,7 @@ function showScreen(name) {
     return;
   }
 
+  _weltFuer(name);
   // Wenn der Ziel-Tab nicht in der TAB_ORDER ist, ignorieren
   if (!TAB_ORDER.includes(name)) return;
 
@@ -1057,10 +1063,8 @@ function showScreen(name) {
 }
 
 // Einstellungen (früher der Tab „Mehr") schließen → zurück zur Übersicht.
-// Kam man aus der Health-Welt, liegt diese noch darunter und ist danach wieder oben (v640).
 function closeMehr() {
   showScreen('overview');
-  document.documentElement.classList.remove('mehr-aus-health');
 }
 
 // Tableisten-Klick. Tippt man den bereits sichtbaren Tab erneut an, scrollt dessen
@@ -1089,8 +1093,8 @@ function renderOverview() {
   // ─ Rueckblick auf die Vorwoche ─ (siehe `renderRueckblick`)
   renderRueckblick();
 
-  // ─ EINE Wochenplankarte fuer beide Sportarten ─ (siehe `renderWochenKarte`)
-  renderWochenKarte();
+  // ─ Karte „Ziele" mit der Trainingswoche ─ (siehe `renderZiele`)
+  renderZiele();
   // ─ Liste „Diese Woche" unter der Herocard ─ (siehe `renderUebersichtWoche`)
   renderUebersichtWoche();
 
@@ -1101,29 +1105,19 @@ function renderOverview() {
 
 }
 
-// ─── Wochenplankarte der Uebersicht: EINE Karte fuer beide Sportarten ───────────────
-// Leonard-Wunsch 07.09.2026 („Variante A"). Sie ersetzt die frueher getrennten Karten
-// #ov-plan-card und #ov-runplan-card. Der TITEL ist ein Filter wie beim Trainingskalender:
-// beide → nur Gym → nur Lauf → beide. In den Einzelzustaenden zeichnen die bestehenden
-// Kartenbauer unveraendert weiter (samt Planname, Fortschrittsbalken und Statuschip); nur
-// der gemeinsame Zustand hat eine eigene Bauform.
-// BEWUSST nicht gespeichert — dieselbe Ueberlegung wie beim Kalender- und Katalogfilter:
-// Ein Zustand, der einen Neustart ueberlebt, laesst die Karte spaeter unerklaerlich
-// unvollstaendig wirken.
+// ─── Karte „Ziele" der gemeinsamen Übersicht (v645, Leonard-Wahl „Variante C") ───────
+// Vier Zeilen: ❤️ Ruhepuls, 💙 HRV, 🌙 Schlaf (Werte aus dem Rahmen `health/`, `hccUebersicht.ziele()`) und
+// 💪🏼 Training (laufende Woche aus Plan und Sessions, `_kombiTage`). Zeitraum = Zeitleiste unten.
+// Das 💪🏼 ist der Filter Trainings-/Gym-/Laufwoche, der bis v644 im Titel der Karte „Trainingswoche" lag;
+// er gilt auch für „Heute" darunter. BEWUSST nicht gespeichert.
 let _wochenFilter = 'beide';
 const _WOCHEN_FILTER_TITEL = { beide: 'Trainingswoche', gym: 'Gymwoche', lauf: 'Laufwoche' };
-// DER WECHSEL BLENDET EIN wie beim Kalender (18.09.2026, Leonard-Wunsch „die gleiche Animation"):
-// Die neue Karte steht sofort da, alles UNTER dem Titel blendet in 300ms aus dem Durchsichtigen
-// ein (`_neuZeichnenEinblenden`). Der Titel (`.ppv-head`) bleibt stehen — er ist der Schalter.
-// Die Karte hat eine FESTE Hoehe, es springt also nichts.
+// Beim Wechsel blendet nur die Trainingszeile neu ein.
 function toggleWochenFilter() {
   _wochenFilter = _wochenFilter === 'beide' ? 'gym' : _wochenFilter === 'gym' ? 'lauf' : 'beide';
   _ovTag = null;
-  const huelle = document.getElementById('ov-week-card');
-  _neuZeichnenEinblenden('woche', huelle, () => {
-    const karte = huelle && huelle.querySelector('.plan-card-v2');   // v570: steht im Abschnitt
-    return karte ? [...karte.children] : [];
-  }, renderWochenKarte);
+  const huelle = document.getElementById('ov-ziele');
+  _neuZeichnenEinblenden('woche', huelle, () => huelle ? [...huelle.querySelectorAll('.zi-training')] : [], renderZiele);
   // Die Liste „Diese Woche" folgt demselben Filter und blendet ebenso ein.
   const liste = document.getElementById('ov-diese-woche');
   _neuZeichnenEinblenden('ovWoche', liste, () => {
@@ -1132,16 +1126,14 @@ function toggleWochenFilter() {
   }, renderUebersichtWoche);
 }
 
-// ─── Tagesauswahl in der Wochenplankarte der Uebersicht (11.10.2026, Leonard-Wunsch) ─────
-// Jeder Wochentag der Karte ist wieder ein eigenes Tipp-Ziel — in allen drei Filterzustaenden.
-// Der Startblock oben in „Diese Woche" zeigt dann DIESEN Tag (Titel, Beschriftung, Knoepfe),
-// und seine Zeile in der Liste ist hervorgehoben. Ein zweiter Tipp auf denselben Tag hebt die
-// Auswahl auf (zurueck zu heute), ebenso ein Filterwechsel. BEWUSST nicht gespeichert.
-// VORGESCHICHTE: 12.09.–04.10.2026 steuerte dieselbe Auswahl die Herocard (`waehleKombiTag`).
+// ─── Tagesauswahl in der Karte „Ziele" ─────
+// Ein Tipp auf einen Tag der LAUFENDEN Woche stellt „Heute" darunter auf diesen Tag um und klappt seine
+// Werte auf (künftige Tage: nur „Heute"). In anderen Zeiträumen klappt er nur die Werte auf. Zweiter
+// Tipp auf denselben Tag oder Filterwechsel hebt die Auswahl auf. BEWUSST nicht gespeichert.
 let _ovTag = null;
 function waehleUebersichtTag(idx) {
   _ovTag = (_ovTag === idx) ? null : idx;
-  renderWochenKarte();
+  renderZiele(true);
   mitHeroFarbwechsel('#ov-diese-woche', renderUebersichtWoche);
 }
 
@@ -1306,120 +1298,131 @@ function rueckblickAusblenden() {
   _zeileWegKlappen(document.querySelector('#ov-rueckblick .mehr-section')).then(renderRueckblick);
 }
 
-function renderWochenKarte() {
-  const el = document.getElementById('ov-week-card');
-  if (!el) return;
-  // Die Karte selbst ist STUMM (v502, 04.11.2026, Leonard-Wunsch): Ein Tipp auf den
-  // Fortschrittsbalken fuehrte vorher in den Trainings-Tab — jetzt loesen nur noch der
-  // Filtertitel und die Wochentage etwas aus.
-  // AUSNAHME: Die LEEREN Karten fuehren weiter in den Plan-Tab — dort steht „Tippe, um einen
-  // Plan anzulegen", und anlegen kann man ihn nur da.
-  const zurPlanSeite = (seite) => `setPlansView('${seite}');wischeZuTab('plans')`;
-  if (_wochenFilter === 'gym') {
-    const active = getActivePlan();
-    el.innerHTML = active
-      ? buildPlanCard(active, false, /*hideToday*/ false, /*hideStatus*/ true,
-                      /*hideMeta*/ true, { filterOnTap: 'toggleWochenFilter',
-                      selectedIdx: _ovTag, dayOnTap: 'waehleUebersichtTag' })
-      : leereWochenKarte('Kein aktiver Gymplan',
-          'Tippe, um einen Plan anzulegen oder zu aktivieren.', zurPlanSeite('plans'));
-  } else if (_wochenFilter === 'lauf') {
-    // `buildRunPlanCard` zeichnet die leere Karte selbst und faellt dort auf ihr Standardziel
-    // zurueck, wenn kein Ziel genannt ist — deshalb hier nur bei vorhandenem Plan eines setzen.
-    el.innerHTML = buildRunPlanCard(runPlanAktiv() ? false : null, null,
-                                    { filterOnTap: 'toggleWochenFilter',
-                                      selectedIdx: _ovTag, dayOnTap: 'waehleUebersichtTag' });
-  } else {
-    el.innerHTML = buildWochenKombi();
-  }
-  const karte = el.querySelector('.plan-card-v2');
-  if (karte) _alsAbschnitt(karte, karte.querySelector(':scope > .ppv-head'));   // v570
-}
-
-// Leere Karte im Gym-Zustand — der Filtertitel muss auch dann erreichbar bleiben, sonst
-// steckte man ohne aktiven Plan im Gym-Zustand fest.
-function leereWochenKarte(titel, text, onTap) {
-  return `<div class="plan-card-v2" onclick="${onTap}" style="cursor:pointer">
-    <div class="ppv-head">${wochenFilterTitel('ppv-name')}</div>
-    <div class="ppv-name" style="color:var(--text2);margin-top:6px">${escapeHtml(titel)}</div>
-    <div class="ppv-meta">${escapeHtml(text)}</div>
-  </div>`;
-}
-
-// Der Filtertitel als Knopf. `stopPropagation` ist Pflicht: Sonst loeste sein Tipp zugleich
-// den Sprung der Karte in den Plan-Tab aus.
-function wochenFilterTitel(extraKlasse) {
-  return `<button class="${extraKlasse} ppv-filter-btn" onclick="event.stopPropagation();toggleWochenFilter()"
-    aria-label="Zwischen Gym, Läufen und beidem umschalten">${_WOCHEN_FILTER_TITEL[_wochenFilter]}</button>`;
-}
-
-// Gemeinsamer Zustand: EINE Wochentagszeile, darunter zwei Reihen Kreise (Gym dunkelgruen,
-// Lauf hellgruen). Senkrecht liest man damit ab, was an einem Tag ansteht.
-// Statt zweier Fortschrittszeilen — die Plaene stehen in verschiedenen Wochen und liessen
-// sich ohnehin nicht zu einer Zahl verrechnen — nur die Woche je Sportart.
-function buildWochenKombi() {
-  const todayIdx = (new Date().getDay() + 6) % 7;
-
+// Laufende Woche, je Tag der Zustand von Gym (`g`) und Lauf (`l`): 'erledigt' | 'verschoben' | 'offen' | ''.
+function _kombiTage() {
   // ── Gym ──
   const gp = getActivePlan();
   const gymTage = [];
-  if (gp) {
-    const byId = {}; resolvePlanDays(gp).forEach(d => { byId[d.id] = d; });
-    const wp = (gp.weekPlan && gp.weekPlan.length) ? gp.weekPlan : DEFAULT_WEEKPLAN;
-    const weekDone = getCurrentWeekDays();
-    const rest = _istRestWoche(gp, new Date());   // v559
-    wp.forEach((w, i) => {
-      const d = (!rest && w.planDayId) ? byId[w.planDayId] : null;
-      // „Erledigt" haengt am TAG, nicht am Plan — siehe `buildPlanCard`. `verschoben` heisst:
-      // Die hier geplante Einheit lief an einem anderen Tag dieser Woche.
-      gymTage[i] = { geplant: !!d,
-                     erledigt: !!(weekDone[i] && weekDone[i].dayDone),
-                     verschoben: !!(weekDone[i] && weekDone[i].verschoben) };
-    });
+  const weekDone = getCurrentWeekDays();
+  const rest = gp && _istRestWoche(gp, new Date());   // v559
+  const byId = {}; if (gp) resolvePlanDays(gp).forEach(d => { byId[d.id] = d; });
+  const wp = !gp ? [] : (gp.weekPlan && gp.weekPlan.length) ? gp.weekPlan : DEFAULT_WEEKPLAN;
+  for (let i = 0; i < 7; i++) {
+    const d = (!rest && wp[i] && wp[i].planDayId) ? byId[wp[i].planDayId] : null;
+    // „Erledigt" haengt am TAG, nicht am Plan — auch ohne Plan zaehlt eine Session. `verschoben` heisst:
+    // Die hier geplante Einheit lief an einem anderen Tag dieser Woche.
+    gymTage[i] = { geplant: !!d, erledigt: !!(weekDone[i] && weekDone[i].dayDone),
+                   verschoben: !!(gp && weekDone[i] && weekDone[i].verschoben) };
   }
   // ── Lauf ──
   const rp = runPlanAktiv();
-  const rs = runWochenStatus();
   const gelaufen = {};
-  (rs.gelaufen || []).forEach(l => {
+  (runWochenStatus().gelaufen || []).forEach(l => {
     const [y, m, d] = l.date.split('-').map(Number);
     gelaufen[(new Date(y, m - 1, d).getDay() + 6) % 7] = true;
   });
   const laufVerschoben = rp ? runVerschobeneTage() : {};
-  const laufTage = WOCHENTAGE_KURZ.map((_, i) => ({
-    geplant: !!(rp && (rp.runDays || []).includes(i)), erledigt: !!gelaufen[i],
-    verschoben: !!(laufVerschoben[i] && !gelaufen[i]),
-  }));
-
-  // EINE Reihe fuer beide Sportarten (v502, 04.11.2026, Leonard-Wunsch): je Tag ein Quadrat wie
-  // im Trainingskalender — eine Sportart allein fuellt es, stehen beide an, ist es DIAGONAL
-  // GETEILT (oben links Gym, unten rechts Lauf). Zustand je Haelfte: gefuellt = absolviert,
-  // Umriss = geplant und offen; verschoben zeichnet nichts (hellgraues Quadrat). Ein Tag ganz
-  // ohne Einheit bleibt rund. Die Sportsymbole vor den Reihen sind damit entfallen.
-  // Jeder TAG ist ein Tipp-Ziel (`waehleUebersichtTag`).
   const zustand = t => t.erledigt ? 'erledigt' : t.verschoben ? 'verschoben' : t.geplant ? 'offen' : '';
-  const punkte = WOCHENTAGE_KURZ.map((_, i) => {
-    const g = zustand(gymTage[i] || {}), l = zustand(laufTage[i]);
-    const cls = ['ppv-k-col'];
-    if (i === todayIdx) cls.push('today');
-    if (i === _ovTag) cls.push('selected');
-    const dot = ['ppv-k-dot'];
-    if (g || l) dot.push('hat');
-    if (g && l) dot.push('geteilt');
-    const teil = (sport, z) => (z && z !== 'verschoben') ? `<i class="kt ${sport} ${z}"></i>` : '';
-    return `<div class="${cls.join(' ')}" role="button" tabindex="0" aria-label="${WOCHENTAGE_LANG[i]} wählen"
-                 onclick="event.stopPropagation();waehleUebersichtTag(${i})"><span class="${dot.join(' ')}">${teil('gym', g)}${teil('lauf', l)}</span></div>`;
-  }).join('');
+  return gymTage.map((g, i) => ({ g: zustand(g),
+    l: zustand({ geplant: !!(rp && (rp.runDays || []).includes(i)), erledigt: !!gelaufen[i],
+                 verschoben: !!(laufVerschoben[i] && !gelaufen[i]) }) }));
+}
+// Ein Tag als Zeichen: eine Sportart fuellt das Quadrat, beide teilen es DIAGONAL (oben links Gym, unten
+// rechts Lauf); gefuellt = absolviert, Umriss = geplant, verschoben = hellgraues Quadrat, nichts = rund.
+function _kombiZeichen(g, l) {
+  if (_wochenFilter === 'lauf') g = '';
+  if (_wochenFilter === 'gym') l = '';
+  const teil = (sport, z) => (z && z !== 'verschoben') ? `<i class="kt ${sport} ${z}"></i>` : '';
+  return `<span class="ppv-k-dot${g || l ? ' hat' : ''}${g && l ? ' geteilt' : ''}">${teil('gym', g)}${teil('lauf', l)}</span>`;
+}
 
-  return `<div class="plan-card-v2 ppv-kombi einzeilig karte-inert">
-    <div class="ppv-head">
-      ${wochenFilterTitel('ppv-name')}
+const ZIELE_CACHE_KEY = 'ft_ziele_cache';   // reine Anzeige, nicht in der Sicherung
+const ZIELE_ZEILEN = [['restHR', '❤️', 'Ruhepuls'], ['hrv', '💙', 'HRV'], ['sleepTotal', '🌙', 'Schlaf']];
+let _zieleSpalte = null;      // aufgeklappte Spalte ausserhalb der laufenden Woche
+function _hcc() { try { return _healthRahmen()?.contentWindow?.hccUebersicht || null; } catch { return null; } }
+function _zieleModell() {
+  const mo = _laufWochenMontag(new Date());
+  const tage = WOCHENTAGE_KURZ.map((_, i) => { const d = new Date(mo); d.setDate(mo.getDate() + i); return _dayKeyOf(d.getTime()); });
+  let m = null;
+  try { m = _hcc()?.ziele() || null; } catch (e) { console.warn('[Ziele]', e); }
+  if (m && m.art === 'zeitraum') return m;
+  if (m && m.tage[0] !== tage[0]) return m;
+  if (m) {
+    try { localStorage.setItem(ZIELE_CACHE_KEY, JSON.stringify({ mo: tage[0], restHR: m.restHR, hrv: m.hrv, sleepTotal: m.sleepTotal })); } catch {}
+  } else {
+    // Rahmen noch nicht geladen oder nie angemeldet: letzter bekannter Stand dieser Woche, sonst leere Kreise.
+    let c = null; try { c = JSON.parse(localStorage.getItem(ZIELE_CACHE_KEY)); } catch {}
+    m = c && c.mo === tage[0] ? c : {};
+  }
+  return { ...m, art: 'woche', tage, kopf: m.kopf || '', laufend: true };
+}
+function renderZiele(bewegen) {
+  const el = document.getElementById('ov-ziele');
+  if (!el) return;
+  const m = _zieleModell();
+  const woche = m.art === 'woche';
+  const heute = _dayKeyOf(Date.now());
+  const spalten = woche ? m.tage.map((t, i) => ({ key: t, label: WOCHENTAGE_KURZ[i], titel: WOCHENTAGE_LANG[i], leer: false })) : m.spalten;
+  let wahl;
+  if (m.laufend) wahl = _ovTag == null ? -1 : _ovTag;
+  else { wahl = spalten.findIndex(s => s.key === _zieleSpalte); if (wahl < 0) _zieleSpalte = null; }
+  const n = spalten.length;
+  const kreis = v => v == null || v === 'leer' ? 'leer' : v === 'an' || v >= 100 ? 'an' : v === 'aus' || v <= 0 ? 'aus' : 'teil';
+  const platz = (zeile, i) => `grid-area:${zeile}/${i + 2}`;   // fester Platz, sonst verdrängen die Felder die Zellen
+  const punkte = (zeile, werte, cls) => spalten.map((s, i) => { const v = werte ? werte[i] : null, k = kreis(v);
+    return `<span class="zi-zelle ${cls}" style="${platz(zeile, i)}"><i class="zi-kreis ${k}"${k === 'teil' ? ` style="--anteil:${v}"` : ''}></i></span>`; }).join('');
+  const kombi = m.laufend ? _kombiTage() : null;
+  // Nur mit der Uhr aufgezeichnet: zählt für das Ziel und in vergangenen Wochen, also auch hier.
+  if (kombi && m.training) kombi.forEach((t, i) => { if (m.training[i].gym) t.g = 'erledigt'; if (m.training[i].lauf) t.l = 'erledigt'; });
+  const training = !woche ? punkte(5, m.training, 'zi-training zi-train')
+    : spalten.map((s, i) => { const t = kombi ? kombi[i] : { g: m.training[i].gym ? 'erledigt' : '', l: m.training[i].lauf ? 'erledigt' : '' };
+        return `<span class="zi-zelle zi-training" style="${platz(5, i)}">${_kombiZeichen(t.g, t.l)}</span>`; }).join('');
+  const felder = spalten.map((s, i) => {
+    const an = i === wahl, h = woche && s.key === heute;
+    return an || h ? `<span class="zi-feld" style="grid-column:${i + 2}"></span>` : '';
+  }).join('');
+  const tipps = spalten.map((s, i) => s.leer ? '' :
+    `<button type="button" class="zi-tipp" style="grid-column:${i + 2}" onclick="tippeZielSpalte(${i})" aria-pressed="${i === wahl}" aria-label="${escapeHtml(s.titel)}"></button>`).join('');
+  const detailKey = wahl >= 0 && !(woche && spalten[wahl].key > heute) ? spalten[wahl].key : null;
+  let detail = '';
+  if (detailKey) { try { detail = _hcc()?.detail(detailKey) || ''; } catch (e) { console.warn('[Ziele]', e); } }
+  const filter = _WOCHEN_FILTER_TITEL[_wochenFilter];
+  const kopf = [woche && _wochenFilter !== 'beide' ? filter : '', m.kopf].filter(Boolean).join(' · ');
+  const alt = el.querySelector('.zi-detail');
+  const altHoehe = alt ? alt.getBoundingClientRect().height : 0;
+  el._zieleSpalten = spalten; el._zieleLaufend = !!m.laufend;
+  const zeichnen = d => { el.innerHTML = `<div class="mehr-section">
+    <div class="mehr-section-kopf abschnitt-kopf"><h3 class="chart-card-v2-title">Ziele</h3><span class="rb-datum">${escapeHtml(kopf)}</span></div>
+    <div class="chart-card-v2 abschnitt-karte zi-karte">
+      <div class="zi-raster" style="--zi-n:${n}">
+        ${felder}${spalten.map((s, i) => `<span class="zi-tag${n > 7 ? ' eng' : ''}" style="${platz(1, i)}">${escapeHtml(s.label)}</span>`).join('')}
+        ${ZIELE_ZEILEN.map(([k, ic, name], z) => `<span class="zi-ic" style="grid-area:${z + 2}/1" role="img" aria-label="${name}">${ic}</span>${punkte(z + 2, m[k], 'zi-' + k)}`).join('')}
+        <button type="button" class="zi-ic zi-filter" style="grid-area:5/1" onclick="toggleWochenFilter()" aria-label="${filter} – zwischen Gym, Läufen und beidem umschalten">💪🏼</button>${training}
+        ${tipps}
+      </div>
+      ${d ? `<div class="zi-detail">${d}</div>` : ''}
     </div>
-    <div class="ppv-k-labels">
-      ${WOCHENTAGE_KURZ.map(l => `<span>${l}</span>`).join('')}
-    </div>
-    <div class="ppv-k-reihe beide" aria-label="Gym und Laufen">${punkte}</div>
-  </div>`;
+  </div>`; };
+  const nr = ++_zieleNr;
+  if (bewegen && !detail && alt && el.clientWidth) {
+    // Zuklappen: Werte bleiben stehen, bis die Bewegung durch ist.
+    zeichnen(alt.innerHTML);
+    const d = el.querySelector('.zi-detail'); d.style.overflow = 'hidden';
+    _boxFahren(d, altHoehe, 0, () => { if (nr === _zieleNr) zeichnen(''); });
+  } else {
+    zeichnen(detail);
+    const d = el.querySelector('.zi-detail');
+    if (bewegen && d && !alt && el.clientWidth) { d.style.overflow = 'hidden'; _boxFahren(d, 0, d.getBoundingClientRect().height, () => { d.style.overflow = ''; }); }
+  }
+}
+let _zieleNr = 0;
+function tippeZielSpalte(i) {
+  const el = document.getElementById('ov-ziele');
+  const s = el && el._zieleSpalten && el._zieleSpalten[i];
+  if (!s) return;
+  if (el._zieleLaufend) { waehleUebersichtTag(i); return; }
+  _zieleSpalte = _zieleSpalte === s.key ? null : s.key;
+  renderZiele(true);
 }
 
 // Die Ausrichtung der Ruhetag-Karte an der Wochenplan-Karte (`_ruhetagHeroAusrichten` /
@@ -1886,8 +1889,7 @@ function buildRunPlanCard(onTap, plan, opts) {
     // auf das Standardziel zurueck). Sie ist eine Aufforderung („Tippe, um …"); stumm gestellt
     // stuende der Nutzer ohne Weg zum Anlegen da.
     return `<div class="plan-card-v2 run-plan" onclick="${onTap || "setPlansView('runplans');wischeZuTab('plans')"}" style="cursor:pointer">
-      ${opts.filterOnTap ? `<div class="ppv-head">${wochenFilterTitel('ppv-name')}</div>` : ''}
-      <div class="ppv-name" style="color:var(--text2)${opts.filterOnTap ? ';margin-top:6px' : ''}">Kein aktiver Laufplan</div>
+      <div class="ppv-name" style="color:var(--text2)">Kein aktiver Laufplan</div>
       <div class="ppv-meta">Tippe, um einen Laufplan anzulegen.</div>
     </div>`;
   }
@@ -1918,13 +1920,7 @@ function buildRunPlanCard(onTap, plan, opts) {
     // Gefuellt heisst „gelaufen", geplant und noch nicht gelaufen ist umrandet — siehe
     // `buildPlanCard` (13.09.2026).
     if (zeigtWoche && geplant && !gelaufenAmTag[i] && !verschobenTage[i]) cls.push('offen');
-    if (opts.selectedIdx === i) cls.push('selected');
-    // Auf der Seite „Laufen" waehlt ein Tipp den Tag aus — genau wie beim Gymwochenplan
-    // (Leonard-Wunsch 04.09.2026). Ohne `dayOnTap` bleibt der Streifen reine Anzeige.
-    const tap = (laeuft && opts.dayOnTap)
-      ? ` onclick="event.stopPropagation();${opts.dayOnTap}(${i})" role="button" tabindex="0" aria-label="${label} öffnen"`
-      : '';
-    return `<div class="${cls.join(' ')}"${tap}><span class="ppv-wd">${label}</span></div>`;
+    return `<div class="${cls.join(' ')}"><span class="ppv-wd">${label}</span></div>`;
   }).join('');
   // Woche N von M — gerechnet wie beim Gymplan, ab dem Montag der Startwoche.
   const wochen = runPlanWochen(p);
@@ -1943,8 +1939,7 @@ function buildRunPlanCard(onTap, plan, opts) {
     : ` onclick="${onTap || "setPlansView('runplans');wischeZuTab('plans')"}"`;
   return `<div class="plan-card-v2 run-plan plan-status-${status}${laeuft ? ' active' : ''}${inert ? ' karte-inert' : ''}"${kartenTipp}>
     <div class="ppv-head">
-      ${opts.filterOnTap ? wochenFilterTitel('ppv-name')
-        : `<div class="ppv-name">${escapeHtml(p.name || 'Laufplan')}</div>`}
+      <div class="ppv-name">${escapeHtml(p.name || 'Laufplan')}</div>
       ${laeuft ? '' : `<span class="plan-status-chip plan-status-chip-${status}">${PLAN_STATUS_LABEL[status]}</span>`}
     </div>
     ${laeuft ? '' : planMetaZeile('lauf', p, `${fmtDateRange(p.startDate, p.endDate)}${wochen ? ` · ${wochen} Wochen` : ''}`)}
@@ -2251,6 +2246,7 @@ function woDayIdx(wo) {
 // Wischgeste. `showScreen` dagegen scrollt hart (`behavior:'auto'`) und unterdrueckt den
 // Handler, weil es fuer Sprunge aus Overlays und beim Start gedacht ist.
 function wischeZuTab(name) {
+  _weltFuer(name);
   const container = document.getElementById('tab-container');
   const idx = TAB_ORDER.indexOf(name);
   // Aus einem Vollbild-Overlay heraus gibt es nichts zu wischen (der Tab-Container liegt
@@ -8218,10 +8214,6 @@ function fmtDateRange(start, end) {
 
 // Dashboard-Karte eines Plans (Gymplan-Liste UND Übersicht-Tab). Reine Vorschau —
 // Tippen öffnet den Plan-Detail. Fortschritt/Adhärenz nur beim aktiven Plan (laufende Woche).
-// opts.selectedIdx  = Wochentag, der als ausgewaehlt markiert wird (Trainings-Tab)
-// opts.dayOnTap      = Funktionsname fuer den Tipp auf einen Wochentag. OHNE ihn sind die
-//                      Wochentage reine Anzeige und der Tipp faellt auf die KARTE durch.
-// opts.filterOnTap   = Titel wird zum Filterknopf der Uebersichts-Wochenkarte statt Planname
 // opts.nurPlan       = die Karte zeigt den PLAN, nicht die laufende Woche (Plan-Tab,
 //                      13.09.2026): geplante Tage gefuellt, keine Unterscheidung „geplant /
 //                      absolviert / verschoben" und keine Kennzahl „x/y diese Woche".
@@ -8268,20 +8260,7 @@ function buildPlanCard(p, onTap, hideToday, hideStatus, hideMeta, opts) {
     // Ein verschobener Tag ist erledigt, nur nicht hier — er bekommt seinen grauen Zustand,
     // keine Kontur.
     if (zeigtWoche && d && !done && !verschoben) cls.push('offen');
-    if (opts.selectedIdx === i) cls.push('selected');
-    // Ein Wochentag bekommt seinen EIGENEN Tipp nur, wenn der Aufrufer einen nennt
-    // (`opts.dayOnTap`) — genau wie bei `buildRunPlanCard`. Ohne Angabe faellt der Klick auf
-    // die Karte durch, die ganze Kachel ist damit EIN Ziel.
-    // Seit dem 06.09.2026 nennt ihn nur noch der Trainings-Tab (`selectWorkoutDay`); dort
-    // waehlt der Tipp den Tag aus, weil man schon auf der Seite ist, die ihn zeigt.
-    // Uebersicht und Plaene-Tab lassen ihn weg (beides Leonard-Wunsch): In der Uebersicht
-    // fuehrt jede Stelle der Karte auf die Plan-Seite dieser Sportart, im Plaene-Tab oeffnet
-    // jede Stelle die Detailansicht. Vorher sprang der Wochentag dort in den Trainings-Tab —
-    // zwei Ziele in einer Kachel, und im Plaene-Tab ein Wisch in einen fremden Tab.
-    const tap = (isCurrent && opts.dayOnTap)
-      ? ` onclick="event.stopPropagation();${opts.dayOnTap}(${i})" role="button" tabindex="0" aria-label="${w.label} öffnen"`
-      : '';
-    return `<div class="${cls.join(' ')}"${tap}><span class="ppv-wd">${w.label}</span></div>`;
+    return `<div class="${cls.join(' ')}"><span class="ppv-wd">${w.label}</span></div>`;
   }).join('');
   let progress = '';
   if (isCurrent) {
@@ -8301,8 +8280,7 @@ function buildPlanCard(p, onTap, hideToday, hideStatus, hideMeta, opts) {
   const kartenTipp = inert ? '' : ` onclick="${onTap || `openPlanDetail('${p.id}')`}"`;
   return `<div class="plan-card-v2 plan-status-${status}${isCurrent ? ' active' : ''}${inert ? ' karte-inert' : ''}"${kartenTipp}>
     <div class="ppv-head">
-      ${opts.filterOnTap ? wochenFilterTitel('ppv-name')
-        : `<div class="ppv-name">${escapeHtml(p.name)}</div>`}
+      <div class="ppv-name">${escapeHtml(p.name)}</div>
       ${hideStatus ? '' : `<span class="plan-status-chip plan-status-chip-${status}">${PLAN_STATUS_LABEL[status]}</span>`}
     </div>
     ${hideMeta ? '' : planMetaZeile('gym', p, `${fmtDateRange(p.startDate, p.endDate)}${planWochen(p) ? ` · ${planWochen(p)} Wochen` : ''}`)}
@@ -8335,7 +8313,6 @@ function renderPlans() {
   // Wochentag oeffnet die Detailansicht, statt in den Trainings-Tab zu wischen. Man ist hier
   // zum Bearbeiten des Plans, nicht zum Trainieren — und ein Wisch in einen fremden Tab war
   // aus einer Liste heraus, in der jede andere Stelle die Bearbeitung oeffnet, ueberraschend.
-  // Kein `dayOnTap` zu setzen genuegt dafuer.
   // KEIN Heute-Feld auf dieser Seite (Leonard-Wunsch 12.09.2026): Hier verwaltet man Plaene,
   // das aktuelle Datum spielt dabei keine Rolle — dieselbe Ueberlegung wie bei `.wpe-row.today`
   // in der Plan-Detailansicht (01.09.2026). In Uebersicht und Trainings-Tab bleibt es stehen.
@@ -13338,14 +13315,14 @@ function _seitenWechsel(screenId, tabName, setzen) {
 
 // v643 (Leonard-Wunsch): Der Weltschalter FitTrack ↔ Health-Welt ist ein Seitenschalter wie in
 // „Training" und „Plan", mit Symbolen statt Text (drittes Feld; der Name steht im `aria-label`).
-// Die Health-Welt zeigt in ihrer Übersicht denselben Schalter an derselben Stelle (`#welt-leiste`).
+// Seit v645 bleibt die Übersicht dabei stehen; er bestimmt, welche Tabs auf sie folgen.
 const WELT_SYMBOLE = {
   fit:    '<svg viewBox="150 360 724 300" aria-hidden="true"><g fill="currentColor"><rect x="320" y="481" width="384" height="62" rx="14"/><rect x="240" y="411" width="84" height="202" rx="22"/><rect x="178" y="391" width="60" height="242" rx="22"/><rect x="700" y="411" width="84" height="202" rx="22"/><rect x="786" y="391" width="60" height="242" rx="22"/></g></svg>',
   health: '<svg viewBox="130 320 760 440" aria-hidden="true"><polyline points="161,541 336,541 424,351 527,731 614,541 863,541" fill="none" stroke="currentColor" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 const SEITEN_LEISTE = {
   overview:  { seiten: () => [['fit', 'FitTrack', WELT_SYMBOLE.fit], ['health', 'Gesundheit', WELT_SYMBOLE.health]],
-               aktiv:  () => 'fit',
+               aktiv:  () => _welt,
                setzen: (k) => weltWechseln(k) },
   workouts:  { seiten: () => [['gym', 'Gym'], ['laufen', 'Laufen']],
                aktiv:  () => workoutsViewMode,
@@ -13647,7 +13624,7 @@ function initSeitenleiste() {
     // neu gefuellt. Die `set*View` rufen es selbst, sobald die neue Seite gesetzt ist.
     // Nicht beim Weltschalter: Dort blendet die ganze Welt über, und beim Zurückkommen muss die
     // Hantel wieder aktiv sein.
-    if (currentScreen !== 'overview' && !knopf.classList.contains('active')) _slSchalterGleiten(knopf.closest('.seg-toggle'), knopf);
+    if (!knopf.classList.contains('active')) _slSchalterGleiten(knopf.closest('.seg-toggle'), knopf);
     tab.setzen(knopf.dataset.seite);
   });
 }
@@ -13847,6 +13824,7 @@ function initScrollHideNav() {
   // Laufanzeige, Satzpause UND Seitenleiste folgen der Nav: die Pille rueckt nach, die
   // Pausenleiste nimmt bei ausgeblendeter Nav deren Platz ein, die Leiste rutscht mit.
   const setNavHidden = (h) => {
+    document.documentElement.classList.toggle('nav-weg', h);   // Zeitleiste der Übersicht (health/karten.css)
     nav.classList.toggle('nav-hidden', h);
     if (bar) bar.classList.toggle('nav-hidden', h);
     if (rest) rest.classList.toggle('nav-hidden', h);
@@ -13894,7 +13872,7 @@ function initScrollHideNav() {
     }, { passive: true });
   }
 
-  TAB_ORDER.forEach(tabName => {
+  TABS_FIT.forEach(tabName => {
     attachToScreen(document.getElementById('screen-'+tabName), tabName);
   });
   // Overlays haben eigenes Scrollen — Nav-Hide auch dort.
@@ -14083,19 +14061,19 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
 
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ZWEI WELTEN (v626, Leonard-Wahl „Variante A"; seit v639 liegt Health Command Center im
-// Ordner `health/` dieses Projekts). Der Weltschalter in der Übersicht blendet Health Command Center (HCC) als
-// eingebettete Seite über die ganze App. Beide Apps liegen unter derselben Adresse
-// (lebrongoku-prog.github.io), also gleicher Ursprung: Nachrichten nur von dort und nur
-// vom eigenen Rahmen annehmen. Der Code von HCC bleibt eine eigene Seite; er
-// erkennt die Einbettung an `?eingebettet=1`.
-// Nachrichten (Feld `fittrack`):
-//   HCC → FitTrack: 'bereit' (geladen), 'welt' {ziel:'fit', navWeg} (Schalter), 'token-anfrage',
-//                   'einstellungen' (Zahnrad), 'stand', 'lade-ergebnis' (siehe `healthLaden`),
-//                   'trainingstabelle' {werte, gelesen} (in beide Richtungen).
-//   FitTrack → HCC: 'safe' {t,r,b,l} (Ränder des Geräts — im Rahmen liefert iOS dafür 0),
-//                   'token' {token, gueltigBis} (null = abgemeldet) bzw. 'token-fehler' {meldung},
-//                   'stand-anfrage', 'laden', 'welt-an' {navWeg} (Health-Welt wird gezeigt).
+// ZWEI BEREICHE (v626; seit v645 mit EINER Übersicht, Leonard-Wahl „Variante C"). Der Schalter unten in der
+// Übersicht bestimmt, welche Tabs folgen: Training/Plan oder Herz/Schlaf/Stats. Letztere sind eine
+// eigene Seite (Ordner `health/`) in einem Rahmen; der Rahmen ist die Tab-Seite `#screen-health`.
+// Er wird NIE im DOM verschoben — das lüde ihn neu. Gleicher Ursprung, deshalb zwei Wege:
+//   direkt      `contentWindow.hccUebersicht` (Ziele, Tab zeigen/verlassen); HCC zeichnet Warnung,
+//               „Zielerreichung", Muster und Zeitleiste selbst in unsere Übersicht (`#ov-warnung`, `#ov-mehr`)
+//               und ruft `renderZiele()`, sobald sich Zeitraum oder Werte ändern.
+//   Nachrichten (Feld `fittrack`), nur von eigenem Ursprung und Rahmen:
+//     HCC → FitTrack: 'bereit', 'uebersicht' {wisch}, 'uebersicht-bereit', 'token-anfrage', 'stand',
+//                     'lade-ergebnis' (siehe `healthLaden`), 'trainingstabelle' {werte, gelesen} (beide Richtungen).
+//     FitTrack → HCC: 'safe' {t,r,b,l} (Ränder des Geräts — im Rahmen liefert iOS dafür 0), 'glas' {stufe},
+//                     'token' {token, gueltigBis} (null = abgemeldet) bzw. 'token-fehler' {meldung},
+//                     'stand-anfrage', 'laden'.
 // Google-Anmeldung: Google verweigert sie im Rahmen — FitTrack meldet an (`googleHolen`).
 // ═══════════════════════════════════════════════════════════════════════════
 const HEALTH_PFAD = 'health/?eingebettet=1';
@@ -14157,18 +14135,33 @@ function renderHealthDaten() {
       <button class="btn btn-ghost btn-sm" onclick="healthLaden()" ${_healthLaedt ? 'disabled' : ''}>${_healthLaedt ? 'Lese …' : 'Aktualisieren'}</button>
     </div>`;
 }
-function weltWechseln(ziel) {
+function weltWechseln(ziel, ohneNav) {
   ziel = ziel === 'health' ? 'health' : 'fit';
   if (ziel === _welt) return;
   _welt = ziel;
-  if (ziel === 'health') {
-    healthRahmenLaden(); _healthRaenderSenden();
-    // Der Schalter soll beim Wechsel stehen bleiben: gleiche Tableiste (ein-/ausgeblendet) drüben.
-    _healthNachricht({ fittrack: 'welt-an', navWeg: document.getElementById('bottom-nav').classList.contains('nav-hidden') });
-  }
+  TAB_ORDER = ziel === 'health' ? TABS_HEALTH : TABS_FIT;
   document.documentElement.classList.toggle('welt-health', ziel === 'health');
-  const lage = document.getElementById('welt-health');
-  if (lage) lage.setAttribute('aria-hidden', ziel === 'health' ? 'false' : 'true');
+  if (ziel === 'health') { healthRahmenLaden(); _healthRaenderSenden(); }
+  seitenleisteAktualisieren();
+  // Die Tableiste zeigen: Nur an ihr sieht man, dass jetzt andere Tabs folgen.
+  if (!ohneNav) _navVerstecken(false);
+}
+// Wer einen Tab des anderen Bereichs öffnet (z. B. die Pille der laufenden Session), wechselt mit.
+function _weltFuer(name) {
+  if (TAB_ORDER.includes(name)) return;
+  if (TABS_FIT.includes(name)) weltWechseln('fit', true); else if (name === 'health') weltWechseln('health', true);
+}
+// Tableiste im Bereich Health: Tab im Rahmen wählen, dann den Rahmen zeigen.
+function onHealthNavTap(tab) {
+  const h = _hcc();
+  if (h) h.zeigen(tab);
+  showScreen('health');
+}
+// Der Rahmen erfährt, ob er zu sehen ist (`_applyTabState`).
+function _healthSeiteMelden(name) {
+  const h = _hcc();
+  if (!h) return;
+  try { if (name === 'health') h.zeigen(); else h.verlassen(); } catch (e) { console.warn('[Health]', e); }
 }
 window.addEventListener('message', async (e) => {
   if (e.origin !== location.origin) return;
@@ -14178,13 +14171,10 @@ window.addEventListener('message', async (e) => {
   if (d.fittrack === 'bereit') {
     _healthRaenderSenden();
     _healthNachricht({ fittrack: 'glas', stufe: glasStufe() });
-  } else if (d.fittrack === 'welt') {
-    if (d.ziel === 'fit') { seitenleistePassiv(false); if (_navVerstecken) _navVerstecken(!!d.navWeg); }
-    weltWechseln(d.ziel);
-  } else if (d.fittrack === 'einstellungen') {
-    // Zahnrad der Health-Welt: dieselbe Seite wie in FitTrack, sie fährt über die Health-Welt.
-    document.documentElement.classList.add('mehr-aus-health');
-    showScreen('mehr');
+  } else if (d.fittrack === 'uebersicht') {
+    if (currentScreen === 'health') { if (d.wisch) wischeZuTab('overview'); else showScreen('overview'); }
+  } else if (d.fittrack === 'uebersicht-bereit') {
+    _healthSeiteMelden(currentScreen);
   } else if (d.fittrack === 'stand') {
     _healthStand = d.bis ? { bis: String(d.bis), alt: !!d.alt, geladen: String(d.geladen) } : null;
     // Hatte sie noch gar keine Daten, lädt sie nach der Anmeldung neu, statt 'laden' zu beantworten.
@@ -14204,16 +14194,6 @@ window.addEventListener('message', async (e) => {
     catch (err) { console.warn('[Laufdaten] Tabelle der Health-Welt nicht übernommen:', err.message); }
   } else if (d.fittrack === 'lade-ergebnis') {
     if (_healthLaedt) _healthFertig({ ok: !!d.ok, text: String(d.text) });
-  } else if (d.fittrack === 'glas') {
-    // v627 (Leonard-Wunsch): In der Health-Welt umgeschaltet → FitTrack übernimmt die Stufe
-    // (ohne Überblendung, FitTrack ist dabei verdeckt). Nur bei echter Änderung.
-    // Verglichen wird mit der ANGEZEIGTEN Stufe, nicht mit dem Speicher: den teilen sich beide
-    // Welten, er steht also schon auf dem neuen Wert.
-    const h = document.documentElement.classList;
-    if (![0, 1, 2].includes(d.stufe) || d.stufe === (h.contains('glas-voll') ? 2 : h.contains('glas') ? 1 : 0)) return;
-    try { localStorage.setItem(GLAS_KEY, String(d.stufe)); } catch {}
-    applyGlasModus();
-    _zeichneAlleDiagrammeNeu();
   } else if (d.fittrack === 'token-anfrage') {
     try {
       const token = await googleHolen(RUN_SCOPE);
@@ -14224,5 +14204,5 @@ window.addEventListener('message', async (e) => {
   }
 });
 window.addEventListener('resize', () => { if (_healthRahmen()?.getAttribute('src')) _healthRaenderSenden(); });
-// Kurz nach dem Start im Hintergrund vorladen, damit der erste Wechsel sofort geht.
-window.addEventListener('load', () => setTimeout(healthRahmenLaden, 1500));
+// Kurz nach dem Start laden: Die Übersicht braucht die Gesundheitswerte und die Zeitleiste.
+window.addEventListener('load', () => setTimeout(healthRahmenLaden, 300));
