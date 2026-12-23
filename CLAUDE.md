@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1060 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4620 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~13960 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v637**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v638**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v631 |
@@ -651,3 +651,7 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   ohne Zwischenänderung bytegleich, mit Zwischenänderung bleiben diese; `hcc-…`-Cache überlebt das
   Aktualisieren; zwei Kacheln öffnen je ihre Session; keine neuen Konsolenfehler. NICHT gesehen:
   iPhone, echte Google-Anmeldung.
+- **v638 (23.12.2026, Leonard-Wahl „Ja, ändern“):** Kalender-Fußzeile: Geplantes von HEUTE gilt bis
+  Mitternacht als „geplant“ (Umriss), erst danach rot „nicht trainiert“/„nicht gelaufen“ — wie in
+  „Diese Woche“. GEMESSEN (Preset mobile): gestern verpasst, heute und morgen geplant, je Gym und
+  Lauf; keine neuen Konsolenfehler. NICHT gesehen: iPhone.

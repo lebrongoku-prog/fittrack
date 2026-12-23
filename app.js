@@ -7203,7 +7203,7 @@ function _calRasterHTML(id, z) {
     const kraftZustand = entry
       ? (plan.planned ? 'geplant und trainiert' : 'zusaetzlich trainiert')
       : gymVerschoben ? 'an anderem Tag trainiert'
-      : (plan.planned ? (future ? 'geplant' : 'geplant, nicht trainiert') : 'kein Gym geplant');
+      : (plan.planned ? (day.getTime() >= heute.getTime() ? 'geplant' : 'geplant, nicht trainiert') : 'kein Gym geplant');
     const zustand = kraftZustand + (lauf ? ', gelaufen' : (laufGepl ? ', Lauf geplant' : ''))
       + (wettkampf ? ', Wettkampftag' : '') + (leereWoche && !ausserhalb ? ', Woche ohne Training' : '');
     return `<span class="${cls.join(' ')}"
@@ -7659,7 +7659,7 @@ function showCalDay(key, id) {
   // die absolvierte Einheit (als Knopf zur Detailansicht) oder was fuer den Tag geplant war.
   // Zeigt der Kalender nur eine Sportart, bleibt die andere Spalte weg.
   const heute0 = new Date(); heute0.setHours(0, 0, 0, 0);
-  const kommt = new Date(y, m-1, d).getTime() > heute0.getTime();
+  const kommt = new Date(y, m-1, d).getTime() >= heute0.getTime();   // heute gilt bis Mitternacht als geplant (v638)
 
   // v523 (04.11.2026, Leonard-Wahl „Variante A" aus vier gezeichneten Vorschlaegen — B Zeilen wie
   // „Diese Woche", C farbige Pillen, D Tag-Symbol links): je Sportart eine KACHEL
