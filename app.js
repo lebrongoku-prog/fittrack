@@ -11548,65 +11548,71 @@ function openAddExerciseToPlanDay(exId) {
   openModal('modal-ex-to-day');
 }
 
+// Zwei Abschnitte (v636, Leonard-Wunsch): die Tage des LAUFENDEN Plans und die Vorlagen der Seite
+// „Gymtage". Ein Plan hat eigene Kopien — eine Vorlage zu aendern wirkt deshalb nicht in den Plan
+// und umgekehrt. Ohne laufenden Plan fehlt der erste Abschnitt (nie `DB.getPlan()`: DEFAULT_PLAN).
+function _exZuTagListen() {
+  const alle = DB.getTrainingDays(), plan = getActivePlan();
+  const planIds = plan ? (plan.trainingDays || []).map(d => d.id) : [];
+  return {
+    imPlan: planIds.map(id => alle.find(d => d.id === id)).filter(Boolean),
+    vorlagen: alle.filter(d => _istVorlage(d) && !d.archived && !planIds.includes(d.id))
+      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
+  };
+}
 function renderExToDayList() {
-  // Ohne laufenden Plan leer — `DB.getPlan()` lieferte dann die Tage von DEFAULT_PLAN, und ein Tipp
-  // meldete „hinzugefuegt", ohne etwas zu speichern.
-  const plan = getActivePlan() ? DB.getPlan() : [];
-  const html = plan.map((d, i) => {
-    const setCount = d.exercises.reduce((a,e)=>a+e.targetSets, 0);
-    const alreadyIn = d.exercises.some(e => e.exId === exerciseToAddId);
-    const cls = `day-pick-row${alreadyIn ? ' in-day' : ' not-in-day'}`;
-    const onclickAttr = alreadyIn ? '' : `onclick="addExerciseToPlanDay(${i})"`;
-    const subExtra = alreadyIn ? ' · Bereits enthalten' : '';
-    const actions = alreadyIn
+  const zeile = d => {
+    const setCount = d.exercises.reduce((a, e) => a + e.targetSets, 0);
+    const n = d.exercises.length;
+    const drin = d.exercises.some(e => e.exId === exerciseToAddId);
+    const actions = drin
       ? `<span class="day-pick-icon done">✓</span>
-         <button class="day-pick-remove" onclick="event.stopPropagation();removeExerciseFromPlanDay(${i})" aria-label="Entfernen">−</button>`
+         <button class="day-pick-remove" onclick="event.stopPropagation();removeExerciseFromDay('${d.id}')" aria-label="Entfernen">−</button>`
       : `<span class="day-pick-icon">+</span>`;
-    return `<div class="${cls}" ${onclickAttr}>
+    return `<div class="day-pick-row ${drin ? 'in-day' : 'not-in-day'}" ${drin ? '' : `onclick="addExerciseToDay('${d.id}')"`}>
       <div class="day-pick-info">
         <div class="day-pick-name">${pd(escapeHtml(d.name))}</div>
-        <div class="day-pick-sub">${d.exercises.length} Übungen · ${setCount} Sätze${subExtra}</div>
+        <div class="day-pick-sub">${n} ${n === 1 ? 'Übung' : 'Übungen'} · ${setCount} ${setCount === 1 ? 'Satz' : 'Sätze'}${drin ? ' · Bereits enthalten' : ''}</div>
       </div>
       <div class="day-pick-actions">${actions}</div>
     </div>`;
-  }).join('');
-  document.getElementById('ex-to-day-list').innerHTML = html ||
-    '<p style="color:var(--text3);text-align:center;padding:20px">Aktuell kein laufender Gymplan mit Gymtagen.</p>';
+  };
+  const { imPlan, vorlagen } = _exZuTagListen();
+  const teil = (titel, tage) => tage.length
+    ? `<div class="gymtag-wahl-abschnitt">${titel}</div>${tage.map(zeile).join('')}` : '';
+  document.getElementById('ex-to-day-list').innerHTML =
+    teil('Im laufenden Gymplan', imPlan) + teil('Vorlagen', vorlagen) ||
+    '<p style="color:var(--text3);text-align:center;padding:20px">Noch keine Gymtage</p>';
 }
 
-function removeExerciseFromPlanDay(dayIdx) {
+function removeExerciseFromDay(dayId) {
   if (!exerciseToAddId) return;
-  const plan = DB.getPlan();
-  if (!plan[dayIdx]) return;
-  const dayId = plan[dayIdx].id;
   const exId = exerciseToAddId;
   confirmActiveWorkoutDataLoss(dayId, [exId], () => {
-    const p = DB.getPlan();
-    if (!p[dayIdx]) return;
-    const before = p[dayIdx].exercises.length;
-    p[dayIdx].exercises = p[dayIdx].exercises.filter(e => e.exId !== exId);
-    if (p[dayIdx].exercises.length === before) return;
-    DB.savePlan(p);
-    syncActiveWorkoutWithPlanDay(p[dayIdx].id);
-    const ex = DB.getExercises().find(e => e.id === exId);
-    showToast(`„${ex?.name||'Übung'}" aus ${p[dayIdx].name} entfernt`);
+    const days = DB.getTrainingDays();
+    const day = days.find(d => d.id === dayId);
+    if (!day || !day.exercises.some(e => e.exId === exId)) return;
+    day.exercises = day.exercises.filter(e => e.exId !== exId);
+    DB.saveTrainingDays(days);
+    syncActiveWorkoutWithPlanDay(dayId);
+    showToast(`„${getEx(exId)?.name || 'Übung'}" aus ${day.name} entfernt`);
     renderExToDayList();       // Modal-Liste neu zeichnen
     renderExercises();         // Übungen-Tab im Hintergrund aktualisieren
   });
 }
 
-function addExerciseToPlanDay(dayIdx) {
+function addExerciseToDay(dayId) {
   if (!exerciseToAddId) return;
-  const plan = DB.getPlan();
-  if (!plan[dayIdx]) return;
-  plan[dayIdx].exercises.push({ exId: exerciseToAddId, targetSets: 3, targetReps: 8 });
-  DB.savePlan(plan);
-  syncActiveWorkoutWithPlanDay(plan[dayIdx].id);
-  const ex = DB.getExercises().find(e => e.id === exerciseToAddId);
-  const dayName = plan[dayIdx].name;
+  const days = DB.getTrainingDays();
+  const day = days.find(d => d.id === dayId);
+  if (!day || day.exercises.some(e => e.exId === exerciseToAddId)) return;
+  day.exercises.push({ exId: exerciseToAddId, targetSets: 3, targetReps: 8 });
+  DB.saveTrainingDays(days);
+  syncActiveWorkoutWithPlanDay(dayId);
+  const name = getEx(exerciseToAddId)?.name || 'Übung';
   closeModal('modal-ex-to-day');
   exerciseToAddId = null;
-  showToast(`„${ex?.name||'Übung'}" zu ${dayName} hinzugefügt`);
+  showToast(`„${name}" zu ${_istVorlage(day) ? 'Vorlage ' : ''}${day.name} hinzugefügt`);
   renderExercises(); // refresh "Im Plan"-Tag & "Verwendet in"-Liste
 }
 

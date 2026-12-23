@@ -738,6 +738,9 @@ body .abschnitt-kopf .rb-zu { color: #fff; }
   color: rgba(255,255,255,.9);
 }
 .gymtag-wahl-abschnitt ~ .gymtag-wahl-abschnitt { margin-top: 8px; }
+/* „+ Zu Gymtag" steht auf einem hellen Blatt */
+#ex-to-day-list .gymtag-wahl-abschnitt { color: var(--text3); margin-inline: 0; }
+#ex-to-day-list .gymtag-wahl-abschnitt ~ .gymtag-wahl-abschnitt { margin-top: 18px; }
 .pld-tage { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
 .pld-tage > span {
   font-size: var(--fs-etikett); font-weight: 700; line-height: 1;

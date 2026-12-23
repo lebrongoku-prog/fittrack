@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1060 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4620 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~13960 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v635**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v636**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -1144,3 +1144,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   Session“ (`.schon-drin`), ein Tipp zeigt nur eine Meldung. Gymtage waren schon gesperrt. GEMESSEN
   (Preset mobile): zweiter Tipp → weiter 1 Übung, Liste bleibt offen, andere Übung → 2; keine neuen
   Konsolenfehler. NICHT gesehen: iPhone.
+- **v636 (23.12.2026, Leonard-Wunsch):** „+ Zu Gymtag“ im Übungskatalog bietet zwei Abschnitte: „Im
+  laufenden Gymplan“ (Plan-Kopien) und „Vorlagen“ (`_exZuTagListen`; ohne archivierte und ohne Tage
+  anderer Pläne). Hinzufügen/Entfernen arbeitet jetzt über die Id (`addExerciseToDay`,
+  `removeExerciseFromDay`), Vorlage und Plan-Kopie bleiben unabhängig. GEMESSEN (Preset mobile):
+  Vorlage ergänzt → Kopie unverändert und umgekehrt; laufende Session übernimmt nur Änderungen am
+  Plantag; ohne Plan nur „Vorlagen“; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
