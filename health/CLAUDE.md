@@ -66,8 +66,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **Sofortstart** aus `hcc_daten_v3`, dann `hintergrundLaden()`; Neuzeichnen still, solange nichts
   berührt wurde, sonst Hinweisleiste. Ändert sich das Einlesen, die Versionsnummer des Schlüssels
   erhöhen. Der Zwischenspeicher wird beim Lesen geprüft wie eine Sheet-Zelle.
-- Eine abgelaufene Anmeldung sperrt nichts; ihr Stand steht nur in den Einstellungen
-  (`anmeldeStand()`). `#err-screen`/`#login-screen` gibt es nur beim Start OHNE Zwischenspeicher; die
+- Eine abgelaufene Anmeldung sperrt nichts; ihr Stand steht nur in den Einstellungen von FitTrack. `#err-screen`/`#login-screen` gibt es nur beim Start OHNE Zwischenspeicher; die
   Fehlerseite hat „Erneut versuchen“.
 
 ## Aufbau der App
@@ -91,8 +90,8 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **Ruhepuls-Stufen** überall < 50 / 60 / 70 / 80 (Bezeichnung und Verteilung, gleiche Farben, v266).
 - **Ausklappen:** ein Knopf in der Zeitleiste für alle Tabs (`AUSKLAPP`, `_weitereOffen`, Start zu).
   Alles, was er zeigt, trägt `ausklapp-teil`. Verborgene Diagramme haben Breite 0 → neu aufbauen.
-- **Einstellungen** sind eine eigene Seite (`#seite-einstellungen`), kein Tab. Die Verlaufs-Wache
-  (`verlaufsWacheStarten`) verhindert, dass „Zurück“ auf der Google-Seite landet.
+- **Einstellungen** gibt es hier seit v640 nicht mehr: Das Zahnrad öffnet die von FitTrack. `standSenden()`
+  und `refreshData()` beantworten deren Karte „Gesundheitsdaten“ (Zugriffe in `_gestartet`).
 - **Tabs:** waagrechter Snap-Scroller; ein Grössenwechsel wechselt nie den Tab (`groesseGeaendert`).
   Tabfarbe nur über `themaSetzen()`, nie `body.className =` (nähme `nav-weg` mit).
 - **Tableiste** startet eingeklappt, Scrollen blendet nur aus, zurück nur per Tipp auf den Hintergrund.
@@ -150,7 +149,6 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - Kein Hintergrundverlauf mit `background-attachment: fixed` (friert auf iOS ein). Statusleiste bleibt
   `black-translucent`; oben verankerte Elemente addieren `var(--schleier-t)` zu `--safe-t`.
 - Ein `transform` während `:active` bricht auf iOS die Wischgeste in Scrollbereichen ab.
-- Jeder Knopf der Einstellungen hat eine eigene Auslöser-Klasse; `.update-btn` ist nur Optik.
 
 ## Verworfen oder entfernt — nicht ohne Leonards Frage wieder einbauen
 

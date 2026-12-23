@@ -262,56 +262,6 @@ button:active,
 }
 #bottom-nav.nav-hidden { transform: translateY(110%); }
 
-/* ── Unterseite (Einstellungen) ─────────────────────────────
-   Eigene Seite statt Tab: schiebt sich von rechts ueber die App, zurueck ueber den
-   Pfeil oben links oder einen Wisch vom linken Rand (Vorbild FitTrack/iOS).
-   z-index 200 liegt ueber Bottom-Nav (100) und Zeitleiste (99), aber unter den
-   Overlays (9999) – ein Ladefehler oder der Login muessen weiterhin alles ueberdecken. */
-.unterseite {
-  position: fixed; inset: 0; z-index: 200;
-  background: var(--bg);
-  display: flex; flex-direction: column;
-  transform: translateX(100%);
-  transition: transform .28s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
-}
-.unterseite.offen { transform: translateX(0); }
-/* PFLICHT wie bei jedem `hidden`-Element mit eigener display-Regel – siehe
-   `.zl-optionen[hidden]`. Ohne das bliebe die Seite dauerhaft im Weg. */
-.unterseite[hidden] { display: none; }
-
-/* Bottom-Nav und Zeitleiste gehoeren zu den Tabs, nicht hierher. Ausblenden ueber
-   eine eigene Klasse statt ueber `nav-hidden`: der Zustand der Tableiste soll
-   erhalten bleiben und beim Schliessen genau so zurueckkommen. */
-body.einst-offen #bottom-nav,
-body.einst-offen #zeitleiste { display: none; }
-
-.us-kopf {
-  display: flex; align-items: center; gap: .35rem;
-  /* Kopfzeile einer Vollbild-Ansicht: sie rueckt unter dem Schleier mit (--schleier-t),
-     ihre Flaeche reicht weiter bis zur Oberkante. */
-  padding: calc(var(--safe-t) + var(--schleier-t) + 10px) calc(var(--safe-r) + 12px) 10px calc(var(--safe-l) + 8px);
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
-  flex: 0 0 auto;
-}
-.us-zurueck {
-  width: 40px; height: 40px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: transparent; border: none; border-radius: 10px;
-  color: var(--txt); cursor: pointer; font-family: inherit;
-}
-.us-zurueck svg {
-  width: 24px; height: 24px; fill: none;
-  stroke: currentColor; stroke-width: 2.2;
-  stroke-linecap: round; stroke-linejoin: round;
-}
-.us-titel { font-size:var(--fs-titel); font-weight: 700; color: var(--txt); }
-.us-inhalt {
-  flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
-  padding: 12px calc(var(--safe-r) + 12px) calc(var(--safe-b) + 24px) calc(var(--safe-l) + 12px);
-}
-
 /* ── Zeitleiste (Vorbild: FitTracks Pille bei laufender Einheit) ──────────
    EIN Bedienelement fuer die ganze App statt einer Kopie in jeder Diagrammkarte:
    Pille = gewaehlter Zeitraum, Pfeile = blaettern. Sitzt ueber der Tableiste, ist in
@@ -680,23 +630,6 @@ body.nav-weg #zeitleiste { bottom: calc(var(--safe-b) + 8px); }
    Titel darf umbrechen statt abgeschnitten zu werden. */
 .chart-head{display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin-bottom:.4rem}
 .chart-head > h3{display:block;margin-bottom:0;min-width:0;flex:1 1 auto}
-
-/* ── App-Version + Update (Einstellungen-Seite) ──────────
-   Bewusst unauffällig: eine Wartungsfunktion, die selten gebraucht wird und den
-   Blick nicht von den Gesundheitsdaten wegziehen soll. */
-.app-karte .stats-list{margin-bottom:.6rem}
-.update-btn{
-  width:100%;min-height:42px;padding:.55rem .9rem;
-  font-family:inherit;font-size:var(--fs-neben);font-weight:700;
-  color:#fff;background:var(--tab-color,#0891B2);
-  border:none;border-radius:10px;cursor:pointer;
-}
-.update-btn:disabled{opacity:.55;cursor:default}
-/* „Aktualisiert ✓" nach erfolgreichem Laden (refreshBestaetigen). Die Ueberblendung
-   fuehrt opacity/transform mit, sonst sprang der Druckpunkt aus der button-Regel. */
-.update-btn{transition:background-color .25s ease, opacity .15s, transform .1s}
-.update-btn.ok{background:#10B981}
-.app-hinweis{font-size:var(--fs-etikett);color:var(--txt3);line-height:1.45;margin-top:.4rem}
 
 /* Bezugszeitraum-Etikett: markiert Kacheln, deren Zahlen NICHT dem Zeitfilter folgen.
    Bewusst zurückhaltend – es soll einordnen, nicht um Aufmerksamkeit konkurrieren. */

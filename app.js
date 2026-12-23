@@ -1057,7 +1057,11 @@ function showScreen(name) {
 }
 
 // Einstellungen (früher der Tab „Mehr") schließen → zurück zur Übersicht.
-function closeMehr() { showScreen('overview'); }
+// Kam man aus der Health-Welt, liegt diese noch darunter und ist danach wieder oben (v640).
+function closeMehr() {
+  showScreen('overview');
+  document.documentElement.classList.remove('mehr-aus-health');
+}
 
 // Tableisten-Klick. Tippt man den bereits sichtbaren Tab erneut an, scrollt dessen
 // Inhalt smooth nach oben. Sonst normaler Tab-Wechsel via showScreen.
@@ -4415,10 +4419,7 @@ function renderStatsPage() {
 //     die Drive-Sicherung mit.
 // ═══════════════════════════════════════════════════════════════════
 const RUN_SHEET_ID = '1YJ3ke8Z2jS1KdJlKOnukUStMgvqqppnktAb8UVHDdgk';
-// Eigener Berechtigungsbereich und eigener Token-Client. BEWUSST getrennt vom Drive-Zugang:
-// Wuerde der Tabellen-Bereich an den bestehenden Client gehaengt, verlangte Google fuer die
-// Sicherung eine neue Zustimmung — und solange der Bereich im Google-Projekt nicht
-// freigeschaltet ist, waere die Drive-Sicherung mit kaputt.
+// Leserecht für die Tabellen; angemeldet wird über das gemeinsame Google-Konto (`googleHolen`).
 const RUN_SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
 
 const WOCHENTAGE_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -4427,7 +4428,6 @@ const WOCHENTAGE_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 // der Index die sichere Quelle.
 const WOCHENTAGE_LANG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 
-let runTokenClient = null, runToken = null, runTokenExp = 0;
 let runLaden = false, runFehler = '';
 
 // Erkennt eine Laufeinheit an der Typ-Spalte — dieselbe Regel wie in HCC.
@@ -4435,36 +4435,6 @@ function istLauf(typ) { return /lauf|ausf(ü|ue)hren|run|jog/i.test(String(typ |
 // „Hochintensives Intervalltraining" gehoert ebenfalls in den Laufbereich, hat aber keine
 // sinnvolle Strecke: Dort zaehlen Dauer und Maximalpuls (Leonard-Wunsch 01.09.2026).
 function istHiit(typ) { return /intervalltraining|hochintensiv|hiit/i.test(String(typ || '')); }
-
-function runVerbunden() { return !!runToken && Date.now() < runTokenExp; }
-
-function runInit() {
-  if (runTokenClient || typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) return;
-  runTokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: DRIVE_CLIENT_ID, scope: RUN_SCOPE, callback: () => {},
-  });
-}
-
-// Wie driveRequestToken: MUSS immer enden. Google Identity ruft in der installierten PWA
-// gelegentlich weder callback noch error_callback auf — ohne Zeitgrenze bliebe das
-// Versprechen offen und der Ladezustand haengen.
-function runRequestToken({ interactive = true } = {}) {
-  return new Promise((resolve, reject) => {
-    runInit();
-    if (!runTokenClient) return reject(new Error('Google ist noch nicht geladen'));
-    let fertig = false;
-    const ende = (fn, arg) => { if (fertig) return; fertig = true; clearTimeout(t); fn(arg); };
-    const t = setTimeout(() => ende(reject, new Error('Zeitüberschreitung bei der Google-Anmeldung')), DRIVE_TOKEN_TIMEOUT_MS);
-    runTokenClient.callback = (r) => {
-      if (r.error) return ende(reject, new Error(`Zugriff verweigert (${r.error})`));
-      runToken = r.access_token;
-      runTokenExp = Date.now() + (Number(r.expires_in || 3600) - 60) * 1000;
-      ende(resolve, runToken);
-    };
-    runTokenClient.error_callback = (e) => ende(reject, new Error(`Google-Anmeldung nicht möglich (${(e && (e.type || e.message)) || 'unbekannt'})`));
-    runTokenClient.requestAccessToken({ prompt: '' });   // wie bei Drive (v637)
-  });
-}
 
 // Eine Zeile der Tabelle → Laufeinheit. Die Spalten werden ueber die KOPFZEILE gesucht,
 // nicht ueber feste Positionen: Health Auto Export haengt neue Spalten hinten an, feste
@@ -4498,13 +4468,14 @@ async function runLaeufeLaden({ interactive = false } = {}) {
   if (currentScreen === 'overview') renderOverview();
   else if (currentScreen === 'workouts') renderWorkoutsScreen();
   try {
-    if (!runVerbunden()) await runRequestToken({ interactive });
+    const runToken = await googleHolen(RUN_SCOPE, { interactive });
     const kopfR = await fetch(
       `https://sheets.googleapis.com/v4/spreadsheets/${RUN_SHEET_ID}?fields=sheets.properties.title`,
       { headers: { Authorization: 'Bearer ' + runToken } });
+    if (kopfR.status === 401) googleVergessen();   // sonst bliebe der ungültige Zugang bis zu einer Stunde stehen
     if (!kopfR.ok) throw new Error(
       kopfR.status === 403 ? 'Google verweigert den Zugriff. Zwei mögliche Gründe: die „Google Sheets API" ist im Projekt nicht eingeschaltet, oder dein Konto darf diese Tabelle nicht lesen.'
-      : kopfR.status === 401 ? 'Die Anmeldung ist abgelaufen — bitte erneut auf „Verbinden" tippen.'
+      : kopfR.status === 401 ? 'Die Anmeldung ist abgelaufen — bitte noch einmal antippen.'
       : kopfR.status === 404 ? 'Diese Tabelle gibt es nicht (oder die hinterlegte Kennung stimmt nicht).'
       : `Tabelle nicht lesbar (${kopfR.status})`);
     const meta = await kopfR.json();
@@ -6072,7 +6043,7 @@ function renderRunSourceCard() {
         ${runFehler ? `<div class="lauf-fehler">${escapeHtml(runFehler)}</div>` : ''}
       </div>
       <button class="btn btn-ghost btn-sm" onclick="runLaeufeLaden({interactive:true})" ${runLaden ? 'disabled' : ''}>
-        ${runLaden ? 'Lese …' : (stand ? 'Aktualisieren' : 'Verbinden')}</button>
+        ${runLaden ? 'Lese …' : 'Aktualisieren'}</button>
     </div>`;
 }
 
@@ -8141,8 +8112,13 @@ function renderMehr() {
   _kgFeldZeichnen();
   // Einstellungen-Overlay: Cloud-Sync, Papierkorb, Daten & Sicherheit.
   // Gymplan-Daten/Wochenplan/Trainingstage sind in den Plan-Detail-Screen umgezogen.
-  if (typeof renderDriveStatus === 'function') renderDriveStatus();
+  renderGoogleKonto();
+  renderDriveStatus();
   renderRunSourceCard();
+  healthRahmenLaden();            // falls noch nicht vorgeladen: die Karte braucht seinen Stand
+  _healthNachricht({ fittrack: 'stand-anfrage' });
+  if (!_healthLaedt) _healthMeldung = null;
+  renderHealthDaten();
   renderTrash();
 }
 
@@ -12278,6 +12254,99 @@ function withUndo(label, fn, afterRestore) {
 function pd(name) { return `<span class="pd-name">${name}</span>`; }
 
 // ═══════════════════════════════════════════════
+// GOOGLE-KONTO (v640, Etappe 3) — EINE Anmeldung für Sicherung, Laufdaten und Health-Welt
+// ═══════════════════════════════════════════════
+// Ein Token-Client mit beiden Rechten (eigene Sicherungsdatei in Drive, Tabellen lesen). Der
+// Zugang liegt in `g_token`/`g_expiry`/`g_scopes` (localStorage, gilt höchstens eine Stunde) — die
+// Health-Welt liest dieselben Schlüssel. `g_scopes` hält fest, was Google WIRKLICH erlaubt hat:
+// Im Google-Fenster lässt sich ein Recht einzeln abwählen. Fehlt der Eintrag (Zugang von vor
+// v640), galt er nur für die Tabellen. Gekoppelt ist nur die ANMELDUNG, nicht der Datenabruf.
+let _googleClient = null;
+let _googleWarter = [];            // offene Anfragen; EINE Antwort von Google beantwortet alle
+function googleToken(scope) {
+  try {
+    const t = localStorage.getItem('g_token');
+    if (!t || Date.now() >= Number(localStorage.getItem('g_expiry') || 0)) return null;
+    return (localStorage.getItem('g_scopes') || RUN_SCOPE).split(' ').includes(scope) ? t : null;
+  } catch { return null; }
+}
+function _googleSpeichern(resp) {
+  const bis = Date.now() + (Number(resp.expires_in || 3600) - 60) * 1000;
+  try {
+    localStorage.setItem('g_token', resp.access_token);
+    localStorage.setItem('g_expiry', String(bis));
+    localStorage.setItem('g_scopes', resp.scope || GOOGLE_SCOPES);
+  } catch {}
+  _healthNachricht({ fittrack: 'token', token: resp.access_token, gueltigBis: bis });
+  if (googleToken(DRIVE_SCOPE)) {
+    // War die Sicherung nur wegen der Anmeldung stehen geblieben, holt sie das jetzt nach.
+    const nachholen = driveReauthNeeded() && driveIsEnabled();
+    driveSetReauthNeeded(false);
+    if (nachholen) driveTriggerSync('Anmeldung erneuert');
+  }
+}
+function googleVergessen() {
+  try { ['g_token', 'g_expiry', 'g_scopes'].forEach(k => localStorage.removeItem(k)); } catch {}
+  _healthNachricht({ fittrack: 'token', token: null });
+  renderGoogleKonto();
+}
+// WICHTIG: Jede Anfrage MUSS enden. Google ruft in manchen Situationen (blockiertes Fenster,
+// abgelaufene Sitzung, installierte PWA) weder callback noch error_callback auf — deshalb die
+// Zeitgrenze je Anfrage. Ein Tipp (`interactive`) startet immer eine neue Anfrage, auch wenn eine
+// stille noch hängt; stille Anfragen schliessen sich einer laufenden an.
+async function googleAnmelden({ interactive = true } = {}) {
+  await driveEnsureGisReady();
+  return new Promise((resolve, reject) => {
+    const laeuft = _googleWarter.length > 0;
+    const w = { resolve, reject };
+    w.timer = setTimeout(() => {
+      _googleWarter = _googleWarter.filter(x => x !== w);
+      reject(new Error(interactive ? 'Zeitüberschreitung bei der Google-Anmeldung' : 'Google-Anmeldung abgelaufen — bitte in den Einstellungen neu anmelden'));
+    }, DRIVE_TOKEN_TIMEOUT_MS);
+    _googleWarter.push(w);
+    if (laeuft && !interactive) return;
+    try { _googleClient.requestAccessToken({ prompt: '' }); }   // '' = Google fragt nur beim ersten Mal nach der Zustimmung (v637)
+    catch (err) { _googleFertig('reject', err); }
+  });
+}
+function _googleFertig(art, wert) {
+  const alle = _googleWarter; _googleWarter = [];
+  alle.forEach(w => { clearTimeout(w.timer); w[art](wert); });
+  renderGoogleKonto(); renderDriveStatus();
+}
+// Gültigen Zugang für EIN Recht liefern, wenn nötig nach einer Anmeldung.
+async function googleHolen(scope, opts) {
+  const da = googleToken(scope);
+  if (da) return da;
+  await googleAnmelden(opts);
+  const neu = googleToken(scope);
+  if (!neu) throw new Error(scope === DRIVE_SCOPE
+    ? 'Google hat den Zugriff auf die Sicherung nicht erlaubt — bitte neu anmelden und beide Häkchen setzen'
+    : 'Google hat den Zugriff auf die Tabellen nicht erlaubt — bitte neu anmelden und beide Häkchen setzen');
+  return neu;
+}
+async function googleKnopf() {
+  try { await googleAnmelden(); showToast('Mit Google angemeldet'); }
+  catch (err) { showToast(String(err.message || err)); }
+}
+function renderGoogleKonto() {
+  const el = document.getElementById('google-card');
+  if (!el) return;
+  const an = !!(googleToken(RUN_SCOPE) || googleToken(DRIVE_SCOPE));
+  const bis = an ? new Date(Number(localStorage.getItem('g_expiry'))).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+  el.innerHTML = `<div class="drive-status${an ? ' drive-status-on' : ''}">
+      <div class="drive-status-dot"></div>
+      <div class="drive-status-text">
+        <div class="drive-status-label">${an ? 'Angemeldet' : 'Nicht angemeldet'}</div>
+        <div class="drive-status-sub">${an ? `Gilt bis ${bis} Uhr für Sicherung, Lauf- und Gesundheitsdaten`
+          : 'Eine Anmeldung für Sicherung, Lauf- und Gesundheitsdaten. Google beendet sie nach etwa einer Stunde.'}</div>
+      </div>
+    </div>
+    ${an ? '' : '<button class="btn btn-primary btn-full" style="margin-top:14px" onclick="googleKnopf()">Mit Google anmelden</button>'}
+    ${an || driveIsEnabled() ? '<button class="btn btn-ghost btn-full" style="margin-top:8px;color:var(--red)" onclick="driveDisconnect()">Verbindung trennen</button>' : ''}`;
+}
+
+// ═══════════════════════════════════════════════
 // GOOGLE DRIVE SYNC
 // ═══════════════════════════════════════════════
 // Speichert eine zentrale Backup-Datei `fittrack-backup.json` im Google-Drive-Hauptordner.
@@ -12286,42 +12355,19 @@ function pd(name) { return `<span class="pd-name">${name}</span>`; }
 
 const DRIVE_CLIENT_ID = '153846550864-8pb6bdh4tgg74kqndo5aim9hod3h0vpn.apps.googleusercontent.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const GOOGLE_SCOPES = DRIVE_SCOPE + ' ' + RUN_SCOPE;
 const DRIVE_FILE_NAME = 'fittrack-backup.json';
 const DRIVE_DEBOUNCE_MS = 2000;
 const DRIVE_LOG_MAX = 50;
 
 // In-memory state
-let driveTokenClient = null;       // GIS Token Client (lazy init)
-let driveTokenExpiry = 0;          // ms-Timestamp when current token expires
 let driveSyncTimer = null;         // debounce timer for auto-sync
 let driveSyncInFlight = false;     // prevents parallel syncs
 let driveSyncStartedAt = 0;        // Startzeit des laufenden Syncs (Hänger-Erkennung)
 const DRIVE_SYNC_STUCK_MS = 120000;
 let driveConflictData = null;      // staging for unresolved conflict {local, cloud}
-let driveGisReady = false;         // GIS script loaded?
 
 // ─── Persistente Helper-Keys ─────────────────────────
-function driveGetToken() {
-  try { return sessionStorage.getItem('ft_drive_token') || null; } catch { return null; }
-}
-function driveSetToken(token, expiresInSec) {
-  try {
-    sessionStorage.setItem('ft_drive_token', token);
-    driveTokenExpiry = Date.now() + (expiresInSec || 3600) * 1000 - 60000; // 1min Sicherheitspuffer
-    // Ablauf mitspeichern: die Variable allein ist nach einem App-Neustart 0, obwohl der
-    // Token im sessionStorage noch gültig sein kann — das erzwang jedes Mal einen Refresh.
-    sessionStorage.setItem('ft_drive_token_exp', String(driveTokenExpiry));
-  } catch {}
-  driveSetReauthNeeded(false);
-}
-function driveGetTokenExpiry() {
-  if (driveTokenExpiry) return driveTokenExpiry;
-  try { return parseInt(sessionStorage.getItem('ft_drive_token_exp') || '0', 10); } catch { return 0; }
-}
-function driveClearToken() {
-  try { sessionStorage.removeItem('ft_drive_token'); sessionStorage.removeItem('ft_drive_token_exp'); } catch {}
-  driveTokenExpiry = 0;
-}
 // Merkt, dass die stille Verlängerung fehlgeschlagen ist. Ohne diesen Zustand drehte die
 // Anzeige weiter, ohne je zu sagen, dass eine neue Anmeldung nötig ist.
 function driveReauthNeeded() { return localStorage.getItem('ft_drive_reauth') === '1'; }
@@ -12381,7 +12427,7 @@ function driveTriggerSync(reason) {
 // ─── GIS Initialisierung ─────────────────────────────
 function driveEnsureGisReady() {
   return new Promise((resolve, reject) => {
-    if (driveGisReady && driveTokenClient) return resolve();
+    if (_googleClient) return resolve();
     if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
       // GIS-Script noch nicht geladen → warten (max 5s)
       let attempts = 0;
@@ -12403,62 +12449,31 @@ function driveEnsureGisReady() {
   });
 }
 function _initTokenClient() {
-  if (driveTokenClient) return;
-  driveTokenClient = google.accounts.oauth2.initTokenClient({
+  if (_googleClient) return;
+  _googleClient = google.accounts.oauth2.initTokenClient({
     client_id: DRIVE_CLIENT_ID,
-    scope: DRIVE_SCOPE,
-    callback: () => {},       // wird pro Request überschrieben
-    error_callback: () => {}, // dito — ohne diesen Kanal bleiben Popup-Fehler stumm
+    scope: GOOGLE_SCOPES,
+    callback: (resp) => {
+      if (resp.error) return _googleFertig('reject', new Error(`Zugriff verweigert (${resp.error})`));
+      _googleSpeichern(resp);
+      _googleFertig('resolve');
+    },
+    error_callback: (e) => {
+      const t = (e && (e.type || e.message)) || 'unbekannt';
+      _googleFertig('reject', new Error(t === 'popup_closed' ? 'Anmeldung abgebrochen' : `Google-Anmeldung nicht möglich (${t})`));
+    },
   });
-  driveGisReady = true;
 }
 
-// ─── Token holen (interaktiv oder silent) ─────────────
-// WICHTIG: Diese Anfrage MUSS in jedem Fall enden. Google Identity Services ruft in
-// manchen Situationen (blockiertes Popup, abgelaufene Google-Sitzung, installierte PWA)
-// weder callback noch error_callback auf. Ohne Zeitgrenze blieb die Promise dann für
-// immer offen — der Sync stand auf „läuft", finally lief nie, und jeder weitere Sync
-// wurde mit „läuft bereits" abgewiesen, bis die App neu gestartet wurde.
 const DRIVE_TOKEN_TIMEOUT_MS = 45000;
 
-function driveRequestToken({ interactive = true } = {}) {
-  return new Promise((resolve, reject) => {
-    if (!driveTokenClient) return reject(new Error('Token-Client nicht initialisiert'));
-    let settled = false;
-    const done = (fn, arg) => { if (settled) return; settled = true; clearTimeout(timer); fn(arg); };
-    const timer = setTimeout(() => done(reject, new Error(
-      interactive
-        ? 'Zeitüberschreitung bei der Google-Anmeldung'
-        : 'Google-Anmeldung abgelaufen — bitte in den Einstellungen neu verbinden'
-    )), DRIVE_TOKEN_TIMEOUT_MS);
-
-    driveTokenClient.callback = (resp) => {
-      if (resp.error) return done(reject, new Error(`OAuth-Fehler: ${resp.error}${resp.error_description ? ' — ' + resp.error_description : ''}`));
-      driveSetToken(resp.access_token, resp.expires_in);
-      done(resolve, resp.access_token);
-    };
-    driveTokenClient.error_callback = (err) => {
-      const t = (err && (err.type || err.message)) || 'unbekannt';
-      done(reject, new Error(`Google-Anmeldung nicht möglich (${t})`));
-    };
-
-    try {
-      driveTokenClient.requestAccessToken({ prompt: '' });   // '' = Google fragt nur beim ersten Mal nach der Zustimmung (v637)
-    } catch (err) { done(reject, err); }
-  });
-}
-
-// Sicherstellen, dass wir einen gültigen Token haben (silent refresh wenn möglich)
+// Gültiger Zugang für Drive (still verlängern, wenn möglich)
 async function driveGetValidToken() {
-  const cached = driveGetToken();
-  if (cached && Date.now() < driveGetTokenExpiry()) return cached;
-  await driveEnsureGisReady();
   try {
-    return await driveRequestToken({ interactive: !cached }); // bei erstem Token wirklich interaktiv
+    return await googleHolen(DRIVE_SCOPE, { interactive: false });
   } catch (err) {
     // Stille Verlängerung gescheitert: Zustand merken, damit die Oberfläche zur neuen
     // Anmeldung auffordert, statt weiter „synchronisiert…" anzuzeigen.
-    driveClearToken();
     driveSetReauthNeeded(true);
     renderDriveStatus();
     throw err;
@@ -12494,7 +12509,7 @@ async function driveApi(path, opts = {}) {
   let resp = await doFetch();
   if (resp.status === 401) {
     // Token abgelaufen → einmal neu holen und wiederholen
-    driveClearToken();
+    googleVergessen();
     const token2 = await driveGetValidToken();
     resp = await doFetch(`Bearer ${token2}`);
   }
@@ -12786,11 +12801,10 @@ async function driveResolveConflict(choice) {
 async function driveConnect() {
   try {
     driveLog('info', 'Verbindungsaufbau gestartet…');
-    await driveEnsureGisReady();
-    await driveRequestToken({ interactive: true });
+    await googleHolen(DRIVE_SCOPE);
     driveSetEnabled(true);
-    driveLog('ok', 'Mit Google verbunden ✓');
-    renderDriveStatus();
+    driveLog('ok', 'Sicherung eingeschaltet ✓');
+    renderDriveStatus(); renderGoogleKonto();
     await driveSync('Erstverbindung');
   } catch (err) {
     driveLog('error', `Verbindung fehlgeschlagen: ${err.message || err}`);
@@ -12799,10 +12813,11 @@ async function driveConnect() {
 }
 function driveDisconnect() {
   confirmAction('Verbindung trennen?',
-    'Deine Daten bleiben lokal und in der Cloud erhalten. Nur die Sync-Verknüpfung wird entfernt.',
+    'Du wirst bei Google abgemeldet und die Sicherung schaltet sich aus. Deine Daten bleiben auf dem Gerät und in Google Drive erhalten.',
     () => {
-      driveClearToken();
       driveSetEnabled(false);
+      driveSetReauthNeeded(false);
+      googleVergessen();
       driveSetFileId(null);
       driveSetLastCloudEtag(null);
       localStorage.removeItem('ft_drive_last_pushed');
@@ -12813,6 +12828,9 @@ function driveDisconnect() {
   );
 }
 async function driveManualSync() {
+  // Direkt beim Tipp anmelden — später, mitten im Sync, blockiert iOS das Google-Fenster.
+  try { await googleHolen(DRIVE_SCOPE); }
+  catch (err) { driveLog('error', err.message || String(err)); showToast(String(err.message || err)); return; }
   await driveSync('manuell');
 }
 function toggleDriveDebug() {
@@ -12884,8 +12902,8 @@ function renderDriveLog() {
 function renderDriveDebug() {
   const el = document.getElementById('drive-debug-grid');
   if (!el) return;
-  const tok = driveGetToken();
-  const tokRemaining = driveTokenExpiry ? Math.max(0, Math.round((driveTokenExpiry - Date.now()) / 60000)) : 0;
+  const tok = googleToken(DRIVE_SCOPE);
+  const tokRemaining = Math.max(0, Math.round((Number(localStorage.getItem('g_expiry') || 0) - Date.now()) / 60000));
   const rows = [
     ['Verbunden', driveIsEnabled() ? 'ja' : 'nein'],
     ['Token vorhanden', tok ? 'ja' : 'nein'],
@@ -12905,13 +12923,12 @@ async function driveInit() {
   renderDriveStatus();
   if (!driveIsEnabled()) return;
   try {
-    await driveEnsureGisReady();
-    // Silent token request — funktioniert nur wenn der Browser noch eine aktive Google-Session hat
-    await driveRequestToken({ interactive: false });
-    driveLog('info', 'Auto-Login erfolgreich');
+    // Liegt noch ein gültiger Zugang (unter einer Stunde alt), fragt das Google gar nicht erst.
+    await googleHolen(DRIVE_SCOPE, { interactive: false });
+    driveLog('info', 'Anmeldung in Ordnung');
     await driveSync('App-Start');
   } catch (err) {
-    driveLog('warn', `Auto-Login fehlgeschlagen — bitte erneut "Mit Google verbinden" antippen. (${err.message || err})`);
+    driveLog('warn', `Anmeldung nicht möglich — bitte in den Einstellungen „Mit Google anmelden“ antippen. (${err.message || err})`);
     renderDriveStatus();
   }
 }
@@ -14051,11 +14068,12 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
 // vom eigenen Rahmen annehmen. Der Code von HCC bleibt eine eigene Seite; er
 // erkennt die Einbettung an `?eingebettet=1`.
 // Nachrichten (Feld `fittrack`):
-//   HCC → FitTrack: 'bereit' (geladen), 'welt' {ziel:'fit'} (Schalter), 'token-anfrage'.
+//   HCC → FitTrack: 'bereit' (geladen), 'welt' {ziel:'fit'} (Schalter), 'token-anfrage',
+//                   'einstellungen' (Zahnrad), 'stand', 'lade-ergebnis' (siehe `healthLaden`).
 //   FitTrack → HCC: 'safe' {t,r,b,l} (Ränder des Geräts — im Rahmen liefert iOS dafür 0),
-//                   'token' {token, gueltigBis} bzw. 'token-fehler' {meldung}.
-// Google-Anmeldung: Google verweigert sie im Rahmen. Deshalb holt FitTrack den Zugang über seinen Laufdaten-Zugang (`runRequestToken`,
-// dasselbe Recht „Tabellen lesen") und reicht ihn weiter.
+//                   'token' {token, gueltigBis} (null = abgemeldet) bzw. 'token-fehler' {meldung},
+//                   'stand-anfrage', 'laden'.
+// Google-Anmeldung: Google verweigert sie im Rahmen — FitTrack meldet an (`googleHolen`).
 // ═══════════════════════════════════════════════════════════════════════════
 const HEALTH_PFAD = 'health/?eingebettet=1';
 let _welt = 'fit';
@@ -14081,6 +14099,40 @@ function _geraeteRaender() {
   return r;
 }
 function _healthRaenderSenden() { _healthNachricht({ fittrack: 'safe', ..._geraeteRaender() }); }
+// ── Karte „Gesundheitsdaten" der gemeinsamen Einstellungen (v640) ──
+// Den Stand kennt nur die Health-Welt: Sie schickt ihn als 'stand' {bis, alt, geladen}; „Aktualisieren"
+// schickt ihr 'laden', sie stösst den Import an, liest neu und antwortet mit 'lade-ergebnis' {ok, text}.
+let _healthStand = null, _healthLaedt = false, _healthMeldung = null, _healthTimer = null;
+function _healthFertig(meldung) {
+  clearTimeout(_healthTimer);
+  _healthLaedt = false; _healthMeldung = meldung;
+  renderHealthDaten();
+  renderGoogleKonto();   // ein von Google abgewiesener Zugang ist dann schon verworfen
+}
+async function healthLaden() {
+  if (_healthLaedt) return;
+  _healthLaedt = true; _healthMeldung = null; renderHealthDaten();
+  clearTimeout(_healthTimer);
+  _healthTimer = setTimeout(() => _healthFertig({ ok: false, text: 'Keine Antwort — bitte später noch einmal versuchen' }), 120000);
+  try {
+    const token = await googleHolen(RUN_SCOPE);
+    _healthNachricht({ fittrack: 'token', token, gueltigBis: Number(localStorage.getItem('g_expiry')) });
+    _healthNachricht({ fittrack: 'laden' });
+  } catch (err) { _healthFertig({ ok: false, text: String((err && err.message) || err) }); }
+}
+function renderHealthDaten() {
+  const el = document.getElementById('health-daten-card');
+  if (!el) return;
+  const st = _healthStand;
+  el.innerHTML = `<div class="lauf-quelle">
+      <div class="lauf-quelle-txt">
+        ${st ? `<strong${st.alt ? ' style="color:#B45309"' : ''}>Daten bis ${escapeHtml(st.bis)}</strong><br>
+        <span class="lauf-dim">Zuletzt gelesen: ${escapeHtml(st.geladen)}</span>` : '<strong>Noch keine Daten geladen</strong>'}
+        ${_healthMeldung ? `<div class="${_healthMeldung.ok ? 'lauf-ok' : 'lauf-fehler'}">${escapeHtml(_healthMeldung.text)}</div>` : ''}
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="healthLaden()" ${_healthLaedt ? 'disabled' : ''}>${_healthLaedt ? 'Lese …' : 'Aktualisieren'}</button>
+    </div>`;
+}
 function weltWechseln(ziel) {
   ziel = ziel === 'health' ? 'health' : 'fit';
   if (ziel === _welt) return;
@@ -14100,6 +14152,16 @@ window.addEventListener('message', async (e) => {
     _healthNachricht({ fittrack: 'glas', stufe: glasStufe() });
   } else if (d.fittrack === 'welt') {
     weltWechseln(d.ziel);
+  } else if (d.fittrack === 'einstellungen') {
+    // Zahnrad der Health-Welt: dieselbe Seite wie in FitTrack, sie fährt über die Health-Welt.
+    document.documentElement.classList.add('mehr-aus-health');
+    showScreen('mehr');
+  } else if (d.fittrack === 'stand') {
+    _healthStand = d.bis ? { bis: String(d.bis), alt: !!d.alt, geladen: String(d.geladen) } : null;
+    // Hatte sie noch gar keine Daten, lädt sie nach der Anmeldung neu, statt 'laden' zu beantworten.
+    if (_healthLaedt && d.start) _healthFertig({ ok: true, text: 'Aktualisiert' }); else renderHealthDaten();
+  } else if (d.fittrack === 'lade-ergebnis') {
+    if (_healthLaedt) _healthFertig({ ok: !!d.ok, text: String(d.text) });
   } else if (d.fittrack === 'glas') {
     // v627 (Leonard-Wunsch): In der Health-Welt umgeschaltet → FitTrack übernimmt die Stufe
     // (ohne Überblendung, FitTrack ist dabei verdeckt). Nur bei echter Änderung.
@@ -14112,8 +14174,8 @@ window.addEventListener('message', async (e) => {
     _zeichneAlleDiagrammeNeu();
   } else if (d.fittrack === 'token-anfrage') {
     try {
-      const token = (runToken && Date.now() < runTokenExp) ? runToken : await runRequestToken({ interactive: false });
-      _healthNachricht({ fittrack: 'token', token, gueltigBis: runTokenExp });
+      const token = await googleHolen(RUN_SCOPE);
+      _healthNachricht({ fittrack: 'token', token, gueltigBis: Number(localStorage.getItem('g_expiry')) });
     } catch (err) {
       _healthNachricht({ fittrack: 'token-fehler', meldung: String((err && err.message) || err) });
     }

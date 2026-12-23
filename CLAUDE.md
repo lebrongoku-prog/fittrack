@@ -179,8 +179,7 @@ grep -n "fittrack-v" sw.js
 - Gelaufene Einheiten kommen NUR aus Leonards Google-Tabelle „Workout Data" (`RUN_SHEET_ID`,
   nur lesen, Spalten über die Kopfzeile). Zwischenspeicher `ft_runs_cache`, nicht in der Sicherung.
   „Hochintensives Intervalltraining" zählt mit (`istHiit`, `art: 'hiit'`).
-- Google-Anmeldung immer mit `prompt: ''` (v637, auch Drive): Zustimmung nur beim ersten Mal.
-- Eigener OAuth-Bereich und Token-Client (`RUN_SCOPE`, `runRequestToken`), getrennt von Drive.
+- Anmeldung über das gemeinsame Google-Konto (`googleHolen(RUN_SCOPE)`, siehe „Google-Konto“).
   `sheets.googleapis.com` MUSS in der CSP (`connect-src`) UND in `NO_CACHE_HOSTS` (sw.js) stehen.
 - Abruf nur über „Aktualisieren" (Einstellungen → Laufdaten) bzw. die Laufknöpfe
   (`runLaeufeLaden`). KEIN automatischer Abruf, KEINE Kopplung an den Drive-Sync (beides war da und
@@ -316,11 +315,13 @@ grep -n "fittrack-v" sw.js
   läuft darin als eigene Seite unter `health/?eingebettet=1`, wird 1.5 s nach dem Start vorgeladen und
   zeigt in seiner Übersicht denselben Schalter (EKG aktiv) — Tipp auf die Hantel → zurück.
 - Nachrichten per `postMessage` (Feld `fittrack`, nur gleicher Ursprung + eigener Rahmen):
-  HCC → 'bereit' / 'welt' / 'token-anfrage'; FitTrack → 'safe' {t,r,b,l} (Geräteränder, im
-  Rahmen liefert iOS 0) / 'token' / 'token-fehler'.
-- Google-Anmeldung der Health-Welt: Google verweigert sie im Rahmen. FitTrack holt
-  den Zugang über `runRequestToken` (gleiches Recht `spreadsheets.readonly`, Client von FitTrack)
-  und reicht ihn weiter; HCC speichert ihn als `g_token`/`g_expiry` und lädt neu.
+  HCC → 'bereit' / 'welt' / 'token-anfrage' / 'einstellungen' / 'stand' / 'lade-ergebnis';
+  FitTrack → 'safe' {t,r,b,l} (Geräteränder, im Rahmen liefert iOS 0) / 'token' (null = abgemeldet) /
+  'token-fehler' / 'stand-anfrage' / 'laden' / 'glas'.
+- **Eine Einstellungsseite (v640):** `#screen-mehr`. Das Zahnrad der Health-Welt öffnet sie
+  (`html.mehr-aus-health`: die Health-Welt liegt solange mit z-index 39 direkt darunter), Schliessen führt
+  dorthin zurück (`closeMehr`). Karte „Gesundheitsdaten“ (`renderHealthDaten`, `healthLaden`).
+- Google verweigert die Anmeldung im Rahmen — FitTrack meldet an und schickt den Zugang als 'token'.
 - Der Rahmen wird mit der 115-%-Anzeige mitvergrößert (HCC sieht 326px Breite); HCC gleicht
   das mit `html.eingebettet` aus (`--skala: 1.15`, Schriftstufen wie FitTrack, kein
   Schleier-Abstand, Titelzeile auf FitTrack-Höhe). Gleicher Ursprung = gemeinsamer
@@ -358,15 +359,23 @@ grep -n "fittrack-v" sw.js
   Adressen in `health/index.html` UND `NO_CACHE_HOSTS` (sw.js) eintragen.
 - **Altes Repo `health-dashboard`** (Ordner `../Health Dashboard`) bleibt vorerst online, weil noch nicht
   aktualisierte Geräte es laden. Dort nichts mehr ändern. Abschalten nur nach Leonards Ja.
-- Noch offen: Etappe 3 (Einstellungen und Google-Anmeldung zusammenlegen), Etappe 4 (Daten teilen).
+- Noch offen: Etappe 4 (Daten teilen: beide lesen „Workout Data“ einzeln).
   FitTracks Sicherung enthält bewusst keine Daten aus der Health-Tabelle.
 - Lokal testen: `/.claude/health-test.html?tage=900` füllt `hcc_daten_v3`, danach zeigt auch der Rahmen in
   FitTrack diese Daten. Nachher `hcc_*`, `g_*` aus dem Speicher löschen.
 
+### Google-Konto (v640)
+- EINE Anmeldung für Sicherung, Laufdaten und Health-Welt: ein Token-Client (`_googleClient`) mit beiden
+  Rechten (`GOOGLE_SCOPES`), immer `prompt: ''`. Zugang holen NUR über `googleHolen(scope)`; er liegt in
+  `g_token`/`g_expiry`/`g_scopes` (localStorage, ≤ 1 h, nicht in der Sicherung). `g_scopes` = was Google
+  wirklich erlaubt hat (Rechte sind einzeln abwählbar). Nach 401 `googleVergessen()`.
+- Beim Tipp zuerst anmelden, dann arbeiten (iOS blockiert das Google-Fenster sonst). Gekoppelt ist nur
+  die Anmeldung, NICHT der Abruf der Laufdaten. „Verbindung trennen“ meldet ab und schaltet die Sicherung aus.
+
 ### Sicherung
 - Drive (`driveSync`, `collectLocalData`/`driveApplyCloudData`, Format version 4). Token-Anfragen
   MÜSSEN enden (`DRIVE_TOKEN_TIMEOUT_MS`), hängende Syncs werden nach 2 min verworfen,
-  Token-Ablauf in `sessionStorage`. Folge-Sync nur bei Änderung WÄHREND des Syncs, nach einem Fehler
+  Folge-Sync nur bei Änderung WÄHREND des Syncs, nach einem Fehler
   erst nach 60 s, nie bei abgelaufener Anmeldung oder offenem Konflikt (v632). Neue Daten-Stores in `collectLocalData`, `driveApplyCloudData`,
   `_snapshotStores`/`_restoreStores` UND ggf. Papierkorb eintragen.
 - „Daten exportieren/importieren" nutzt seit v557 dasselbe Format; alte Dateien (`plan`) gehen noch.
@@ -671,3 +680,9 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   Rahmen, eingeschleustes Skript blockiert, Import-Adresse erreichbar, fremde gesperrt, Update-Knopf lädt
   beide Welten neu, Start ohne Netz, Transparenzmodus. NICHT gesehen: iPhone, echte Google-Anmeldung,
   Wegräumen des alten Service Workers.
+- **v640 (23.12.2026, Leonard: „Ja, beginnen“, Etappe 3):** Eine Google-Anmeldung und eine
+  Einstellungsseite für beide Welten; die Einstellungen der Health-Welt samt Verlaufs-Wache sind entfernt.
+  Eine erneuerte Anmeldung holt eine stehen gebliebene Sicherung nach. GEMESSEN (Preset mobile und 957px,
+  Google nachgestellt): Anmelden, Abbrechen, Recht abgewählt, abgewiesener Zugang (401), Sicherung
+  einschalten, Gesundheitsdaten „Schon aktuell“/„Laden fehlgeschlagen“/erstes Laden, Zahnrad hin und
+  zurück; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echte Google-Anmeldung.

@@ -427,22 +427,28 @@
          Im Hochformat sind beide gewoehnliche Bloecke, die Reihenfolge bleibt also. -->
     <div class="mehr-spalten">
      <div class="mehr-spalte">
+      <!-- v640: EINE Anmeldung für alles. Inhalt kommt von renderGoogleKonto(). -->
       <div class="mehr-section">
-        <div class="mehr-section-title">Cloud-Sync (Google Drive)</div>
+        <div class="mehr-section-title">Google-Konto</div>
+        <div class="mehr-card" id="google-card"></div>
+      </div>
+
+      <div class="mehr-section">
+        <div class="mehr-section-title">Sicherung (Google Drive)</div>
         <div class="mehr-card" id="drive-card">
           <!-- Disconnected state -->
           <div id="drive-disconnected">
             <div class="drive-status">
               <div class="drive-status-dot"></div>
               <div class="drive-status-text">
-                <div class="drive-status-label">Nicht verbunden</div>
-                <div class="drive-status-sub">Verknüpfe Google Drive, um deine Daten zu sichern</div>
+                <div class="drive-status-label">Ausgeschaltet</div>
+                <div class="drive-status-sub">Sichert deine Trainingsdaten in Google Drive</div>
               </div>
             </div>
             <button class="btn btn-primary btn-full" style="margin-top:14px" onclick="driveConnect()">
               <span style="display:inline-flex;align-items:center;gap:8px;justify-content:center">
                 <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:#fff"><path d="M7.71 3.5L1.15 15l3.42 6 6.56-11.5zm14.14 11.5L15.29 3.5h-6.86l6.56 11.5zm-3.42 0H8.57l-3.42 6h13.7z"/></svg>
-                Mit Google Drive verbinden
+                Sicherung einschalten
               </span>
             </button>
           </div>
@@ -451,7 +457,7 @@
             <div class="drive-status drive-status-on">
               <div class="drive-status-dot"></div>
               <div class="drive-status-text">
-                <div class="drive-status-label">Verbunden</div>
+                <div class="drive-status-label">Eingeschaltet</div>
                 <div class="drive-status-sub" id="drive-status-sub">Letzter Sync: noch nie</div>
               </div>
               <div class="drive-sync-indicator" id="drive-sync-indicator"></div>
@@ -484,10 +490,6 @@
               </div>
               <div class="drive-log" id="drive-log"></div>
             </div>
-            <div class="divider" style="margin:14px 0"></div>
-            <button class="btn btn-ghost btn-full" onclick="driveDisconnect()" style="color:var(--red,#d33)">
-              Verbindung trennen
-            </button>
           </div>
         </div>
       </div>
@@ -499,6 +501,12 @@
       <div class="mehr-section">
         <div class="mehr-section-title">Laufdaten</div>
         <div class="mehr-card" id="run-source-card"></div>
+      </div>
+
+      <!-- Stand der Health-Welt (v640). Inhalt kommt von renderHealthDaten(). -->
+      <div class="mehr-section">
+        <div class="mehr-section-title">Gesundheitsdaten</div>
+        <div class="mehr-card" id="health-daten-card"></div>
       </div>
 
       <!-- Welcher Stand läuft gerade? Beantwortet die wiederkehrende Frage, ob ein Update

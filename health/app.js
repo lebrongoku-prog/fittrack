@@ -26,12 +26,19 @@ if (EINGEBETTET) {
       const s = document.documentElement.style;
       s.setProperty('--safe-t', (+d.t || 0) + 'px'); s.setProperty('--safe-r', (+d.r || 0) + 'px');
       s.setProperty('--safe-b', (+d.b || 0) + 'px'); s.setProperty('--safe-l', (+d.l || 0) + 'px');
-    } else if (d.fittrack === 'token' && d.token) {
-      try { localStorage.setItem('g_token', d.token); localStorage.setItem('g_expiry', String(d.gueltigBis || (Date.now() + 3300000))); } catch (_) {}
-      location.reload();
+    } else if (d.fittrack === 'token') {
+      // Gespeichert hat ihn schon FitTrack (gleiche Schluessel). null = abgemeldet.
+      if (!d.token) { accessToken = null; tokenExpiry = 0; return; }
+      if (d.token === accessToken) return;
+      accessToken = d.token; tokenExpiry = +d.gueltigBis || (Date.now() + 3300000);
+      if (_gestartet) _gestartet.nachAnmeldung();
+      else if (document.getElementById('login-screen').style.display === 'flex') location.reload();
+    } else if (d.fittrack === 'laden') {
+      if (_gestartet) _gestartet.laden();
+    } else if (d.fittrack === 'stand-anfrage') {
+      if (_gestartet) _gestartet.stand();
     } else if (d.fittrack === 'token-fehler') {
-      // Anmeldeseite UND Einstellungen – dort blieb der Tipp sonst ohne jede Antwort.
-      document.querySelectorAll('#login-screen .overlay-sub, .anmelde-btn + .app-hinweis').forEach(el => {
+      document.querySelectorAll('#login-screen .overlay-sub').forEach(el => {
         el.textContent = 'Anmeldung nicht möglich: ' + (d.meldung || 'unbekannt');
       });
     }
@@ -78,6 +85,7 @@ const META_BLATT = 'Meta';
 const REFRESH_URL      = 'https://script.google.com/macros/s/AKfycbyN4HSh5ai3ZBpCkGjuxHVlE0IagpLtUT-gyLgzRfAXZT4wPahzRJUbZTMvUiaT0djA/exec';
 
 let accessToken = null, tokenExpiry = 0;
+let _gestartet = null;   // Zugriffe von FitTrack auf die laufende Seite; null, solange nichts angezeigt wird
 // **Nur Lesen.** Die App schreibt nirgends mehr ins Sheet – mit dem Laufplan ist der
 // einzige Schreibweg entfallen. Der weitergehende Scope `…/spreadsheets` waere jetzt
 // ein Recht ohne Zweck, und ein Zugang, der nicht schreiben KANN, kann auch durch
@@ -88,7 +96,7 @@ function signIn() { anFitTrack({ fittrack: 'token-anfrage' }); }
 // Abgelaufenen oder abgewiesenen Token vergessen – im Speicher und im localStorage.
 function tokenVerwerfen() {
   accessToken = null; tokenExpiry = 0;
-  try { localStorage.removeItem('g_token'); localStorage.removeItem('g_expiry'); } catch(_) {}
+  try { ['g_token', 'g_expiry', 'g_scopes'].forEach(k => localStorage.removeItem(k)); } catch(_) {}
 }
 function _initAuth() {
   try {
@@ -302,10 +310,12 @@ function fehlerZeigen(meldung) {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('err-screen').style.display = 'flex';
   document.getElementById('err-txt').textContent = meldung;
+  anFitTrack({ fittrack: 'lade-ergebnis', ok: false, text: meldung });
 }
 function anmeldungZeigen() {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
+  anFitTrack({ fittrack: 'lade-ergebnis', ok: false, text: 'Anmeldung nötig' });
 }
 
 // GET gegen die Sheets-API mit dem aktuellen Token. 401 ist kein Fehler, sondern
@@ -2961,42 +2971,31 @@ function scopeBadge(text) {
 }
 
 // ── Daten-Stand ────────────────────────────────────────
-// Zeigt, bis wann Daten vorliegen und wann zuletzt geladen wurde. Ohne diese
-// Angabe war nach einem Abruf nicht erkennbar, ob er etwas bewirkt hat.
-// Steht als Zeilen in der App-Karte auf der Einstellungen-Seite.
-function datenStandZeilen() {
-  if (!allData.length) return '';
+// Bis wann Daten vorliegen und wann zuletzt geladen wurde. Steht seit v640 in den gemeinsamen
+// Einstellungen von FitTrack (Karte „Gesundheitsdaten"); hier wird er nur berechnet und geschickt.
+// `start`: erste Meldung nach dem Laden der Seite.
+function standSenden(start) {
+  if (!allData.length) { anFitTrack({ fittrack: 'stand' }); return; }
   const newest = allData[allData.length-1].date;
   const ageDays = Math.round(
     (new Date(toLocalDateStr(new Date())+'T00:00:00') - new Date(newest+'T00:00:00')) / 86400000
   );
   // Das Alter wird nur genannt, wenn es auffällig ist; sonst genügt das Datum.
   const stale  = ageDays >= 2;
-  const ageTxt = stale ? ` · ${ageDays} Tage alt` : '';
-  // Der Ladezeitpunkt ueberlebt jetzt im Zwischenspeicher auch einen App-Neustart.
-  // Eine reine Uhrzeit waere dann irrefuehrend ("19:06" von gestern) – ausserhalb
-  // des heutigen Tages steht deshalb das Datum davor.
+  // Der Ladezeitpunkt ueberlebt im Zwischenspeicher einen Neustart – eine reine Uhrzeit
+  // waere dann irrefuehrend, ausserhalb des heutigen Tages steht das Datum davor.
   let loaded = '—';
   if (_lastLoadTs) {
     const d = new Date(_lastLoadTs);
     const zeit = d.toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}) + ' Uhr';
     loaded = toLocalDateStr(d) === toLocalDateStr(new Date()) ? zeit : fmtDayShort(toLocalDateStr(d)) + ', ' + zeit;
   }
-  // „Daten bis" nennt seit 12.09.2026 den Zeitstempel der neuesten uebertragenen
-  // Health-Datei statt nur ihren Tag: ein Tag ist auch um 00:05 Uhr schon „heute",
-  // und erst die Uhrzeit sagt, wie frisch die Werte wirklich sind. Der Stempel kommt
-  // aus dem Blatt `Meta` (siehe META_BLATT).
-  // Die Pruefung `>= newest` ist die Sicherung gegen einen stehengebliebenen Stempel:
-  // waere er aelter als der neueste Tag im Sheet, beschriebe er nicht diesen Stand —
-  // dann lieber nur das Datum nennen als eine falsche Uhrzeit.
+  // „Daten bis" nennt den Zeitstempel der neuesten Health-Datei (Blatt `Meta`). `>= newest` faengt
+  // einen stehengebliebenen Stempel ab: dann lieber nur das Datum als eine falsche Uhrzeit.
   const bisTxt = (_exportStempel && _exportStempel.datum >= newest)
     ? fmtDayShort(_exportStempel.datum) + ', ' + _exportStempel.zeit + ' Uhr'
     : fmtDayShort(newest);
-  // Stand der Anmeldung: der Text kommt allein aus anmeldeStand().
-  const anmeldung = anmeldeStand();
-  return statZeile('Daten bis', bisTxt+ageTxt, stale ? '#F59E0B' : null)
-       + statZeile('Zuletzt geladen', loaded)
-       + statZeile('Google-Anmeldung', anmeldung.text, anmeldung.farbe);
+  anFitTrack({ fittrack: 'stand', bis: bisTxt + (stale ? ` · ${ageDays} Tage alt` : ''), alt: stale, geladen: loaded, start: start === true });
 }
 
 // ── Übersicht ──────────────────────────────────────────
@@ -3360,112 +3359,6 @@ function weitereAuf(tab) {
   return `<div class="weitere-inhalt ausklapp-teil"${_weitereOffen[tab] ? '' : ' hidden'}>`;
 }
 
-// ── Einstellungen: eigene Seite statt Karte in der Uebersicht ────────────────
-// Vorbild ist FitTrack: eine Seite, die sich von rechts ueber die App schiebt, mit
-// Pfeil oben links zurueck – zusaetzlich zum Wisch vom linken Bildschirmrand.
-// Vorher lag alles davon als „App"-Karte hinter einem Ausklapp-Knopf unten in der
-// Uebersicht; damit endete jeder Besuch der Uebersicht mit einem Abschnitt, der
-// selten gebraucht wird.
-//
-// FOLGE, die man kennen muss: Der Stand der Google-Anmeldung und die Zeilen
-// „Daten bis" / „Zuletzt geladen" stehen NUR hier. Eine abgelaufene Anmeldung faellt
-// also erst auf, wenn man diese Seite oeffnet oder etwas laden will. Das war schon
-// vorher so gewollt (siehe anmeldeStand) und ist jetzt eine Ebene tiefer.
-let _einstOffen = false;
-
-function pgEinstellungen() {
-  const el = document.getElementById('seite-einstellungen');
-  if (!el) return;
-  const a = anmeldeStand();
-  el.innerHTML = `
-    <div class="us-kopf">
-      <button class="us-zurueck" aria-label="Zurück zur Übersicht" title="Zurück">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 5 8 12 15 19"/></svg>
-      </button>
-      <div class="us-titel">Einstellungen</div>
-    </div>
-    <div class="us-inhalt">
-      <div class="chart-card app-karte">
-        <div class="stats-list">
-          ${datenStandZeilen()}
-          ${statZeile('Installierte Version', '<span class="app-version">wird geprüft…</span>')}
-        </div>
-        ${a.hinweis ? `<button class="update-btn anmelde-btn">Mit Google anmelden</button>
-        <div class="app-hinweis">${a.hinweis}</div>` : ''}
-        <button class="update-btn refresh-btn">Daten aktualisieren</button>
-        <div class="app-hinweis">Liest Schlaf-, Herz- und Trainingsdaten neu aus den Google-Sheets. Nutze das, wenn heutige Werte noch fehlen.</div>
-        <button class="update-btn appver-btn">App-Version aktualisieren</button>
-        <div class="app-hinweis">Holt eine neue Fassung der App selbst. Ohne diesen Knopf greift ein Update erst, wenn du die App zweimal neu startest.</div>
-      </div>
-    </div>`;
-  versionAnzeigen();   // asynchron, füllt .app-version nach
-}
-
-// ── Verlaufs-Wache (15.09.2026) ─────────────────────────────────────────────
-// Nach der Google-Anmeldung liegt die Google-Seite im Browserverlauf DIREKT hinter
-// der App. iOS erlaubt in Homescreen-Apps den Wisch vom linken Rand als „Zurueck".
-// Gewann diese Systemgeste gegen `einstellungenWischen()`, landete man auf „Bei
-// Google anmelden" – genau beim Wisch, der zurueck zur Uebersicht fuehren sollte.
-// Einen fremden Eintrag im Verlauf kann die App nicht loeschen. Sie legt deshalb
-// eigene Eintraege DAVOR, damit „Zurueck" nie ueber die App hinausreicht:
-//   basis  ← der Eintrag, mit dem die App geladen wurde (replaceState)
-//   app    ← darueber; „Zurueck" von hier landet auf basis und wird sofort erneuert
-//   einst  ← solange die Einstellungen offen sind; „Zurueck" schliesst sie
-// Folge am Desktop: die Zurueck-Taste des Browsers verlaesst die App nicht mehr
-// mit einem Klick. Fuer eine Homescreen-App ist das der gewollte Zustand.
-function verlaufsWacheStarten() {
-  if (!window.history || !history.pushState) return;
-  const url = location.pathname + location.search;
-  try {
-    history.replaceState({ hcc: 'basis' }, '', url);
-    history.pushState({ hcc: 'app' }, '', url);
-  } catch (_) { return; }
-  window.addEventListener('popstate', (e) => {
-    const s = e.state && e.state.hcc;
-    // Jeder Schritt zurueck innerhalb der App schliesst zuerst die Einstellungen –
-    // egal ob er von „einst" auf „app" oder (doppelt ausgeloest) bis „basis" ging.
-    if (_einstOffen) einstellungenSchliessen(true);
-    if (s === 'basis') {
-      try { history.pushState({ hcc: 'app' }, '', url); } catch (_) {}
-    } else if (s === 'einst') {
-      // Vorwaerts-Geste zurueck auf einen alten Einstellungen-Eintrag: nicht wieder
-      // oeffnen, nur den Eintrag entschaerfen.
-      try { history.replaceState({ hcc: 'app' }, '', url); } catch (_) {}
-    }
-  });
-}
-
-function einstellungenOeffnen() {
-  const el = document.getElementById('seite-einstellungen');
-  if (!el || _einstOffen) return;
-  _einstOffen = true;
-  try { history.pushState({ hcc: 'einst' }, '', location.pathname + location.search); } catch (_) {}
-  pgEinstellungen();
-  el.hidden = false;
-  // Layout erzwingen, BEVOR die Klasse kommt: sonst setzt der Browser Ausgangs- und
-  // Zielzustand in denselben Stilrechnungsschritt und die Animation faellt aus.
-  void el.offsetHeight;
-  el.classList.add('offen');
-  document.body.classList.add('einst-offen');
-}
-
-// `ausVerlauf`: der Aufruf kommt aus `popstate` – dann ist der Verlaufseintrag schon
-// weg. Kommt er vom Knopf oder vom eigenen Wisch, wird der „einst"-Eintrag hier
-// abgebaut; sonst stuende er noch da, und das naechste „Zurueck" taete nichts.
-function einstellungenSchliessen(ausVerlauf) {
-  const el = document.getElementById('seite-einstellungen');
-  if (!el || !_einstOffen) return;
-  _einstOffen = false;
-  if (ausVerlauf !== true && history.state && history.state.hcc === 'einst') {
-    try { history.back(); } catch (_) {}
-  }
-  el.style.transform = '';       // eine laufende Wischgeste zuruecksetzen
-  el.classList.remove('offen');
-  document.body.classList.remove('einst-offen');
-  // Erst nach der Animation wegnehmen – sonst verschwindet sie schlagartig.
-  setTimeout(() => { if (!_einstOffen) el.hidden = true; }, 300);
-}
-
 // ── Waagrecht wischen IM Diagramm blaettert den Zeitraum (auf Wunsch, 16.09.2026)
 // Dieselbe Bewegung wie die Pfeile `‹ ›` der Zeitleiste: nach links = vorwaerts,
 // nach rechts = zurueck, ein Schritt je Geste, begrenzt durch den Datenbestand.
@@ -3709,46 +3602,6 @@ function diagrammWischen() {
     }
   }, true);
 }
-// Wisch vom linken Bildschirmrand = zurueck, wie in iOS. Bewusst nur vom Rand aus
-// (<= 28 px): weiter innen gehoert die waagrechte Bewegung dem Inhalt.
-function einstellungenWischen() {
-  const el = document.getElementById('seite-einstellungen');
-  if (!el) return;
-  let startX = 0, dx = 0, aktiv = false, klickSperreBis = 0;
-  // Zweite Sicherung: Beginnt die Geste am Rand ueber einem Knopf und bewegt sich nur
-  // wenig, erzeugt iOS nach dem Loslassen einen Klick – der Rand liegt keine 28 px
-  // vom Knopf „Mit Google anmelden" entfernt. Nach jeder echten Wischbewegung wird
-  // der naechste Klick auf der Seite deshalb verworfen (Capture-Phase, also bevor
-  // die Delegation am body ihn sieht).
-  el.addEventListener('click', (e) => {
-    if (Date.now() < klickSperreBis) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
-  el.addEventListener('touchstart', (e) => {
-    if (!_einstOffen || e.touches.length !== 1) return;
-    const x = e.touches[0].clientX;
-    if (x > 28) return;
-    aktiv = true; startX = x; dx = 0;
-    el.style.transition = 'none';
-  }, { passive: true });
-  el.addEventListener('touchmove', (e) => {
-    if (!aktiv) return;
-    dx = Math.max(0, e.touches[0].clientX - startX);   // nur nach rechts
-    el.style.transform = 'translateX(' + dx + 'px)';
-  }, { passive: true });
-  const ende = () => {
-    if (!aktiv) return;
-    aktiv = false;
-    el.style.transition = '';
-    if (dx > 8) klickSperreBis = Date.now() + 450;
-    // Ab einem Drittel der Breite gilt die Geste als „zurueck", sonst schnappt die
-    // Seite zurueck – dieselbe Schwelle wie in iOS.
-    if (dx > el.getBoundingClientRect().width * 0.3) einstellungenSchliessen();
-    else el.style.transform = '';
-  };
-  el.addEventListener('touchend', ende);
-  el.addEventListener('touchcancel', ende);
-}
-
 // Welche Tabs haben ueberhaupt etwas zum Aufklappen – und wie heisst es?
 // EINE Quelle fuer Knopf, Zustand und Umschalten; sonst muesste jede der drei
 // Stellen ihre eigene Fallunterscheidung fuehren. Seit 14.09.2026 hat jeder Tab einen
@@ -6196,14 +6049,8 @@ document.body.addEventListener('click', (e) => {
   const pfeilZurueck = t.closest('.nav-prev'), pfeilVor = t.closest('.nav-next');
   if (pfeilZurueck) { if (!pfeilZurueck.classList.contains('inaktiv')) { blickAnkerMerken(t); navPrev(); } return; }
   if (pfeilVor)     { if (!pfeilVor.classList.contains('inaktiv'))     { blickAnkerMerken(t); navNext(); } return; }
-  // Jeder Knopf hat eine EIGENE Auslöser-Klasse. `.update-btn` ist reine Optik und
-  // sitzt auf allen dreien – wurde sie hier abgefragt, loeste „Mit Google anmelden"
-  // zusaetzlich das App-Update samt Rueckfrage aus.
-  if (t.closest('.einst-act'))   { einstellungenOeffnen(); return; }
-  if (t.closest('.us-zurueck'))  { einstellungenSchliessen(); return; }
-  if (t.closest('.anmelde-btn')) { signIn(); return; }
-  if (t.closest('.refresh-btn')) { refreshData(); return; }
-  if (t.closest('.appver-btn'))  { jetztAktualisieren(); return; }
+  // Zahnrad: die gemeinsamen Einstellungen von FitTrack (v640)
+  if (t.closest('.einst-act'))   { anFitTrack({ fittrack: 'einstellungen' }); return; }
   if (t.closest('.glas-toggle')) glasUmschalten();
 });
 // Bottom-Nav bleibt statisch im DOM, weiterhin direkt verkabelt
@@ -6359,49 +6206,6 @@ function glasHtmlAnpassen(root) {
     if (rc) el.style.setProperty('--rec-color', hellerFarbe(rc.trim()));
   });
 }
-// ── App-Version + Update ───────────────────────────────
-// Eine installierte PWA übernimmt einen neuen Stand erst beim ZWEITEN Start:
-// der erste Start installiert den neuen Service Worker, der zweite aktiviert ihn.
-// Diese beiden Helfer machen sichtbar, was gerade läuft, und holen das Update auf
-// Wunsch in einem Schritt.
-
-// Die laufende Version steckt im Namen des Caches, den der Service Worker angelegt
-// hat ("fittrack-v639" – EINE Version fuer beide Welten). Da sw.js beim Aktivieren alle alten Caches löscht, bleibt im
-// Normalfall genau einer übrig; nur im kurzen Moment zwischen Installation und
-// Aktivierung sind es zwei – deshalb wird der höchste genommen.
-async function versionAnzeigen() {
-  const felder = document.querySelectorAll('.app-version');
-  if (!felder.length) return;
-  let text = 'unbekannt';
-  try {
-    const nummern = (await caches.keys())
-      .filter(k => /^fittrack-v\d+$/.test(k))
-      .map(k => parseInt(k.slice(10), 10))
-      .sort((a, b) => a - b);
-    if (nummern.length) text = 'v' + nummern[nummern.length - 1];
-    else text = 'noch nicht installiert';
-  } catch(_) { /* caches-API nicht verfügbar (z. B. ohne HTTPS) */ }
-  felder.forEach(el => { el.textContent = text; });
-}
-
-// Service Worker abmelden, Caches leeren, neu laden. Der Google-Token liegt im
-// localStorage und bleibt unberührt – man muss sich also nicht neu anmelden.
-async function jetztAktualisieren() {
-  // Nur der eigene Knopf – `.update-btn` sitzt auch auf „Daten aktualisieren" und
-  // „Mit Google anmelden", die hier nichts zu suchen haben.
-  const knoepfe = document.querySelectorAll('.appver-btn');
-  if (!confirm('Jetzt aktualisieren?\n\nDie App lädt den neuesten Stand vom Server und startet neu. Deine Anmeldung und deine Daten bleiben erhalten.')) return;
-  knoepfe.forEach(b => { b.disabled = true; b.textContent = 'Wird geladen…'; });
-  try {
-    // Der Service Worker von FitTrack liefert beide Welten aus – also die ganze App neu laden.
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (reg) await reg.unregister();
-    const namen = (await caches.keys()).filter(n => n.startsWith('fittrack-'));
-    await Promise.all(namen.map(n => caches.delete(n)));
-  } catch(_) {}
-  (EINGEBETTET ? window.parent : window).location.reload();
-}
-
 // ── Blickposition ueber einen Re-Render retten ─────────
 // Ein Klick auf die Pfeile baut den ganzen Tab neu auf. Aendert sich dabei die
 // Gesamthoehe – etwa weil im neuen Zeitraum weniger Trainings vorliegen –, klemmt
@@ -6459,7 +6263,7 @@ function blickAnkerWiederherstellen() {
 // ── Hinweisleiste oben ─────────────────────────────────
 // Nur noch EIN Zustand: 'neu' – im Hintergrund wurde frisch geladen, waehrend der
 // Nutzer schon arbeitete; der Knopf zeichnet neu. Der frueher hier gezeigte Stand
-// der Google-Anmeldung ist auf Wunsch in die App-Karte gewandert (anmeldeStand()):
+// der Google-Anmeldung steht in den Einstellungen von FitTrack:
 // er verlangt keine sofortige Antwort und muss deshalb nicht ueber allen Tabs stehen.
 // Ohne Zustand verschwindet die Leiste und gibt den Platz wieder frei.
 //
@@ -6513,24 +6317,8 @@ function hinweisAus() {
   a.onfinish = ende;
   setTimeout(ende, 220 + 80);
 }
-// Der Stand der Google-Anmeldung steht als Zeile „Google-Anmeldung" in der App-Karte
-// der Einstellungen. Die Leiste oben bleibt allein dem Fall „Neue Daten geladen"
-// vorbehalten, der eine sofortige Antwort verlangt.
-// `anmeldeStand()` ist die einzige Quelle fuer diesen Zustand.
-// Auch pruefen, ob der Zugang inzwischen abgelaufen ist (dieselbe Grenze wie `_fetchSheet`):
-// lief die App laenger als eine Stunde, stand hier sonst weiter „aktiv".
+// Auch pruefen, ob der Zugang inzwischen abgelaufen ist (dieselbe Grenze wie `_fetchSheet`).
 function angemeldet() { return !!accessToken && Date.now() <= tokenExpiry - 60_000; }
-function anmeldeStand() {
-  if (!angemeldet()) return { text:'abgelaufen', farbe:'#F59E0B',
-    hinweis:'Ohne Anmeldung zeigt die App den zuletzt geladenen Stand. Neue Daten holen geht erst nach dem Anmelden wieder.' };
-  return { text:'aktiv', farbe:null, hinweis:null };
-}
-// Die App-Karte liegt seit 06.09.2026 auf der Einstellungen-Seite. Neu aufgebaut wird
-// sie nur, wenn diese gerade offen ist – sonst holt sie sich den Stand beim naechsten
-// Oeffnen ohnehin frisch (einstellungenOeffnen ruft pgEinstellungen).
-function appKarteAuffrischen() {
-  if (_einstOffen) pgEinstellungen();
-}
 document.body.addEventListener('click', (e) => {
   if (!e.target.closest('.hinweis-akt')) return;
   if (_hinweisZustand === 'neu') { hinweisAus(); _refreshAfterStateChange(); }
@@ -6548,13 +6336,13 @@ document.body.addEventListener('click', (e) => {
 // Stand landet direkt in den Datenvariablen; offen ist nur, WANN neu gezeichnet wird:
 // solange der Nutzer nichts angetippt hat, sofort und still – danach erst auf Tipp,
 // sonst springt ihm die Ansicht unter dem Finger weg.
+let _laedt = false;   // laeuft gerade ein Abruf auf Knopfdruck?
 async function hintergrundLaden() {
-  if (!accessToken) { appKarteAuffrischen(); return; }
+  if (!accessToken || _laedt) return;
   const vorher = datenStand();
   const ergebnis = await loadFromAPI({ still: true });
-  if (ergebnis === 'auth') { appKarteAuffrischen(); return; }
   if (ergebnis !== true) return;               // Netzfehler: der alte Stand bleibt stehen
-  appKarteAuffrischen();   // Anmeldung wieder gueltig → Zeile in der App-Karte nachziehen
+  standSenden();
   // Identischer Stand – der Normalfall, wenn die App kurz nacheinander geoeffnet wird.
   // Dann nichts anfassen: ein Neuaufbau saehe nach Ruckeln aus, ohne etwas zu zeigen.
   if (datenStand() === vorher) return;
@@ -6566,64 +6354,32 @@ async function hintergrundLaden() {
   }
 }
 
-// ── Refresh Button ─────────────────────────────────────
+// ── „Aktualisieren" in den gemeinsamen Einstellungen (Nachricht 'laden') ───────
+function ladeErgebnis(ok, text) { anFitTrack({ fittrack: 'lade-ergebnis', ok, text }); }
 async function refreshData() {
-  // Ohne gültige Anmeldung gibt es nichts zu holen – der Knopf sagt es selbst.
-  if (!angemeldet()) {
-    // Erst die Karte auffrischen (ersetzt die Knoepfe), dann am NEUEN Knopf antworten.
-    // Ohne diese Rueckmeldung passierte auf den Tipp sichtbar gar nichts – die Zeile
-    // darueber sagte den Grund zwar, aber nicht als Antwort auf den Druck.
-    appKarteAuffrischen();
-    refreshMelden('Anmeldung nötig');
-    return;
-  }
-  // Beschriftung „Lädt…"; der alte Text wird am Element gemerkt und danach zurueckgesetzt.
-  const btns = document.querySelectorAll('.refresh-btn');
-  btns.forEach(b => { b.disabled = true; b.dataset.altText = b.textContent; b.textContent = 'Lädt…'; });
-  const knoepfeZurueck = () => document.querySelectorAll('.refresh-btn').forEach(b => {
-    b.disabled = false;
-    if (b.dataset.altText) { b.textContent = b.dataset.altText; delete b.dataset.altText; }
-  });
-  // 1. Apps Script: Drive → Sheet. Das Skript antwortet erst, wenn der Import fertig
-  //    ist – danach stehen die Werte bereits im Sheet. Die fruehere feste Pause von
-  //    4 s danach war deshalb reine Wartezeit (entfernt 27.09.2026).
-  const bericht = await importAnstossen();
-  // 2. Hat der Import nichts geaendert und stand die letzte Aenderung schon beim
-  //    letzten Laden im Sheet, gibt es nichts Neues zu lesen.
-  if (nichtsNeues(bericht)) {
-    knoepfeZurueck();
-    appKarteAuffrischen();
-    refreshBestaetigen('Schon aktuell ✓');
-    return;
-  }
-  // 3. Daten neu aus dem Sheet laden – mit `still`, weil bereits ein Stand auf dem
-  //    Bildschirm steht. Vorher lief der Abruf wie beim allerersten Start: ein
-  //    Netzfehler legte die Fehlerseite ueber die ganze App (sie laesst sich nicht
-  //    schliessen – nur ein Neustart half), eine abgewiesene Anmeldung den Login, und
-  //    `workoutSheetReady` blieb auf false stehen, sodass der Training-Tab nach 10 s
-  //    „nicht rechtzeitig geladen" meldete, obwohl alle Trainings vorlagen.
-  //    Jetzt bleibt bei jedem Fehlschlag der vorhandene Stand stehen, und der Knopf
-  //    sagt, was los ist.
-  const ergebnis = await loadFromAPI({ still: true });
-  knoepfeZurueck();
-  appKarteAuffrischen();
-  if (ergebnis === 'auth') { refreshMelden('Anmeldung nötig'); return; }
-  if (ergebnis !== true)   { refreshMelden('Laden fehlgeschlagen'); return; }
-  // Auf ausdruecklichen Wunsch geladen → immer sofort zeichnen, nie nur ankuendigen.
-  if (_hinweisZustand) hinweisAus();
-  if (_workoutTeilfehler) refreshMelden('Trainingsdaten nicht geladen');
-  else refreshBestaetigen('Aktualisiert ✓');
-  updateNavUI();
-  _refreshAfterStateChange();
-}
-// Kurze Antwort am Knopf, wenn das Laden NICHT (ganz) geklappt hat – ohne Gruen.
-// Wie `refreshBestaetigen` erst NACH `appKarteAuffrischen()` aufrufen.
-function refreshMelden(text) {
-  document.querySelectorAll('.refresh-btn').forEach(b => {
-    const alt = b.textContent;
-    b.textContent = text;
-    setTimeout(() => { if (b.isConnected && b.textContent === text) b.textContent = alt; }, 2500);
-  });
+  if (_laedt) return;
+  if (!angemeldet()) { ladeErgebnis(false, 'Anmeldung nötig'); return; }
+  _laedt = true;
+  try {
+    // 1. Apps Script: Drive → Sheet. Das Skript antwortet erst, wenn der Import fertig
+    //    ist – danach stehen die Werte bereits im Sheet.
+    const bericht = await importAnstossen();
+    // 2. Hat der Import nichts geaendert und stand die letzte Aenderung schon beim
+    //    letzten Laden im Sheet, gibt es nichts Neues zu lesen.
+    if (nichtsNeues(bericht)) { standSenden(); ladeErgebnis(true, 'Schon aktuell'); return; }
+    // 3. Daten neu aus dem Sheet laden – mit `still`: bei jedem Fehlschlag bleibt der
+    //    vorhandene Stand stehen, nur die Rueckmeldung sagt, was los ist.
+    const ergebnis = await loadFromAPI({ still: true });
+    standSenden();
+    if (ergebnis === 'auth') { ladeErgebnis(false, 'Anmeldung nötig'); return; }
+    if (ergebnis !== true)   { ladeErgebnis(false, 'Laden fehlgeschlagen'); return; }
+    // Auf ausdruecklichen Wunsch geladen → immer sofort zeichnen, nie nur ankuendigen.
+    if (_hinweisZustand) hinweisAus();
+    if (_workoutTeilfehler) ladeErgebnis(false, 'Trainingsdaten nicht geladen');
+    else ladeErgebnis(true, 'Aktualisiert');
+    updateNavUI();
+    _refreshAfterStateChange();
+  } finally { _laedt = false; }
 }
 
 // Import im Apps Script ausloesen und seinen Bericht lesen:
@@ -6656,24 +6412,6 @@ function nichtsNeues(b) {
   if (typeof b.letzteAenderung !== 'number' || !_lastLoadTs || !allData.length) return false;
   return b.letzteAenderung < _lastLoadTs - 5 * 60 * 1000;
 }
-// Rueckmeldung nach erfolgreichem Laden (auf Wunsch, 18.09.2026): der Knopf zeigt
-// 1.8 s lang `text` auf Gruen („Aktualisiert ✓" bzw. „Schon aktuell ✓", wenn der
-// Import nichts Neues fand), dann wieder seinen Text. Vorher sprang er
-// von „Lädt…" kommentarlos zurueck – ob das Laden geklappt hatte, sah man nicht.
-// Erst NACH `appKarteAuffrischen()` aufrufen: die baut die Einstellungen-Seite neu
-// und ersetzt dabei den Knopf. Nur bei `true` – ein Netzfehler ist kein Erfolg.
-function refreshBestaetigen(text) {
-  document.querySelectorAll('.refresh-btn').forEach(b => {
-    const alt = b.textContent;
-    b.textContent = text;
-    b.classList.add('ok');
-    setTimeout(() => {
-      if (!b.isConnected) return;
-      b.classList.remove('ok');
-      if (b.textContent === text) b.textContent = alt;
-    }, 1800);
-  });
-}
 // Der Dunkelmodus ist entfallen (02.10.2026) – sein Schluessel wird einmal weggeraeumt.
 try { localStorage.removeItem('hcc_dark'); } catch(e) {}
 applyGlasModus();
@@ -6688,13 +6426,10 @@ zeitleisteBauen();
 // sonst auch: durch einen Tipp auf den freien Kartenhintergrund. Muss VOR dem ersten
 // showScreen stehen, damit die Zeitleiste gleich auf der richtigen Hoehe sitzt.
 navAusblenden(document.getElementById('bottom-nav'), true);
-einstellungenWischen();
 diagrammWischen();
 initScrollHideNav();
 // Initial render des ersten Tabs
 showScreen('overview');
-// Nach dem ersten Tab: der Verlaufseintrag hinter der App zeigt die fertige Uebersicht.
-verlaufsWacheStarten();
 // Übrige Tabs direkt danach im Hintergrund vorrendern (deferred, einer pro Frame),
 // damit beim Wischen kein leeres Panel mehr erscheint.
 _prerenderTabs(TAB_ORDER);
@@ -6702,5 +6437,16 @@ _prerenderTabs(TAB_ORDER);
 // Kam die Anzeige aus dem Zwischenspeicher, jetzt den frischen Stand nachholen –
 // die App ist zu diesem Zeitpunkt bereits vollstaendig bedienbar.
 if (_startAusCache) hintergrundLaden();
+
+_gestartet = {
+  stand: standSenden,
+  laden: refreshData,
+  // FitTrack hat sich angemeldet: frischen Stand holen. Kurz warten — folgt gleich 'laden'
+  // (Knopf in den Einstellungen), uebernimmt das; ein eben erst geladener Stand genuegt.
+  nachAnmeldung: () => setTimeout(() => {
+    if (!_lastLoadTs || Date.now() - _lastLoadTs > 60_000) hintergrundLaden();
+  }, 300),
+};
+standSenden(true);
 
 })();
