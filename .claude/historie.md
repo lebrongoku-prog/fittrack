@@ -5232,3 +5232,14 @@ grep -n "fittrack-v" sw.js
   `removeExerciseFromDay`), Vorlage und Plan-Kopie bleiben unabhängig. GEMESSEN (Preset mobile):
   Vorlage ergänzt → Kopie unverändert und umgekehrt; laufende Session übernimmt nur Änderungen am
   Plantag; ohne Plan nur „Vorlagen“; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v637 (23.12.2026, Leonard: „alle umsetzen außer Querformat“):** (1) „Rückgängig“ nimmt nur die
+  Aktion selbst zurück (`_umkehren`: Stand vor/nach der Aktion gegen jetzt), spätere Änderungen
+  bleiben. (2) Google-Anmeldung ohne erzwungene Zustimmung. (3) „Jetzt aktualisieren“ löscht nur
+  FitTracks Service Worker und Caches. (4) Alte Sicherungen (bis v556) ohne Gymplan: Tage werden
+  Vorlagen (`_alteTageAlsVorlagen`). (5) Kalender: je Gym Session eine Kachel, untereinander
+  (`.cal-kachel-spalte`). (6) „Trainingsplan“ → „Gymplan“ (neue Standardnamen, bestehende Plannamen
+  unverändert). (7) Protokoll v557–v631 nach `.claude/historie.md`. Hoch-/Querformat-Angabe im
+  Manifest bleibt bewusst (Leonard). GEMESSEN (Preset mobile): Übung/Session/Plan löschen + zurück,
+  ohne Zwischenänderung bytegleich, mit Zwischenänderung bleiben diese; `hcc-…`-Cache überlebt das
+  Aktualisieren; zwei Kacheln öffnen je ihre Session; keine neuen Konsolenfehler. NICHT gesehen:
+  iPhone, echte Google-Anmeldung.

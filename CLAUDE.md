@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v646**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v647**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v636 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v637 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -310,7 +310,8 @@ grep -n "fittrack-v" sw.js
   entlang Schulter → Ellbogen), nicht in ihrer Mitte.
 
 ### Zwei Bereiche, eine Übersicht (v645, Leonard-Wahl „Variante C“)
-- Es gibt nur noch EINE Übersicht (`#screen-overview`, FitTrack). Der Seitenschalter darin (Hantel | EKG,
+- Es gibt nur noch EINE Übersicht (`#screen-overview`, FitTrack). Der Seitenschalter darin (EKG | Hantel;
+  Startbereich ist seit v647 Health, mit laufender Gym Session FitTrack;
   `weltWechseln`, `_welt`) bestimmt, welche Tabs folgen: `TAB_ORDER` = `TABS_FIT` oder `TABS_HEALTH`
   (`overview`, `herz`, `schlaf`, `training`); er blendet die Tableiste ein, damit man den Wechsel sieht. Wer einen Tab des
   anderen Bereichs öffnet, wechselt von selbst mit (`_weltFuer`).
@@ -324,6 +325,10 @@ grep -n "fittrack-v" sw.js
   `zeigen`, `verlassen`); HCC ruft `renderZiele()` und zeichnet Warnung (`#ov-warnung`), „Zielerreichung“ und Muster
   (`#ov-mehr`) sowie die Zeitleiste (`#zeitleiste`, für Übersicht und alle drei Tabs) selbst in FitTracks Seite.
   Gemeinsames CSS: `health/karten.css` (lädt FitTrack VOR `style.css`), Variablen dafür an `.hcc-teil`.
+- **Zeitleiste in der Übersicht (v647):** ausgeblendet, bis ein Tipp auf den blanken Hintergrund sie samt
+  Tableiste holt (`html.zl-an`), der nächste Tipp nimmt beide weg; sie steht UNTER dem Seitenschalter
+  (`--sl-hoch`). Scrollen blendet nur die Tableiste aus. Verlassen der Übersicht setzt zurück. In Herz,
+  Schlaf und Stats ist sie immer sichtbar. „Stats“ öffnet immer mit dem aktuellen Jahr (`_statsStart`).
 - `health/takt.js` leitet den Bildtakt an FitTrack um: Safari drosselt rAF in Rahmen ausserhalb des Bildes.
 - **Karte „Ziele“** (`renderZiele`): ❤️ Ruhepuls · 💙 HRV · 🌙 Schlaf · 💪🏼 Training, Kreise 30px (v646), seitlich
   8px Polster. Trainingszeile der laufenden Woche aus `_kombiTage` (Plan und Sessions), vergangene Wochen nur
@@ -627,20 +632,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v636) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v637) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v637 (23.12.2026, Leonard: „alle umsetzen außer Querformat“):** (1) „Rückgängig“ nimmt nur die
-  Aktion selbst zurück (`_umkehren`: Stand vor/nach der Aktion gegen jetzt), spätere Änderungen
-  bleiben. (2) Google-Anmeldung ohne erzwungene Zustimmung. (3) „Jetzt aktualisieren“ löscht nur
-  FitTracks Service Worker und Caches. (4) Alte Sicherungen (bis v556) ohne Gymplan: Tage werden
-  Vorlagen (`_alteTageAlsVorlagen`). (5) Kalender: je Gym Session eine Kachel, untereinander
-  (`.cal-kachel-spalte`). (6) „Trainingsplan“ → „Gymplan“ (neue Standardnamen, bestehende Plannamen
-  unverändert). (7) Protokoll v557–v631 nach `.claude/historie.md`. Hoch-/Querformat-Angabe im
-  Manifest bleibt bewusst (Leonard). GEMESSEN (Preset mobile): Übung/Session/Plan löschen + zurück,
-  ohne Zwischenänderung bytegleich, mit Zwischenänderung bleiben diese; `hcc-…`-Cache überlebt das
-  Aktualisieren; zwei Kacheln öffnen je ihre Session; keine neuen Konsolenfehler. NICHT gesehen:
-  iPhone, echte Google-Anmeldung.
 - **v638 (23.12.2026, Leonard-Wahl „Ja, ändern“):** Kalender-Fußzeile: Geplantes von HEUTE gilt bis
   Mitternacht als „geplant“ (Umriss), erst danach rot „nicht trainiert“/„nicht gelaufen“ — wie in
   „Diese Woche“. GEMESSEN (Preset mobile): gestern verpasst, heute und morgen geplant, je Gym und
@@ -693,5 +687,11 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   zurück, Zeitleiste, Ausklappen, Tableiste, Hinweisfenster, Drehen, Transparenzstufen, ohne Daten; keine neuen
   Konsolenfehler. Im Test blieb die Seite nach dem Mausrad zweimal ~20px neben dem Rastpunkt (Einrasten und
   Feinkorrektur zugleich; Ursache nicht abschliessend geklärt). NICHT gesehen: iPhone, Fingerwisch.
+- **v647 (24.12.2026, Leonard-Wunsch; v646 am iPhone bestätigt, „passt alles“):** Werte der „Ziele“ als
+  Fusszeilen wie unter den Diagrammen; „Stats“ startet mit dem aktuellen Jahr statt „Y“; Schalter der
+  Übersicht zuerst Health; Zeitleiste dort ausgeblendet (Tipp auf den Hintergrund). GEMESSEN (Preset mobile
+  und 957px, Testdaten): Tag und Zeitraum, Jahr/2. Tipp/YoY/Blättern/erneutes Öffnen, Ein-/Ausblenden,
+  Bereichswechsel, Transparenz, Start mit laufender Session und ohne Daten; keine Konsolenfehler. NICHT
+  gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

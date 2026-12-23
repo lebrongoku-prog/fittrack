@@ -713,7 +713,7 @@ function jahrUmschalten(jahr) {
     // Zweiter Tipp auf das aktive Jahr: zurueck in den Zustand von vorher.
     const v = _jahrVorher || { range: '12m', ref: allData[allData.length - 1].date, selbst: false };
     _jahrVorher = null;
-    referenceDate = v.ref; _datumSelbstGewaehlt = v.selbst;
+    referenceDate = v.ref || allData[allData.length - 1].date; _datumSelbstGewaehlt = v.selbst;
     bereichSetzen(v.range);
     return;
   }
@@ -788,11 +788,12 @@ function yoyZeilen(reihen, summe) {
 let _yoyVorher = '1m';
 
 // ── Eigener Zeitfilter fuer „Stats" (v643, Leonard-Wunsch) ─────────────────────
-// Der Tab „Stats" (intern `training`) oeffnet immer mit „Y" und haengt nicht am Zeitraum der
+// Der Tab „Stats" (intern `training`) oeffnet immer mit dem AKTUELLEN JAHR (v647, vorher „Y") und haengt nicht am Zeitraum der
 // uebrigen Tabs. Die Angaben `timeRange`, `referenceDate`, … gehoeren stets dem SICHTBAREN Tab;
 // der Stand der anderen Gruppe liegt solange in `_zeitStand`. Wer einen Tab im Hintergrund
 // aufbaut, tut das in `mitZeitstand(tab, fn)`.
-const _statsStart = () => ({ range: '1y', ref: '', selbst: false, jahr: null, yoy: '1y' });
+// Ohne `ref` gilt der neueste Tag, also sein Jahr. `jahr`: Dorthin fuehrt ein zweiter Tipp auf das Jahr.
+const _statsStart = () => ({ range: 'jahr', ref: '', selbst: false, jahr: { range: '1y', ref: '', selbst: false }, yoy: 'jahr' });
 const _zeitStand = { stats: _statsStart() };
 let _zeitGruppe = 'rest';
 function zeitStandWaehlen(tab) {
@@ -806,10 +807,11 @@ function zeitStandWaehlen(tab) {
   if ((!s.selbst || !s.ref) && allData.length) referenceDate = allData[allData.length - 1].date;
   return true;
 }
-// „Stats" zeigt bei JEDEM Oeffnen „Y" (v644, Leonard-Wunsch). Zurueckgesetzt wird beim VERLASSEN und
-// der Tab gleich im Hintergrund neu gebaut – beim naechsten Hinwischen steht „Y" schon da.
+// „Stats" zeigt bei JEDEM Oeffnen das aktuelle Jahr (v644/v647, Leonard-Wunsch). Zurueckgesetzt wird beim VERLASSEN und
+// der Tab gleich im Hintergrund neu gebaut – beim naechsten Hinwischen steht es schon da.
 function statsZuruecksetzen() {
-  const neuBauen = _zeitStand.stats.range !== '1y';
+  const s = _zeitStand.stats;
+  const neuBauen = s.range !== 'jahr' || (s.ref && allData.length && jahrVon(s.ref) !== jahrVon(allData[allData.length - 1].date));
   _zeitStand.stats = _statsStart();
   if (!neuBauen) return;
   _renderedTabs.delete('training');
@@ -2453,37 +2455,31 @@ function _ztAbstand(d) { return d < 1 ? zahl(d, 1) : Math.round(d); }
 // Tagesdetail: die vier Werte des gewählten Tags mit ihrem Abstand zum Ziel.
 // Training ist ein Wochenziel – hier steht die Dauer des Tags und darunter der Stand
 // seiner Woche („Woche 2/3").
+// v647 (Leonard-Wunsch): Aufbau und Schrift wie die Fusszeilen der Diagramme (`.diagramm-fuss`).
+function _ztFuss(zeilen) { return `<div class="stats-list diagramm-fuss">${zeilen.map(([l, w]) => statZeile(l, w)).join('')}</div>`; }
+function _ztFarbe(text, gut) { return `<span class="zt-status ${gut ? 'gut' : 'offen'}">${text}</span>`; }
 function zielTagHTML(tag, byDate) {
   const r = byDate[tag] || {};
-  // 2 × 2 statt vier Spalten: in der Schrift der Wochenbilanz (1rem / .72rem) hätten
-  // „31m zu kurz" und Co. in einer Viertelspalte keinen Platz. Status steht deshalb
-  // in der Beschriftungszeile neben dem Namen, der Wert darunter.
-  const zelle = (name, wert, einheit, status, klasse) =>
-    `<div class="zt-zelle"><span class="zt-name">${name} · <span class="zt-status ${klasse}">${status}</span></span>` +
-    `<b class="zt-wert">${wert}${einheit && wert !== '—' ? `<small>${einheit}</small>` : ''}</b></div>`;
-  const mess = (key, name, einheit, wertText, abstand) => {
+  const mess = (key, einheit, wertText, abstand) => {
     const v = r[key];
-    if (v == null) return zelle(name, '—', '', 'kein Wert', '');
-    return zielErfuellt(key, v) ? zelle(name, wertText(v), einheit, '✓ Ziel', 'gut')
-      : zelle(name, wertText(v), einheit, abstand(v), 'offen');
+    if (v == null) return '—';
+    const gut = zielErfuellt(key, v);
+    return _ztFarbe(wertText(v) + einheit, gut) + (gut ? '' : ` · ${abstand(v)}`);
   };
   // Minuten aus dem Workout-Blatt, sonst die der Gym Session – nie beides addiert: eine
   // mit der Uhr aufgezeichnete Session stuende sonst doppelt da.
   const min = workoutData[tag]?.durationMin || gymTage()[tag];
-  const ohneDauer = istTrainingstag(tag) ? 'Gym' : '—';
+  const dauer = min > 0 ? fmtMin(min) : istTrainingstag(tag) ? 'Gym' : '';
   const nWoche = wocheVon(tag).filter(istTrainingstag).length;
   const wocheOk = zielErfuellt('trainDays', nWoche);
-  const titel = `${WOCHENTAG_LANG[new Date(tag + 'T00:00:00').getDay()]}, ${tag.slice(8, 10)}.${tag.slice(5, 7)}.${tag.slice(0, 4)}`;
-  return `<div class="zt" data-tag="${tag}">
-    <div class="zt-kopf">${titel}</div>
-    <div class="zt-raster">
-      ${mess('restHR', 'Ruhepuls', 'bpm', v => _ztWert(v, ZIELE.restHR.ziel), v => `${_ztAbstand(v - ZIELE.restHR.ziel)} zu hoch`)}
-      ${mess('hrv', 'HRV', 'ms', v => _ztWert(v, ZIELE.hrv.ziel), v => `${_ztAbstand(ZIELE.hrv.ziel - v)} zu tief`)}
-      ${mess('sleepTotal', 'Schlaf', '', v => alsStdMin(v), v => `${alsStdMin(ZIELE.sleepTotal.ziel - v).replace(/^0h 0?/, '').replace(/^0m$/, '<1m')} zu kurz`)}
-      ${zelle('Training', min > 0 ? fmtMin(min).replace(' min', '') : ohneDauer, min > 0 && min < 60 ? 'min' : '',
-        `Woche ${nWoche}/${ZIELE.trainDays.ziel}`, wocheOk ? 'gut' : 'offen')}
-    </div>
-  </div>`;
+  const d = new Date(tag + 'T00:00:00');
+  return _ztFuss([
+    [WOCHENTAG_LANG[d.getDay()], `${tag.slice(8, 10)}.${tag.slice(5, 7)}.${tag.slice(0, 4)}`],
+    ['Ruhepuls', mess('restHR', ' bpm', v => _ztWert(v, ZIELE.restHR.ziel), v => `${_ztAbstand(v - ZIELE.restHR.ziel)} zu hoch`)],
+    ['HRV', mess('hrv', ' ms', v => _ztWert(v, ZIELE.hrv.ziel), v => `${_ztAbstand(ZIELE.hrv.ziel - v)} zu tief`)],
+    ['Schlaf', mess('sleepTotal', '', v => alsStdMin(v), v => `${alsStdMin(ZIELE.sleepTotal.ziel - v).replace(/^0h 0?/, '').replace(/^0m$/, '<1m')} zu kurz`)],
+    ['Training', `${dauer ? dauer + ' · ' : ''}Woche ${_ztFarbe(`${nWoche}/${ZIELE.trainDays.ziel}`, wocheOk)}`],
+  ]);
 }
 
 // ── Zielkarte ab 1M: Spalten folgen dem Zeitfilter (Variante A, auf Wunsch 04.11.2026)
@@ -2559,25 +2555,21 @@ function zielAbschnitt(tage, byDate) {
 }
 
 function zielAbschnittHTML(spalte, w) {
-  const zelle = (name, wert, einheit, status, klasse) =>
-    `<div class="zt-zelle"><span class="zt-name">${name} · <span class="zt-status ${klasse}">${status}</span></span>` +
-    `<b class="zt-wert">${wert}${einheit && wert !== '—' ? `<small>${einheit}</small>` : ''}</b></div>`;
-  const mess = (key, name, einheit, fmt, wort) => {
+  const mess = (key, einheit, fmt) => {
     const g = w[key];
-    if (!g.mit) return zelle(name, '—', '', 'kein Wert', '');
-    return zelle(name, 'Ø ' + fmt(g.oe), einheit, `${g.an}/${g.mit} ${wort}`, zielErfuellt(key, g.oe) ? 'gut' : 'offen');
+    if (!g.mit) return '—';
+    return `Ø ${fmt(g.oe)}${einheit} · ${_ztFarbe(`${g.an}/${g.mit}`, zielErfuellt(key, g.oe))} (${Math.round(g.an / g.mit * 100)}%)`;
   };
   const tr = w.trainDays;
-  return `<div class="zt" data-tag="${spalte.key}">
-    <div class="zt-kopf">${spalte.titel}</div>
-    <div class="zt-raster">
-      ${mess('restHR', 'Ruhepuls', 'bpm', v => Math.round(v), 'Tage')}
-      ${mess('hrv', 'HRV', 'ms', v => Math.round(v), 'Tage')}
-      ${mess('sleepTotal', 'Schlaf', '', v => alsStdMin(v), 'Nächte')}
-      ${zelle('Training', tr.proWoche == null ? '—' : 'Ø ' + zahl(tr.proWoche, 1), '/ Wo.',
-        `${tr.wochenOk}/${tr.wochen} Wo.`, (tr.wochen > 1 ? tr.proWoche >= ZIELE.trainDays.ziel : tr.wochenOk) ? 'gut' : 'offen')}
-    </div>
-  </div>`;
+  const trGut = tr.wochen > 1 ? tr.proWoche >= ZIELE.trainDays.ziel : tr.wochenOk;
+  const [titel, spanne] = String(spalte.titel).split(' · ');
+  return _ztFuss([
+    [spanne ? titel : 'Zeitraum', spanne || titel],
+    ['Ruhepuls', mess('restHR', ' bpm', v => Math.round(v))],
+    ['HRV', mess('hrv', ' ms', v => Math.round(v))],
+    ['Schlaf', mess('sleepTotal', '', v => alsStdMin(v))],
+    ['Training', tr.proWoche == null ? '—' : `Ø ${zahl(tr.proWoche, 1)} pro Woche · ${_ztFarbe(`${tr.wochenOk}/${tr.wochen}`, trGut)} Wo.`],
+  ]);
 }
 
 // ── Kurzerklärungen zu den Kennzahlen ──────────────────

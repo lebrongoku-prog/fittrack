@@ -831,7 +831,7 @@ let currentScreen = 'overview';
 // Health Herz, Schlaf und Stats. Sie liegen zu dritt in EINEM Rahmen (`#screen-health`, drei Seiten breit),
 // gewischt wird aber nur hier im Tab-Scroller (v646).
 const TABS_FIT = ['overview', 'workouts', 'plans'], TABS_HEALTH = ['overview', 'herz', 'schlaf', 'training'];
-let TAB_ORDER = TABS_FIT;
+let TAB_ORDER = TABS_HEALTH;   // Startbereich ist Health (v647), wie `_welt` und `html.welt-health` in index.html
 
 // Wenn JS gerade einen Scroll programmatisch ausloest, soll der Scroll-Listener
 // nicht zusaetzlich currentScreen/Theme/Renderer triggern (vermeidet Doppel-Render).
@@ -1006,6 +1006,7 @@ function _applyTabState(name) {
   // wartete ihr Auftauchen bzw. Ueberblenden zusaetzlich auf das Neuzeichnen des ganzen Tabs.
   // Sie braucht nichts davon — nur die Seiten-Tabelle und die gewaehlte Seite, und die setzt
   // kein Renderer.
+  if (name !== 'overview') document.documentElement.classList.remove('zl-an');   // Übersicht startet wieder ohne Zeitleiste
   seitenleisteAktualisieren();
   _healthSeiteMelden(name);
 
@@ -13324,7 +13325,7 @@ const WELT_SYMBOLE = {
   health: '<svg viewBox="130 320 760 440" aria-hidden="true"><polyline points="161,541 336,541 424,351 527,731 614,541 863,541" fill="none" stroke="currentColor" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 const SEITEN_LEISTE = {
-  overview:  { seiten: () => [['fit', 'FitTrack', WELT_SYMBOLE.fit], ['health', 'Gesundheit', WELT_SYMBOLE.health]],
+  overview:  { seiten: () => [['health', 'Gesundheit', WELT_SYMBOLE.health], ['fit', 'FitTrack', WELT_SYMBOLE.fit]],
                aktiv:  () => _welt,
                setzen: (k) => weltWechseln(k) },
   workouts:  { seiten: () => [['gym', 'Gym'], ['laufen', 'Laufen']],
@@ -13850,6 +13851,14 @@ function initScrollHideNav() {
       // Ereignis danach bis hierher hochblubbert. Die fruehere Pruefung ueber composedPath
       // liess auch „tote" Karten ohne eigene Aktion durch — genau das war unerwuenscht.
       if (e.target !== screenEl) return;
+      // Übersicht (v647, Leonard-Wunsch): Der Tipp holt Tableiste UND Zeitleiste, der nächste nimmt beide
+      // wieder weg. Scrollen blendet nur die Tableiste aus, deshalb zählt hier der Stand der Zeitleiste.
+      if (tabName === 'overview' && document.getElementById('zeitleiste')) {
+        const an = document.documentElement.classList.toggle('zl-an');
+        setNavHidden(!an);
+        setTimeout(() => { try { _hcc()?.passiv(!an); } catch {} }, 0);   // nach dem Klick-Horcher der Health-Seite
+        return;
+      }
       setNavHidden(!nav.classList.contains('nav-hidden'));
     });
     screenEl.addEventListener('scroll', () => {
@@ -14080,7 +14089,7 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
 // Google-Anmeldung: Google verweigert sie im Rahmen — FitTrack meldet an (`googleHolen`).
 // ═══════════════════════════════════════════════════════════════════════════
 const HEALTH_PFAD = 'health/?eingebettet=1';
-let _welt = 'fit';
+let _welt = 'health';
 function _healthRahmen() { return document.getElementById('health-rahmen'); }
 function healthRahmenLaden() {
   const f = _healthRahmen();
