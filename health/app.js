@@ -9,7 +9,7 @@
 //  • Darstellung: FitTrack läuft auf 115 % (Viewport), der Rahmen wird mitvergrößert.
 //    `html.eingebettet` setzt `--skala: 1.15`, damit die Schriftstufen auf dem
 //    Bildschirm dieselben Werte ergeben wie in FitTrack (siehe style.css „Schriftstufen").
-//  • In der Übersicht steht mittig der Weltschalter (`pgBanner`), Tipp auf die Hantel
+//  • In der Übersicht steht unten der Weltschalter (`#welt-leiste`), Tipp auf die Hantel
 //    → zurück zu FitTrack ('welt').
 const EINGEBETTET = window.self !== window.top && new URLSearchParams(location.search).has('eingebettet');
 // Direkt aufgerufen (Lesezeichen, geteilter Link) → zu FitTrack. Nur unter /health/, damit der
@@ -17,7 +17,7 @@ const EINGEBETTET = window.self !== window.top && new URLSearchParams(location.s
 if (window.self === window.top && /\/health\/(index\.html)?$/.test(location.pathname)) location.replace('../');
 if (EINGEBETTET) document.documentElement.classList.add('eingebettet');
 function anFitTrack(d) { if (EINGEBETTET) window.parent.postMessage(d, location.origin); }
-function zuFitTrack() { anFitTrack({ fittrack: 'welt', ziel: 'fit' }); }
+function zuFitTrack() { anFitTrack({ fittrack: 'welt', ziel: 'fit', navWeg: document.body.classList.contains('nav-weg') }); }
 if (EINGEBETTET) {
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== window.parent) return;
@@ -26,6 +26,10 @@ if (EINGEBETTET) {
       const s = document.documentElement.style;
       s.setProperty('--safe-t', (+d.t || 0) + 'px'); s.setProperty('--safe-r', (+d.r || 0) + 'px');
       s.setProperty('--safe-b', (+d.b || 0) + 'px'); s.setProperty('--safe-l', (+d.l || 0) + 'px');
+    } else if (d.fittrack === 'welt-an') {
+      // Gleiche Lage wie in FitTrack, damit der Schalter beim Wechsel stehen bleibt.
+      weltLeistePassiv(false);
+      if (_gestartet) _gestartet.nav(!!d.navWeg);
     } else if (d.fittrack === 'token') {
       // Gespeichert hat ihn schon FitTrack (gleiche Schluessel). null = abgemeldet.
       if (!d.token) { accessToken = null; tokenExpiry = 0; return; }
@@ -48,21 +52,23 @@ if (EINGEBETTET) {
   anFitTrack({ fittrack: 'bereit' });
 }
 
-// Weltschalter (dieselbe Pille wie in FitTrack, hier mit dem EKG aktiv). Steht mittig in der
-// Titelzeile der Übersicht (`pgBanner`) und — damit man nie festsitzt — oben auf der
-// Anmelde- und der Fehlerseite.
-const WELT_SCHALTER = `<div class="welt-schalter" role="group" aria-label="Bereich wählen">`
-  + `<button type="button" class="welt-seg" data-welt="fit" aria-pressed="false" aria-label="Training (FitTrack)"><svg viewBox="150 360 724 300" aria-hidden="true"><g fill="currentColor"><rect x="320" y="481" width="384" height="62" rx="14"/><rect x="240" y="411" width="84" height="202" rx="22"/><rect x="178" y="391" width="60" height="242" rx="22"/><rect x="700" y="411" width="84" height="202" rx="22"/><rect x="786" y="391" width="60" height="242" rx="22"/></g></svg></button>`
-  + `<button type="button" class="welt-seg an" aria-pressed="true" aria-label="Gesundheit (Health Command Center)"><svg viewBox="130 320 760 440" aria-hidden="true"><polyline points="161,541 336,541 424,351 527,731 614,541 863,541" fill="none" stroke="currentColor" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
-document.body.addEventListener('click', (e) => {
-  if (e.target.closest('.welt-seg[data-welt="fit"]')) zuFitTrack();
-});
+// Weltschalter (v643, Leonard-Wunsch): Seitenschalter unten über der Tableiste, gleiche Stelle,
+// Masse und Farben wie FitTracks `#seitenleiste` — hier mit dem EKG aktiv. Sichtbar nur in der
+// Übersicht (CSS über `body.theme-overview`), dort rückt die Zeitleiste eine Etage höher. Auf der
+// Anmelde- und der Fehlerseite liegt er darüber (`oben`), damit man nie festsitzt.
 if (EINGEBETTET) {
-  ['login-screen', 'err-screen'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.insertAdjacentHTML('afterbegin', WELT_SCHALTER);
+  document.body.insertAdjacentHTML('beforeend', `<div id="welt-leiste" class="passiv"><div class="wl-schalter" role="group" aria-label="Bereich wählen">`
+    + `<button type="button" class="wl-btn" data-welt="fit" aria-label="FitTrack"><svg viewBox="150 360 724 300" aria-hidden="true"><g fill="currentColor"><rect x="320" y="481" width="384" height="62" rx="14"/><rect x="240" y="411" width="84" height="202" rx="22"/><rect x="178" y="391" width="60" height="242" rx="22"/><rect x="700" y="411" width="84" height="202" rx="22"/><rect x="786" y="391" width="60" height="242" rx="22"/></g></svg></button>`
+    + `<button type="button" class="wl-btn aktiv" aria-label="Gesundheit"><svg viewBox="130 320 760 440" aria-hidden="true"><polyline points="161,541 336,541 424,351 527,731 614,541 863,541" fill="none" stroke="currentColor" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>`);
+  document.body.classList.add('mit-welt');
+  // Aktiv/passiv wie bei FitTrack: Tipp auf den Schalter weckt ihn, Tipp daneben, Scrollen und
+  // Wischen (siehe `zeitleistePassiv(true)`) lassen ihn zurücktreten.
+  document.body.addEventListener('click', (e) => {
+    weltLeistePassiv(!e.target.closest('#welt-leiste'));
+    if (e.target.closest('.wl-btn[data-welt="fit"]')) zuFitTrack();
   });
 }
+function weltLeistePassiv(ja) { document.getElementById('welt-leiste')?.classList.toggle('passiv', !!ja); }
 
 // Als Listener statt `onclick`: die Schutzregel (CSP in index.html) verbietet Skript im Markup.
 document.getElementById('login-btn')?.addEventListener('click', () => signIn());
@@ -311,12 +317,14 @@ Chart.register({
 function fehlerZeigen(meldung) {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('err-screen').style.display = 'flex';
+  document.getElementById('welt-leiste')?.classList.add('oben');
   document.getElementById('err-txt').textContent = meldung;
   anFitTrack({ fittrack: 'lade-ergebnis', ok: false, text: meldung });
 }
 function anmeldungZeigen() {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('welt-leiste')?.classList.add('oben');
   anFitTrack({ fittrack: 'lade-ergebnis', ok: false, text: 'Anmeldung nötig' });
 }
 
@@ -764,6 +772,30 @@ function yoyZeilen(reihen, summe) {
   return html;
 }
 let _yoyVorher = '1m';
+
+// ── Eigener Zeitfilter fuer „Stats" (v643, Leonard-Wunsch) ─────────────────────
+// Der Tab „Stats" (intern `training`) startet immer mit „Y" und haengt nicht am Zeitraum der
+// uebrigen Tabs. Die Angaben `timeRange`, `referenceDate`, … gehoeren stets dem SICHTBAREN Tab;
+// der Stand der anderen Gruppe liegt solange in `_zeitStand`. Wer einen Tab im Hintergrund
+// aufbaut, tut das in `mitZeitstand(tab, fn)`.
+const _zeitStand = { stats: { range: '1y', ref: '', selbst: false, jahr: null, yoy: '1y' } };
+let _zeitGruppe = 'rest';
+function zeitStandWaehlen(tab) {
+  const g = tab === 'training' ? 'stats' : 'rest';
+  if (g === _zeitGruppe) return false;
+  _zeitStand[_zeitGruppe] = { range: timeRange, ref: referenceDate, selbst: _datumSelbstGewaehlt, jahr: _jahrVorher, yoy: _yoyVorher };
+  const s = _zeitStand[g];
+  _zeitGruppe = g;
+  timeRange = s.range; referenceDate = s.ref; _datumSelbstGewaehlt = s.selbst; _jahrVorher = s.jahr; _yoyVorher = s.yoy;
+  // Nicht selbst gewaehlt = neuester Tag; inzwischen koennen neue Daten da sein.
+  if ((!s.selbst || !s.ref) && allData.length) referenceDate = allData[allData.length - 1].date;
+  return true;
+}
+function mitZeitstand(tab, fn) {
+  const vorher = _zeitGruppe === 'stats' ? 'training' : 'overview';
+  zeitStandWaehlen(tab);
+  try { return fn(); } finally { zeitStandWaehlen(vorher); }
+}
 
 function windowDays() { return {'7d':7}[timeRange] || null; }
 function windowMonths() { return {'1m':1,'3m':3,'6m':6,'12m':12,'24m':24,'jahr':12}[timeRange] || null; }
@@ -1323,7 +1355,7 @@ function _cssFarbe(name, fallback) {
 const wochentrennerPlugin = {
   id: 'wochentrenner',
   beforeDatasetsDraw(chart) {
-    if (timeRange !== '1m' || chart.$keyTyp !== 'tag' || !chart.$keys) return;
+    if (chart.$bereich !== '1m' || chart.$keyTyp !== 'tag' || !chart.$keys) return;
     const a = chart.chartArea; if (!a) return;
     const ctx = chart.ctx;
     ctx.save();
@@ -2072,6 +2104,7 @@ function zeichneDiagramm(id, cfg) {
   // unberührt – so lassen sich einzelne Diagramme bewusst ausnehmen.
   charts[id].$keys   = cfg.__keys   || null;
   charts[id].$keyTyp = cfg.__keyTyp || null;
+  charts[id].$bereich = timeRange;   // Zeitraum beim Aufbau – „Stats" hat einen eigenen
   // Ohne __werteFmt bleibt ein Diagramm unbeschriftet – so lassen sich einzelne
   // bewusst ausnehmen, genau wie bei __keys.
   charts[id].$werteFmt = cfg.__werteFmt || null;
@@ -3946,8 +3979,6 @@ window.addEventListener('storage', e => {
 
 // ── Training ───────────────────────────────────────────
 async function pgTraining() {
-  const D=filtered();
-
   // 1) Auf den Abschluss des Workout-Ladevorgangs warten – begrenzt, damit ein
   //    fehlgeschlagener Abruf nicht in einem dauerhaften Ladezustand endet.
   //    Muss VOR der Auswertung stehen: sonst würde mit noch leerem workoutData gerechnet.
@@ -3955,12 +3986,17 @@ async function pgTraining() {
     document.getElementById("screen-training").innerHTML=`<div style="display:flex;align-items:center;justify-content:center;gap:.6rem;height:180px;color:var(--txt3);font-size:.88rem">⏳ Workout-Daten werden geladen…</div>`;
     await _awaitWorkoutSheet(10000);
   }
+  // Nach dem Warten kann ein anderer Tab offen sein – deshalb hier noch einmal der eigene Zeitstand.
+  return mitZeitstand('training', _statsBauen);
+}
+function _statsBauen() {
+  const D=filtered();
   const woProblem = !workoutSheetReady
     ? 'Die Workout-Daten konnten nicht rechtzeitig geladen werden.'
     : workoutLoadError;
   if(woProblem){
     document.getElementById("screen-training").innerHTML=`
-      ${pgBanner('Training')}
+      ${pgBanner('Stats')}
       <div class="no-data">
         <strong>Workout-Daten nicht verfügbar</strong>
         ${esc(woProblem)}
@@ -4087,7 +4123,7 @@ async function pgTraining() {
   const vo2 = vo2Abschnitt(D);
 
   document.getElementById("screen-training").innerHTML=`
-    ${pgBanner('Training')}
+    ${pgBanner('Stats')}
       <div class="chart-card">
         <h3>Laufstrecke</h3>
         <div class="chart-legend">${hlLegende('c-tot-strecke|oe','Ø','#FB923C')}</div>
@@ -5084,7 +5120,7 @@ const TAB_SYMBOL = {
   'Übersicht': '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
   'Herz':      '<path d="M12 21s-7-4.5-9.5-9C1 9 2.5 5 6.5 5c2 0 3.5 1 5.5 3.5C14 6 15.5 5 17.5 5c4 0 5.5 4 4 7-2.5 4.5-9.5 9-9.5 9Z"/>',
   'Schlaf':    '<path d="M20 14.5A8 8 0 1 1 9.5 4c0 5.5 4.5 10 10.5 10.5Z"/>',
-  'Training':  '<path d="M3 13c2-4 5-4 7 0s5 4 7 0 4-2 4-2"/>'
+  'Stats':     '<path d="M3 13c2-4 5-4 7 0s5 4 7 0 4-2 4-2"/>'
 };
 function pgBanner(title){
   // Zahnrad NUR in der Uebersicht, in der durchscheinenden Optik der uebrigen `.pg-act`.
@@ -5100,10 +5136,7 @@ function pgBanner(title){
     : '';
   // Statt des Namens das Symbol der Tableiste, 20 % grösser (`.pg-banner-symbol`); der
   // Name bleibt als Überschrift für Screenreader (`aria-label`).
-  // Eingebettet in FitTrack: mittig der Weltschalter (gleiche Pille wie in FitTrack, hier mit
-  // dem EKG aktiv). Nur in der Übersicht — wie dort.
-  const welt = (EINGEBETTET && _currentRenderingTab === 'overview') ? WELT_SCHALTER : '';
-  return`<div class="pg-banner">${welt}<div class="pg-banner-txt"><h1 class="pg-banner-symbol" aria-label="${title}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_SYMBOL[title] || ''}</svg></h1></div><div class="pg-banner-actions">${einst}${glas}</div></div>`;
+  return`<div class="pg-banner"><div class="pg-banner-txt"><h1 class="pg-banner-symbol" aria-label="${title}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_SYMBOL[title] || ''}</svg></h1></div><div class="pg-banner-actions">${einst}${glas}</div></div>`;
 }
 // ═══════════════════════════════════════════════════════════
 // Tab-Navigation: horizontaler Snap-Scroller + Bottom-Nav
@@ -5452,7 +5485,7 @@ function _kartenTitelAussen(root) {
 function _tabNachbereiten(name) {
   const screenEl = document.getElementById('screen-'+name);
   if (!screenEl) return;
-  _zeitraumEinsetzen(name);
+  mitZeitstand(name, () => _zeitraumEinsetzen(name));
   _kartenTitelAussen(screenEl);
   glasHtmlAnpassen(screenEl);
   balkenFuellen(name);
@@ -5508,7 +5541,7 @@ function _renderTab(name) {
   };
   let r;
   try {
-    r = seitenFn();
+    r = mitZeitstand(name, seitenFn);
     if (r && typeof r.then === 'function') r.then(() => _tabNachbereiten(name)).catch(fehler);
     else _tabNachbereiten(name);
   } catch(e) { fehler(e); }
@@ -5628,6 +5661,7 @@ function tableisteMarkieren(name) {
 function _applyTabState(name) {
   tableisteMarkieren(name);
   themaSetzen(name);
+  if (zeitStandWaehlen(name)) updateNavUI();   // „Stats" hat einen eigenen Zeitfilter
   // Beim Tabwechsel hat eine offene Auswahl ausgedient.
   zeitleisteAuswahl(false);
   // Der Ausklapp-Knopf gehoert zum Tab – bei einem bereits gerenderten Tab laeuft
@@ -5742,7 +5776,7 @@ function initTabScrollSync() {
         // erzeugt — beim Tabwechsel per Knopf greift laengst die Regel „Tipp neben die
         // Leiste" aus dem body-Handler, die Tableiste liegt ausserhalb von
         // `#zeitleiste`. Beide Wege enden damit im selben Zustand.
-        zeitleistePassiv(true);
+        zeitleistePassiv(true); weltLeistePassiv(true);
         // Wie FitTrack (17.12.2026, Leonard-Wunsch „Wischmechanik aus FitTrack"): Jeder
         // Tabwechsel blendet die Tableiste aus — hier an der 50-%-Schwelle des Wischs.
         navAusblenden(document.getElementById('bottom-nav'), true);
@@ -5811,7 +5845,7 @@ function initScrollHideNav() {
         // BEIDE Richtungen — anders als die Bottom-Nav, die nur beim Runterscrollen
         // verschwindet. Die 2 px Schwelle fangen das Nachfedern von iOS ab, das sonst
         // nach jedem Antippen ein Mini-dy meldet.
-        if (Math.abs(dy) > 2) zeitleistePassiv(true);
+        if (Math.abs(dy) > 2) { zeitleistePassiv(true); weltLeistePassiv(true); }
       });
     }, { passive: true });
   });
@@ -6459,6 +6493,7 @@ _prerenderTabs(TAB_ORDER);
 if (_startAusCache) hintergrundLaden();
 
 _gestartet = {
+  nav: (weg) => navAusblenden(document.getElementById('bottom-nav'), weg),
   stand: standSenden,
   laden: refreshData,
   // FitTrack hat die Laufdaten aktualisiert und schickt die ganze Tabelle mit. `_lastLoadTs` bleibt:

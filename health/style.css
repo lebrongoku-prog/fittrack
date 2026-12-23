@@ -273,14 +273,14 @@ button:active,
    links und rechts der Pille die Tipps ab, mit denen man die Tableiste einblendet. */
 #zeitleiste {
   position: fixed; left: 0; right: 0;
-  bottom: calc(var(--nav-h) + var(--safe-b) + 6px);
+  bottom: calc(var(--nav-h) + var(--safe-b) + 6px + var(--wl-off));   /* --wl-off: Weltschalter in der Übersicht */
   z-index: 99;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 0 calc(var(--safe-r) + 12px) 0 calc(var(--safe-l) + 12px);
   pointer-events: none;
   transition: bottom .25s cubic-bezier(0.4, 0, 0.2, 1);
 }
-body.nav-weg #zeitleiste { bottom: calc(var(--safe-b) + 8px); }
+body.nav-weg #zeitleiste { bottom: calc(var(--safe-b) + 8px + var(--wl-off)); }
 
 .zl-reihe {
   pointer-events: auto;
@@ -1136,31 +1136,47 @@ body.hinweis-an .screen{
    Siehe app.js „EINGEBETTET IN FITTRACK". FitTrack vergrössert den Rahmen auf 115 % →
    Schriftstufen teilen durch 1.15; den Schleier-Abstand hat FitTrack seit v623 nicht mehr. */
 html.eingebettet { --skala: 1.15; --schleier-t: 0px; }
-/* Titelzeile 12px tiefer (oben 18 statt 6): Knöpfe und Weltschalter stehen damit genau dort, wo
+/* Titelzeile 12px tiefer (oben 18 statt 6): Die Knöpfe stehen damit genau dort, wo
    sie in FitTrack stehen (26px unter dem Geräterand + Statusleiste) — beim Weltwechsel springt
    nichts. Gemessen 17.12.2026: vorher 14 gegen 26. */
 html.eingebettet .pg-banner { padding-top: 18px; }
-html.eingebettet .welt-schalter { top: 18px; }
-/* Weltschalter mittig auf der Titelzeile der Übersicht — dieselben Masse wie in FitTrack
-   (Pille 18-%-Weiss, Radius 12, Höhe 38, Hälften 48 breit, Symbol 26). */
 .pg-banner { position: relative; }
-.welt-schalter {
-  position: absolute; left: 0; right: 0; top: 6px; margin: 0 auto; width: max-content;
-  display: flex; gap: 2px; padding: 2px; height: 38px; box-sizing: border-box;
-  border-radius: 12px; background: rgba(255,255,255,0.18); z-index: 1;
+
+/* ═══ WELTSCHALTER UNTEN (v643) ═══
+   Masse, Farben, passiver Modus und Lage 1:1 von FitTracks `#seitenleiste`/`.seg-toggle`
+   (dort style.css) — beim Weltwechsel bleibt er stehen. Nur in der Übersicht; er taucht wie dort
+   vom unteren Rand auf und ab, und die Zeitleiste rückt solange um seine Höhe nach oben. */
+:root { --wl-h: 43px; --wl-off: 0px; }
+body.mit-welt.theme-overview { --wl-off: calc(var(--wl-h) + 6px); }
+body.mit-welt #screen-overview { padding-bottom: calc(var(--nav-h) + var(--zeit-h) + var(--wl-h) + 6px + var(--safe-b) + 12px); }
+#welt-leiste {
+  position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + var(--safe-b) + 6px);
+  z-index: 99; padding: 0 max(var(--safe-l), var(--safe-r)); pointer-events: none;
+  transform: translateY(calc(var(--wl-h) + var(--nav-h) + var(--safe-b) + 6px)); visibility: hidden;
+  transition: bottom .25s cubic-bezier(0.4, 0, 0.2, 1), transform .3s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear .3s;
 }
-.welt-seg {
-  width: 48px; height: 100%; padding: 0; border: none; border-radius: 10px;
-  background: transparent; color: #fff; display: flex; align-items: center; justify-content: center;
-  cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+body.nav-weg #welt-leiste { bottom: calc(var(--safe-b) + 8px); }
+body.theme-overview #welt-leiste, #welt-leiste.oben {
+  transform: none; visibility: visible;
+  transition: bottom .25s cubic-bezier(0.4, 0, 0.2, 1), transform .3s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s;
 }
-.welt-seg.an { background: #fff; color: #0C4A6E; cursor: default; }
-.welt-seg svg { width: 26px; height: 26px; display: block; }
-.welt-seg:not(.an):active { opacity: .6; }
-/* Auf Anmelde- und Fehlerseite (heller Grund) oben mittig, dunkel getönt statt weiss. */
-.overlay-screen .welt-schalter { position: absolute; top: calc(var(--safe-t) + 18px); background: rgba(15,23,42,.08); }
-.overlay-screen .welt-seg { color: #0C4A6E; }
-.overlay-screen .welt-seg.an { background: #0C4A6E; color: #fff; }
+#welt-leiste.oben { z-index: 10000; }
+.wl-schalter {
+  pointer-events: auto; display: flex; gap: 4px; padding: 4px; height: var(--wl-h);
+  width: calc((100% - 28px) * 0.7); margin: 0 auto;
+  background: rgba(255, 255, 255, 0.78); border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: 12px;
+  transform-origin: bottom center;
+  transition: transform .2s cubic-bezier(0.4, 0, 0.2, 1), opacity .2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#welt-leiste.passiv .wl-schalter { transform: scale(0.7); opacity: .5; }
+.wl-btn {
+  flex: 1; min-width: 0; padding: 0; border: none; border-radius: 9px; background: transparent; color: var(--txt2);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  -webkit-user-select: none; user-select: none;
+}
+.wl-btn.aktiv { background: var(--tab-color); color: #fff; }
+.wl-btn svg { width: 27px; height: 25px; display: block; }
+@media (prefers-reduced-motion: reduce) { #welt-leiste, #zeitleiste { transition: none !important; } }
 
 /* ═══ KARTENTITEL ÜBER DER KARTE (17.12.2026, Leonard-Wunsch, wie FitTrack) ═══
    Siehe app.js `_kartenTitelAussen`. Werte 1:1 aus FitTracks Abschnittskopf: Titel in

@@ -421,11 +421,11 @@ body.theme-plans .hist-action-dd {
   /* Horizontale Overscroll-Bewegung soll am Snap-Container ankommen, nicht hier */
   overscroll-behavior-x: contain;
 }
-/* Nur diese drei Tabs haben einen Seitenschalter und damit eine Seitenleiste unten.
+/* Alle drei Tabs haben einen Seitenschalter und damit eine Seitenleiste unten.
    Fest je Tab statt ueber `html.sl-an`: so aendert sich das Polster eines Tabs nie,
    auch nicht waehrend man in einem anderen steht — sonst spraenge beim Tabwechsel die
    gemerkte Scrollposition der Nachbartabs. */
-#screen-workouts, #screen-plans { --sl-pad: calc(var(--sl-h) + 6px); }
+#screen-overview, #screen-workouts, #screen-plans { --sl-pad: calc(var(--sl-h) + 6px); }
 
 /* `.screen.active` traegt keine Regeln — die Klasse ist nur ein Marker fuer die JS-Logik. */
 
@@ -4003,6 +4003,10 @@ html.sl-an { --sl-off: calc(var(--sl-h) + 6px); }
 /* Die aktuelle Seite in der Tabfarbe mit weisser Schrift — HCCs `.zl-opt.aktiv`.
    Der durchsichtige Rahmen oben haelt die Knoepfe dabei gleich hoch. */
 .seg-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* Weltschalter der Übersicht (v643): Symbole statt Text. Polster und Symbolhöhe ergeben dieselbe
+   Knopfhöhe wie die Beschriftung der anderen Schalter. Gleiche Werte in health/style.css. */
+.seg-btn.seg-symbol { display: flex; align-items: center; justify-content: center; padding-top: 3px; padding-bottom: 3px; }
+.seg-btn.seg-symbol svg { width: 27px; height: 25px; display: block; }
 /* GLEITENDE PILLE beim Tipp auf eine andere Seite (21.09.2026, `_slSchalterGleiten`): Eine eigene
    Flaeche in der Farbe der aktiven Pille faehrt HINTER den Beschriftungen zur neuen Stelle.
    Die Knoepfe liegen dafuer eine Ebene hoeher (`z-index: 1`). Waehrend der Bewegung hat der neue
@@ -4599,25 +4603,7 @@ input, select, textarea { font-size: calc(19px / var(--skala)) !important; }
 .aktueller-plan.kein-plan { margin-bottom: 0; }
 .aktueller-plan.kein-plan .abschnitt-kopf { margin-bottom: 8px; }
 
-/* ═══ ZWEI WELTEN (v626, Leonard-Wahl „Variante A") ═══
-   Weltschalter mittig in der Kopfzeile der Übersicht: Pille wie die Kopfknöpfe (18-%-Weiß,
-   Radius 12, Höhe `--ph-btn`), aktive Hälfte weiß mit Symbol in der Farbe der Übersicht.
-   Zentriert über `left/right: 0` + `margin: auto` statt `transform` (kein transform in der
-   Kopfzeile, die mit dem Tab wischt). Dieselben Maße stehen in Health Command Center. */
-#screen-overview .ph { position: relative; }
-.welt-schalter {
-  position: absolute; left: 0; right: 0; top: 18px; margin: 0 auto; width: max-content;   /* 18 = Oberkante der Kopfknöpfe */
-  display: flex; gap: 2px; padding: 2px; height: var(--ph-btn); box-sizing: border-box;
-  border-radius: 12px; background: rgba(255,255,255,0.18);
-}
-.welt-seg {
-  width: 48px; height: 100%; padding: 0; border: none; border-radius: 10px;
-  background: transparent; color: #fff; display: flex; align-items: center; justify-content: center;
-  cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
-}
-.welt-seg.an { background: #fff; color: #0C4A6E; cursor: default; }
-.welt-seg svg { width: 26px; height: 26px; display: block; }
-.welt-seg:not(.an):active { opacity: .6; }
+/* ═══ ZWEI WELTEN (v626; Schalter seit v643 unten, siehe `.seg-symbol`) ═══ */
 /* Die Health-Welt liegt über allem (auch Tableiste, Seitenschalter, Blätter) und blendet
    in 200 ms ein/aus. Hintergrund = Farbe der Übersicht, damit beim Laden nichts aufblitzt. */
 #welt-health {

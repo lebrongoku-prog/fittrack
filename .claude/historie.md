@@ -5206,3 +5206,9 @@ grep -n "fittrack-v" sw.js
   Sync mit künstlichem Fehler: kein neuer Versuch innerhalb 5 s; Figur alt/neu in 54.900 Stellungen
   gleich; Querformat 957px, Glas-Modus; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echter
   Google-Sync.
+- **v633 (23.12.2026, Leonard-Wahl „Nur abgehakte“):** Beim Beenden einer Gym Session werden nur
+  abgehakte Sätze gespeichert (vorher auch übersprungene Übungen und offene Sätze mit den Vorwerten).
+  Das Fenster „Gym Session beenden?“ nennt die Zahl der offenen Sätze; ist nichts abgehakt, fehlt
+  „Speichern“. Alte Sessions unverändert. GEMESSEN (Preset mobile, 3 Übungen à 3 Sätze): 3 + 2 Sätze
+  abgehakt, eine Übung übersprungen → „4 Sätze …“, gespeichert 3/2 Sätze, 2000 kg, Gymtag bleibt
+  3/3/3, nächste Session wieder mit allen Vorwerten; keine neuen Konsolenfehler. NICHT gesehen: iPhone.

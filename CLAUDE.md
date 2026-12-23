@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1060 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4620 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~13960 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v639**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v643**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v632 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v633 |
 | `health/` (`index.html`, `app.js`, `style.css`) | Health-Welt (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -82,7 +82,8 @@ grep -n "fittrack-v" sw.js
   Im Code heißt es weiter „Einheit"/`workout`. „Workout" und „Ruhetag" kommen in der UI NICHT vor:
   „Kein Gym"/„Kein Lauf" (kurz), „Kein Gym geplant"/„Kein Lauf geplant" (lang).
 - Tableiste: **Übersicht · Training · Plan**. Training-Seiten **Gym · Laufen**, Plan-Seiten
-  **Gymplan · Laufplan**. Seit v572 zeigen die drei Tabs im Kopf statt eines Titels das Symbol
+  seit v643 im Schalter ebenfalls **Gym · Laufen** (die Seiten selbst heißen weiter Gymplan/Laufplan),
+  Health-Tabs **Übersicht · Herz · Schlaf · Stats**. Seit v572 zeigen die drei Tabs im Kopf statt eines Titels das Symbol
   ihres Tabs aus der Tableiste (`.ph-tab-titel`/`.ph-tab-ic`, seit v573 38.4px weiß); der Name steht nur noch
   für Screenreader (`.sr-only`, `#wo-h1-text`, `#plans-h1-text`). Vollbildseiten behalten Titel.
 - Dezimaltrenner ist der **Punkt** (kein `toLocaleString('de-DE')` für Zahlen). `fmtVol` liefert
@@ -309,8 +310,10 @@ grep -n "fittrack-v" sw.js
   entlang Schulter → Ellbogen), nicht in ihrer Mitte.
 
 ### Zwei Welten: FitTrack + Health Command Center (v626 eingebettet, v639 im selben Projekt)
-- Weltschalter mittig in der Kopfzeile der Übersicht (`.welt-schalter`, Hantel | EKG, Pille wie
-  `.ph-gear`, oben 18px = Oberkante der Kopfknöpfe). Tipp aufs EKG → `weltWechseln('health')`:
+- Weltschalter seit v643 als Seitenschalter unten (`SEITEN_LEISTE.overview`, Hantel | EKG als Symbole,
+  `.seg-symbol`). Die Health-Welt zeigt in ihrer Übersicht denselben an derselben Stelle (`#welt-leiste`,
+  Maße doppelt gepflegt in `health/style.css`), die Zeitleiste rückt dort eine Etage höher (`--wl-off`).
+  Beim Wechsel wird mitgegeben, ob die Tableiste ausgeblendet ist (`navWeg`). Tipp aufs EKG → `weltWechseln('health')`:
   `html.welt-health` blendet `#welt-health` (fest, z-index 5000, über allem) mit dem Rahmen
   `#health-rahmen` ein. Health Command Center (HCC, Ordner `health/`)
   läuft darin als eigene Seite unter `health/?eingebettet=1`, wird 1.5 s nach dem Start vorgeladen und
@@ -318,7 +321,7 @@ grep -n "fittrack-v" sw.js
 - Nachrichten per `postMessage` (Feld `fittrack`, nur gleicher Ursprung + eigener Rahmen):
   HCC → 'bereit' / 'welt' / 'token-anfrage' / 'einstellungen' / 'stand' / 'lade-ergebnis';
   FitTrack → 'safe' {t,r,b,l} (Geräteränder, im Rahmen liefert iOS 0) / 'token' (null = abgemeldet) /
-  'token-fehler' / 'stand-anfrage' / 'laden' / 'glas'.
+  'token-fehler' / 'stand-anfrage' / 'laden' / 'glas' / 'welt-an' {navWeg}.
 - **Eine Einstellungsseite (v640):** `#screen-mehr`. Das Zahnrad der Health-Welt öffnet sie
   (`html.mehr-aus-health`: die Health-Welt liegt solange mit z-index 39 direkt darunter), Schliessen führt
   dorthin zurück (`closeMehr`). Karte „Gesundheits- und Laufdaten“ (v641,
@@ -617,15 +620,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v632) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v633) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v633 (23.12.2026, Leonard-Wahl „Nur abgehakte“):** Beim Beenden einer Gym Session werden nur
-  abgehakte Sätze gespeichert (vorher auch übersprungene Übungen und offene Sätze mit den Vorwerten).
-  Das Fenster „Gym Session beenden?“ nennt die Zahl der offenen Sätze; ist nichts abgehakt, fehlt
-  „Speichern“. Alte Sessions unverändert. GEMESSEN (Preset mobile, 3 Übungen à 3 Sätze): 3 + 2 Sätze
-  abgehakt, eine Übung übersprungen → „4 Sätze …“, gespeichert 3/2 Sätze, 2000 kg, Gymtag bleibt
-  3/3/3, nächste Session wieder mit allen Vorwerten; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
 - **v634 (23.12.2026, Leonard-Wunsch „vergangene Sessions anpassen“):** Einstellungen → Daten &
   Sicherheit → „Übersprungene Übungen entfernen“ (`uebersprungeneBereinigen`, Zeile nur sichtbar,
   solange es etwas gibt). Entfernt nach Vorschau die offenen Sätze von Übungen mit `skipped` und
@@ -685,3 +682,9 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   sobald die Health-Welt von selbst lädt (nur mit gültiger Anmeldung, kein zusätzlicher Abruf). GEMESSEN
   (Preset mobile, Google nachgestellt): 0 → 154 Läufe ohne Knopfdruck, Übersicht einmal neu gezeichnet,
   ohne Neues gar nicht, Seite „Gym“ nie; keine Konsolenfehler. NICHT gesehen: iPhone.
+- **v643 (23.12.2026, Leonard-Wunsch):** Weltschalter aus der Kopfzeile nach unten als Seitenschalter mit
+  Symbolen; Plan-Schalter „Gym“/„Laufen“; Health-Tab „Training“ heißt „Stats“ und hat einen eigenen
+  Zeitfilter, der bei jedem App-Start auf „Y“ steht (`_zeitStand`, `mitZeitstand`). GEMESSEN (Preset
+  mobile und 957px): Schalter in beiden Welten auf den Pixel gleich, mit und ohne Tableiste; Filter,
+  Blättern und YoY in „Stats“ ändern die anderen Tabs nicht und umgekehrt; Einstellungen hin und zurück,
+  Anmeldeseite; keine neuen Konsolenfehler. NICHT gesehen: iPhone, Wischen.

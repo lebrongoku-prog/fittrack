@@ -8905,11 +8905,11 @@ function copyExistingPlan(planId) {
 // am 06.09.2026 auf Leonards Wunsch wieder entfallen — der Schalter traegt nur Text.
 // Das Feld `btn` (Id des Knopfes im `.seg-toggle`) ist am 08.09.2026 entfallen — den
 // Schalter im Kopf gibt es nicht mehr, die Seiten stehen in der Seitenleiste unten
-// (`SEITEN_LEISTE`). `titel` wird von dort gelesen und bleibt damit die EINE Stelle,
-// an der die Beschriftung steht.
+// (`SEITEN_LEISTE`). `schalter` ist die Beschriftung dort (v643: „Gym"/„Laufen" wie im Tab
+// „Training"), `titel` der Name der Seite fuer Screenreader im Kopf.
 const PLANS_SEITEN = {
-  plans:    { titel: 'Gymplan',    liste: 'plans-list'    },
-  runplans: { titel: 'Laufplan',   liste: 'runplans-list' },
+  plans:    { titel: 'Gymplan',  schalter: 'Gym',    liste: 'plans-list'    },
+  runplans: { titel: 'Laufplan', schalter: 'Laufen', liste: 'runplans-list' },
 };   // v480: Gymtage und Wettkaempfe sind Vollbildseiten (OVERLAY_SCREENS), keine Seiten mehr
 
 // ── DAS ARCHIV HAENGT AM KOPF DER SEITE (26.09.2026, Leonard-Wunsch) ─────────────────────
@@ -13336,11 +13336,21 @@ function _seitenWechsel(screenId, tabName, setzen) {
     });
 }
 
+// v643 (Leonard-Wunsch): Der Weltschalter FitTrack ↔ Health-Welt ist ein Seitenschalter wie in
+// „Training" und „Plan", mit Symbolen statt Text (drittes Feld; der Name steht im `aria-label`).
+// Die Health-Welt zeigt in ihrer Übersicht denselben Schalter an derselben Stelle (`#welt-leiste`).
+const WELT_SYMBOLE = {
+  fit:    '<svg viewBox="150 360 724 300" aria-hidden="true"><g fill="currentColor"><rect x="320" y="481" width="384" height="62" rx="14"/><rect x="240" y="411" width="84" height="202" rx="22"/><rect x="178" y="391" width="60" height="242" rx="22"/><rect x="700" y="411" width="84" height="202" rx="22"/><rect x="786" y="391" width="60" height="242" rx="22"/></g></svg>',
+  health: '<svg viewBox="130 320 760 440" aria-hidden="true"><polyline points="161,541 336,541 424,351 527,731 614,541 863,541" fill="none" stroke="currentColor" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
 const SEITEN_LEISTE = {
+  overview:  { seiten: () => [['fit', 'FitTrack', WELT_SYMBOLE.fit], ['health', 'Gesundheit', WELT_SYMBOLE.health]],
+               aktiv:  () => 'fit',
+               setzen: (k) => weltWechseln(k) },
   workouts:  { seiten: () => [['gym', 'Gym'], ['laufen', 'Laufen']],
                aktiv:  () => workoutsViewMode,
                setzen: (k) => setWorkoutsView(k) },
-  plans:     { seiten: () => Object.keys(PLANS_SEITEN).map(k => [k, PLANS_SEITEN[k].titel]),
+  plans:     { seiten: () => Object.keys(PLANS_SEITEN).map(k => [k, PLANS_SEITEN[k].schalter]),
                aktiv:  () => plansViewMode,
                setzen: (k) => setPlansView(k) },
 };
@@ -13445,8 +13455,8 @@ function seitenleisteAktualisieren(ziel) {
     box.classList.toggle('seg-zwei', seiten.length === 2);
     // Eine noch ausblendende alte Beschriftung (`.sl-alt`, siehe `_slUeberblenden`) bleibt stehen.
     const alt = box.querySelector(':scope > .sl-alt');
-    box.innerHTML = seiten.map(([k, titel]) =>
-      `<button type="button" class="seg-btn${k === jetzt ? ' active' : ''}" data-seite="${k}">${escapeHtml(titel)}</button>`
+    box.innerHTML = seiten.map(([k, titel, symbol]) =>
+      `<button type="button" class="seg-btn${k === jetzt ? ' active' : ''}${symbol ? ' seg-symbol' : ''}" data-seite="${k}"${symbol ? ` aria-label="${escapeHtml(titel)}"` : ''}>${symbol || escapeHtml(titel)}</button>`
     ).join('');
     if (alt) box.appendChild(alt);
   };
@@ -13635,7 +13645,9 @@ function initSeitenleiste() {
     // nach ihrem Ausblenden. Kein eigenes `seitenleisteAktualisieren()` mehr hinter `setzen`: Das
     // lief, solange die Seite noch die alte war, und haette den Schalter mitten in der Bewegung
     // neu gefuellt. Die `set*View` rufen es selbst, sobald die neue Seite gesetzt ist.
-    if (!knopf.classList.contains('active')) _slSchalterGleiten(knopf.closest('.seg-toggle'), knopf);
+    // Nicht beim Weltschalter: Dort blendet die ganze Welt über, und beim Zurückkommen muss die
+    // Hantel wieder aktiv sein.
+    if (currentScreen !== 'overview' && !knopf.classList.contains('active')) _slSchalterGleiten(knopf.closest('.seg-toggle'), knopf);
     tab.setzen(knopf.dataset.seite);
   });
 }
@@ -14078,12 +14090,12 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
 // vom eigenen Rahmen annehmen. Der Code von HCC bleibt eine eigene Seite; er
 // erkennt die Einbettung an `?eingebettet=1`.
 // Nachrichten (Feld `fittrack`):
-//   HCC → FitTrack: 'bereit' (geladen), 'welt' {ziel:'fit'} (Schalter), 'token-anfrage',
+//   HCC → FitTrack: 'bereit' (geladen), 'welt' {ziel:'fit', navWeg} (Schalter), 'token-anfrage',
 //                   'einstellungen' (Zahnrad), 'stand', 'lade-ergebnis' (siehe `healthLaden`),
 //                   'trainingstabelle' {werte, gelesen} (in beide Richtungen).
 //   FitTrack → HCC: 'safe' {t,r,b,l} (Ränder des Geräts — im Rahmen liefert iOS dafür 0),
 //                   'token' {token, gueltigBis} (null = abgemeldet) bzw. 'token-fehler' {meldung},
-//                   'stand-anfrage', 'laden'.
+//                   'stand-anfrage', 'laden', 'welt-an' {navWeg} (Health-Welt wird gezeigt).
 // Google-Anmeldung: Google verweigert sie im Rahmen — FitTrack meldet an (`googleHolen`).
 // ═══════════════════════════════════════════════════════════════════════════
 const HEALTH_PFAD = 'health/?eingebettet=1';
@@ -14149,7 +14161,11 @@ function weltWechseln(ziel) {
   ziel = ziel === 'health' ? 'health' : 'fit';
   if (ziel === _welt) return;
   _welt = ziel;
-  if (ziel === 'health') { healthRahmenLaden(); _healthRaenderSenden(); }
+  if (ziel === 'health') {
+    healthRahmenLaden(); _healthRaenderSenden();
+    // Der Schalter soll beim Wechsel stehen bleiben: gleiche Tableiste (ein-/ausgeblendet) drüben.
+    _healthNachricht({ fittrack: 'welt-an', navWeg: document.getElementById('bottom-nav').classList.contains('nav-hidden') });
+  }
   document.documentElement.classList.toggle('welt-health', ziel === 'health');
   const lage = document.getElementById('welt-health');
   if (lage) lage.setAttribute('aria-hidden', ziel === 'health' ? 'false' : 'true');
@@ -14163,6 +14179,7 @@ window.addEventListener('message', async (e) => {
     _healthRaenderSenden();
     _healthNachricht({ fittrack: 'glas', stufe: glasStufe() });
   } else if (d.fittrack === 'welt') {
+    if (d.ziel === 'fit') { seitenleistePassiv(false); if (_navVerstecken) _navVerstecken(!!d.navWeg); }
     weltWechseln(d.ziel);
   } else if (d.fittrack === 'einstellungen') {
     // Zahnrad der Health-Welt: dieselbe Seite wie in FitTrack, sie fährt über die Health-Welt.

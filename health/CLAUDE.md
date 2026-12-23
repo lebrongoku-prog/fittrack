@@ -27,11 +27,12 @@ FitTrack; Workflow, Deploy und Sprache wie dort. Vorgeschichte: `.claude/histori
 
 FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt über `EINGEBETTET` →
 `html.eingebettet`. Direkt aufgerufen leitet sie zu FitTrack; ohne Rahmen läuft nur der Prüfstand.
-- **Weltschalter** (`WELT_SCHALTER`, `zuFitTrack()`) in der Titelzeile der Übersicht sowie auf
-  Anmelde- und Fehlerseite.
+- **Weltschalter** (`#welt-leiste`, `zuFitTrack()`, v643) unten über der Tableiste, nur in der Übersicht
+  sowie auf Anmelde- und Fehlerseite (`oben`). Maße und Lage 1:1 wie FitTracks `#seitenleiste` — immer
+  beide ändern. Die Zeitleiste steht in der Übersicht darüber (`--wl-off`).
 - **Nachrichten** (`postMessage`, Feld `fittrack`, nur gleicher Ursprung und Elternfenster): an
   FitTrack 'bereit' / 'welt' / 'token-anfrage' / 'glas'; von FitTrack 'safe' (Geräteränder, im Rahmen
-  liefert iOS 0) / 'token' / 'token-fehler' / 'glas'.
+  liefert iOS 0) / 'token' / 'token-fehler' / 'glas' / 'welt-an'.
 - **Anmeldung:** Google verweigert sie im Rahmen; FitTrack holt den Zugang mit demselben
   Leserecht.
 - **115 %:** Der Rahmen wird mitvergrössert (326px Breite); `--skala: 1.15` teilt die Schrift wieder.
@@ -74,6 +75,9 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **Zustand:** `timeRange` (`7d`,`1m`,`3m`,`6m`,`12m`,`24m`,`1y` = „Y“, `yoy`, `jahr`) und
   `referenceDate`. `filtered()` liefert die Zeilen, `timeDim()` die Achse (Tag/Woche/Monat/Jahr),
   `moWindow()` das Fenster (im YoY null), `_navZiel()` die EINE Quelle für mögliche Schritte.
+- **„Stats“ hat einen eigenen Zeitfilter** (v643, startet immer mit „Y“). `timeRange`/`referenceDate` usw.
+  gehören stets dem SICHTBAREN Tab, der andere Stand liegt in `_zeitStand`. Umschalten: `zeitStandWaehlen`
+  (in `_applyTabState`); wer einen Tab im Hintergrund baut: `mitZeitstand(tab, fn)`.
 - **Rendern:** `_renderTab(name)` → `pgOverview`/`pgHerz`/`pgSchlaf`/`pgTraining` (Letztere asynchron)
   → `_tabNachbereiten`. Diagramme über `zeichneDiagramm(id, cfg)` mit `__keys`/`__keyTyp` (sonst
   fehlen Markierung und Wochentrenner) und `__werteFmt` (Zahlen über den Punkten). Neues am Diagramm
@@ -82,7 +86,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
   Tipp auf Spalte → Detail) · „Zielerreichung“ · ausgeklappt „Muster & Zusammenhänge“.
   **Herz:** Ruhepuls & HRV · Ruhepuls-, HRV-, Herz-Kreislauf-Einordnung · Einblicke.
   **Schlaf:** Schlafdauer · Verteilung · Schlafschuld · Schlafphasen · Einblicke.
-  **Training:** Laufstrecke · Trainingsvolumen · Pace · VO₂max · Einblicke. Reihenfolge ist
+  **Stats** (bis v642 „Training“, intern weiter `training`): Laufstrecke · Trainingsvolumen · Pace · VO₂max · Einblicke. Reihenfolge ist
   Leonards Festlegung.
 - **Trainingsziel (3× pro Woche):** `istTrainingstag(d)` — Einheit im Workout-Blatt ODER Gym in
   FitTrack, je Tag höchstens einmal (v266). Die Einblicke rechnen weiter nur mit dem Workout-Blatt.
