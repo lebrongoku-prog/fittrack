@@ -338,6 +338,8 @@ grep -n "fittrack-v" sw.js
   „Laufstrecke“ — HCC liest dafür `ft_workouts`, `ft_exercises`, `ft_koerpergewicht` (nur lesen)
   und rechnet wie `calcVolume`. Wer die Volumenrechnung oder das Format dieser Schlüssel in
   FitTrack ändert, muss `fitTrackGymTage()` in HCC mitziehen.
+  Seit `hcc-v266` (23.12.2026) zählt auch HCCs Trainingsziel „3× pro Woche“ die Gym Sessions mit
+  (`gymTage()` in HCC: `ft_workouts` mit `duration` in Sekunden, dazu `ft_manual_days`), je Tag einmal.
   Seit `hcc-v260` als Verlauf in HCCs Tabfarbe; „Trainingszeit“ und alle Median-Zeilen sind
   in der Health-Welt entfallen. Seit v629 gibt es das Volumen NUR noch dort (FitTracks
   „Volumenentwicklung“ auf der Stats-Seite ist entfernt).
