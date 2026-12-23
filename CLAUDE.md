@@ -362,8 +362,9 @@ grep -n "fittrack-v" sw.js
 - **Schutzregel (CSP) der Health-Welt (v639):** strenger als FitTracks — kein Skript im Markup
   (`onclick` geht dort NICHT, Listener nehmen), Verbindungen nur zu Tabelle und Import-Skript. Neue
   Adressen in `health/index.html` UND `NO_CACHE_HOSTS` (sw.js) eintragen.
-- **Altes Repo `health-dashboard`** (Ordner `../Health Dashboard`) bleibt vorerst online, weil noch nicht
-  aktualisierte Geräte es laden. Dort nichts mehr ändern. Abschalten nur nach Leonards Ja.
+- **Altes Repo `health-dashboard`** ist seit dem 23.12.2026 gelöscht (durch Leonard; Repo und Seite
+  antworten mit 404). Der Ordner `../Health Dashboard` ist die EINZIGE Kopie mit dem vollständigen Verlauf
+  (316 Commits) — nicht löschen, dort nichts mehr ändern.
 - **Trainingstabelle gemeinsam (v641, Etappe 4):** Wer „Workout Data“ liest, schickt
   sie der anderen Welt ('trainingstabelle' {werte, gelesen}): `trainingstabelleTeilen()` in HCC →
   `runTabelleUebernehmen` in FitTrack; `runLaeufeLaden` → `_gestartet.training` in HCC. Seit v642 auch, wenn
@@ -683,3 +684,5 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   App-Start). Zurückgesetzt wird beim Verlassen des Tabs, neu gebaut im Hintergrund
   (`statsZuruecksetzen`). GEMESSEN (Preset mobile): nach 1M + Blättern, YoY und Einzeljahr jeweils wieder
   „Y“, die anderen Tabs behalten ihren Zeitraum; keine Fehler. NICHT gesehen: iPhone, Wischen.
+- **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
+  `health-dashboard` gelöscht, nur Notizen angepasst.
