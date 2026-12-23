@@ -2671,12 +2671,13 @@ function _computeWarningSignals() {
 // eine Bewertung traegt, mit `inherit` (nur fett), wo er bloss eine Tatsache ist –
 // „Farbe bedeutet Bewertung". Der Text ist Markup: alles, was aus dem Sheet stammt,
 // muss vorher durch esc() (in den Trainings-Einblicken: artLabel).
+// Seit v648 (Leonard-Wunsch) ohne Titel: Das Emoji steht am Anfang des Texts. `conf` ist nur noch der
+// interne Name der Karte – der Text muss fuer sich allein verstaendlich sein.
 function insightKarte(p) {
   let txt = p.text;
   if (p.hl) p.hl.forEach(h => { txt = txt.replace(h.phrase, () => `<span style="color:${h.c};font-weight:700">${h.phrase}</span>`); });
   return `<div class="pi-card" style="border-top-color:${p.color}">
-        <div class="pi-head"><span class="pi-icon">${p.icon}</span><span class="pi-conf">${p.conf}</span></div>
-        <div class="pi-text">${txt}</div>
+        <div class="pi-text">${p.icon} ${txt}</div>
       </div>`;
 }
 
@@ -4513,7 +4514,7 @@ function _trainingsInsightsBerechnen() {
 function einblickeHTML(abschnitte, klapp) {
   if (!abschnitte.length) return '';
   // Seit 17.12.2026 OHNE Zwischentitel („Rekorde seit …", „Muster", „Entwicklung" …,
-  // Leonard-Wunsch): nur noch Kartentitel. Die Gruppen bleiben in ihrer Reihenfolge,
+  // Leonard-Wunsch), seit v648 auch ohne Kartentitel. Die Gruppen bleiben in ihrer Reihenfolge,
   // stehen aber in EINEM Raster hintereinander.
   return `<div class="einblicke${klapp ? ' ausklapp-teil' : ''}"><div class="pi-grid">`
     + abschnitte.map(a => a.karten.map(insightKarte).join('')).join('') + `</div></div>`;
@@ -5302,13 +5303,12 @@ function _zeitraumEinsetzen(name) {
 // Läuft nach jedem Tab-Aufbau und über einen MutationObserver auch nach Teil-Neuzeichnungen
 // (Tagesdetail der Ziele, Aufklappen). Bereits umgebaute Karten werden übersprungen.
 function _kartenTitelAussen(root) {
-  root.querySelectorAll('.chart-card, .rec-card, .pi-card').forEach(karte => {
+  root.querySelectorAll('.chart-card, .rec-card').forEach(karte => {
     if (karte.parentElement && karte.parentElement.classList.contains('hcc-abschnitt')) return;
     if (karte.closest('.overlay-screen')) return;
     let titel = null;
     if (karte.matches('.chart-card')) titel = karte.querySelector(':scope > .chart-head') || karte.querySelector(':scope > h3');
-    else if (karte.matches('.rec-card')) titel = karte.querySelector(':scope > .rec-title');
-    else titel = karte.querySelector(':scope > .pi-head');
+    else titel = karte.querySelector(':scope > .rec-title');
     if (!titel) return;
     const abschnitt = document.createElement('div');
     abschnitt.className = 'hcc-abschnitt';
@@ -5325,7 +5325,7 @@ function _kartenTitelAussen(root) {
       // Kurze Einträge („Ø", „HRV", „REM") werden nie gekürzt — sie verlören sonst ihren Sinn.
       legende.querySelectorAll('.cl-item').forEach(i => i.classList.toggle('kurz', i.textContent.trim().length <= 3));
     }
-    kopf.querySelectorAll(':scope > :is(h3, .chart-head, .rec-title, .pi-head) :is(.filter-titel, .scope-badge)')
+    kopf.querySelectorAll(':scope > :is(h3, .chart-head, .rec-title) :is(.filter-titel, .scope-badge)')
       .forEach(el => kopf.append(el));
   });
 }

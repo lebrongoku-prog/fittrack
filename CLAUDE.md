@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v647**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v648**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v637 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v638 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -632,13 +632,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v637) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v638) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v638 (23.12.2026, Leonard-Wahl „Ja, ändern“):** Kalender-Fußzeile: Geplantes von HEUTE gilt bis
-  Mitternacht als „geplant“ (Umriss), erst danach rot „nicht trainiert“/„nicht gelaufen“ — wie in
-  „Diese Woche“. GEMESSEN (Preset mobile): gestern verpasst, heute und morgen geplant, je Gym und
-  Lauf; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
 - **v639 (23.12.2026, Leonard: „starte die nächste Etappe“, nutzt HCC nur über FitTrack):** Health-Welt ins
   Projekt geholt (`health/`), gemeinsamer Service Worker und eine Version, Schutzregel, direkter Aufruf
   von `/health/` leitet zu FitTrack. Entfernt: eigener Service Worker, Manifest, Symbole und
@@ -693,5 +689,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   und 957px, Testdaten): Tag und Zeitraum, Jahr/2. Tipp/YoY/Blättern/erneutes Öffnen, Ein-/Ausblenden,
   Bereichswechsel, Transparenz, Start mit laufender Session und ohne Daten; keine Konsolenfehler. NICHT
   gesehen: iPhone.
+- **v648 (24.12.2026, Leonard-Wunsch):** Muster- und Einblick-Karten (Übersicht, Herz, Schlaf, Stats) ohne
+  Titel, das Emoji steht am Anfang des Texts (`insightKarte`). GEMESSEN (Preset mobile, 957px, Testdaten): alle
+  vier Tabs ausgeklappt, jede Karte beginnt mit Emoji; keine Konsolenfehler. NICHT gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

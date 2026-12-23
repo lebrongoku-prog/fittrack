@@ -33,7 +33,7 @@
      steht in beiden Fällen dieselbe ganze Zahl. Zuordnung der bisherigen Stufen:
      Caption .72rem → Etikett · Label .83rem → Nebentext · Body .94rem → Text ·
      Title 1.1rem → Kartentitel · Grundschrift 15.4px → Text.
-     Nicht umgestellt: Symbole (Pfeile, .pi-icon, .info-i) und
+     Nicht umgestellt: Symbole (Pfeile, .info-i) und
      die Zeitleiste (ihre Breiten sind auf die Schrift gerechnet), Chart.js-Schriften. */
   --skala: 1;
   --fs-etikett: calc(13px / var(--skala));
@@ -350,7 +350,7 @@ button:active,
 .debt-tt-wrap:focus-visible{outline:2px solid var(--tab-color,#0891B2);outline-offset:3px;border-radius:6px}
 
 /* Einblicke in Training (18.09.2026), Herz und Schlaf (19.09.2026): dieselben Karten
-   wie „Muster & Zusammenhaenge". Seit 17.12.2026 ohne Zwischentitel (nur Kartentitel). */
+   wie „Muster & Zusammenhaenge". Seit 17.12.2026 ohne Zwischentitel, seit v648 ohne Kartentitel. */
 .einblicke{margin-top:.9rem}
 
 
@@ -379,8 +379,7 @@ h4,
 h5,
 .chart-card h3,
 .rec-title,
-.warn-title,
-.pi-head{
+.warn-title{
   font-size: var(--fs-titel) !important;
   line-height: 1.3;
 }
@@ -405,7 +404,6 @@ h5,
 }
 
 /* Caption – Uppercase Mini-Labels, Einheiten, Tiny Hints */
-.pi-conf,
 .cl-item,
 .field-hint,
 .debt-tt-title,

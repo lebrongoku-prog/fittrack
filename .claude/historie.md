@@ -5243,3 +5243,7 @@ grep -n "fittrack-v" sw.js
   ohne Zwischenänderung bytegleich, mit Zwischenänderung bleiben diese; `hcc-…`-Cache überlebt das
   Aktualisieren; zwei Kacheln öffnen je ihre Session; keine neuen Konsolenfehler. NICHT gesehen:
   iPhone, echte Google-Anmeldung.
+- **v638 (23.12.2026, Leonard-Wahl „Ja, ändern“):** Kalender-Fußzeile: Geplantes von HEUTE gilt bis
+  Mitternacht als „geplant“ (Umriss), erst danach rot „nicht trainiert“/„nicht gelaufen“ — wie in
+  „Diese Woche“. GEMESSEN (Preset mobile): gestern verpasst, heute und morgen geplant, je Gym und
+  Lauf; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
