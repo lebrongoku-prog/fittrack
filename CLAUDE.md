@@ -19,10 +19,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 
 | Datei | Zweck |
 |---|---|
-| `index.html` (~1025 Z.) | Markup, alle Screens + Fenster (Modals) |
-| `style.css` (~4380 Z.) | gesamtes Styling, Theme-Variablen |
-| `app.js` (~12650 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v627**) |
+| `index.html` (~1060 Z.) | Markup, alle Screens + Fenster (Modals) |
+| `style.css` (~4620 Z.) | gesamtes Styling, Theme-Variablen |
+| `app.js` (~13960 Z.) | komplette Logik — **eine Datei, keine Module** |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v632**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -98,7 +98,11 @@ grep -n "fittrack-v" sw.js
   `ft_runplans`, `ft_runs_cache`, `ft_races`, `ft_manual_days`, `ft_run_favs`,
   `ft_koerpergewicht`, `ft_trash`. Reine Anzeige-Einstellungen (`ft_glas`, `ft_ex_chart_modes`,
   `ft_rueckblick_zu`) gehören NICHT in die Sicherung.
-- Zeitspannen nur über `TAG_MS` / `WOCHE_MS`.
+- Zeitspannen nur über `TAG_MS` / `WOCHE_MS` — aber NIE als Wochen-/Tagesgrenze (`von + WOCHE_MS - 1`
+  geht bei der Zeitumstellung um eine Stunde daneben): Wochenende über `_wochenEndeMs(mo)`, Planwoche
+  über `_planWocheNr`, letzter Plantag über `_planEnde(start, wochen)`, Tagvergleich über `_dayKeyOf`.
+- Namen und Notizen im Markup immer durch `escapeHtml`. Aktuelle Seite neu zeichnen ohne Wechsel:
+  `_seiteZeichnen(currentScreen)`.
 - `getEx(id)` ist gegen den Rohtext von `ft_exercises` zwischengespeichert (`_exNachId`) — das
   gelieferte Übungsobjekt NICHT verändern, sondern Liste holen, ändern, `DB.saveExercises`.
 - Einmal-Migrationen (`migrate*`, Merker `ft_*_v1` usw.) und `DEFAULT_PLAN`/`DEFAULT_WEEKPLAN`
@@ -159,6 +163,8 @@ grep -n "fittrack-v" sw.js
   (`satzKg`, `wo.bw` je Session, `_bwVon`).
 - Verschobene Sessions (an anderem Tag derselben Woche) decken ihren Plantag ab, Zuordnung über
   `planDayId` (`_verschobeneZuordnen`, `_calGymVerschiebungen`).
+- Nur in der Session hinzugefügte Übungen tragen `zusatz: true` (`addExToWorkout`) — der Abgleich mit
+  dem Gymtag (`syncActiveWorkoutWithPlanDay`) lässt sie stehen.
 - Satzpause startet immer bei 1:30 (`REST_DEFAULT_SEC`), nur wenn danach noch ein Satz offen ist.
   Ende: Vibration (nicht auf iOS), WebAudio-Ton, Meldung.
 - Bestleistung wird gefeiert, sobald die Übung komplett abgehakt ist (`celebratePR`).
@@ -348,7 +354,8 @@ grep -n "fittrack-v" sw.js
 ### Sicherung
 - Drive (`driveSync`, `collectLocalData`/`driveApplyCloudData`, Format version 4). Token-Anfragen
   MÜSSEN enden (`DRIVE_TOKEN_TIMEOUT_MS`), hängende Syncs werden nach 2 min verworfen,
-  Token-Ablauf in `sessionStorage`. Neue Daten-Stores in `collectLocalData`, `driveApplyCloudData`,
+  Token-Ablauf in `sessionStorage`. Folge-Sync nur bei Änderung WÄHREND des Syncs, nach einem Fehler
+  erst nach 60 s, nie bei abgelaufener Anmeldung oder offenem Konflikt (v632). Neue Daten-Stores in `collectLocalData`, `driveApplyCloudData`,
   `_snapshotStores`/`_restoreStores` UND ggf. Papierkorb eintragen.
 - „Daten exportieren/importieren" nutzt seit v557 dasselbe Format; alte Dateien (`plan`) gehen noch.
 
@@ -1098,3 +1105,21 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   Caches `fittrack-v631` und `hcc-v264` nebeneinander, Anzeige „v631“; Gym und Laufen grüner
   Verlauf; keine Konsolenfehler. Hinweis: Auf dem iPhone ist FitTracks Cache vom letzten
   HCC-Update schon weg — die Anzeige stimmt wieder, sobald v631 installiert ist.
+- **v632 (23.12.2026, Leonard-Auftrag „ganzes Projekt durchsehen“):** Behoben: (1) Gymtag während
+  laufender Session geändert → nur in der Session hinzugefügte Übungen verschwanden samt Sätzen.
+  (2) Drive: Endlosschleife alle 2 s bei Fehler/Konflikt; Änderungen während des Hoch-/Herunterladens
+  galten als gesichert bzw. wurden überschrieben. (3) Zeitumstellung: Lauf am Montag danach zählte
+  doppelt, Planwoche um eins daneben. (4) Gelöschte Gym Session blieb auf Gym/Plan/Stats stehen.
+  (5) „+ Zu Gymtag“ ohne laufenden Plan zeigte Phantom-Tage und speicherte nichts; Übung löschen
+  räumt jetzt alle Gymtage auf. (6) Geplante Wochenkilometer zählten abgewählte Lauftage mit.
+  (7) Neue Gympläne endeten einen Tag zu spät (13 statt 12 Kalenderwochen); bestehende unverändert.
+  (8) Übung über den großen Haken erledigt → Bestleistung wird gefeiert, Satzpause stoppt.
+  (9) Namen mit Sonderzeichen; lange Meldungen brechen um statt abgeschnitten zu werden; sw.js lädt
+  beim Update am HTTP-Zwischenspeicher vorbei. „Trainingstag“ → „Gymtag“. Entfernt: tote CSS-Regeln,
+  unsichtbare Unterzeilen (`#ov-week-info`, `#plans-subline`, `getWeekStatus`, `getProgramWeek`),
+  nie gezeichnete Schulter-/Hüftstücke in `figSVG`. GEMESSEN (Preset mobile, Testdaten auf 8124):
+  neun Seiten ohne Überlauf, Session von Start bis Abschluss, Löschen + Rückgängig (2 → 1 → 2 Zeilen),
+  Sync mit künstlichem Fehler: kein neuer Versuch innerhalb 5 s; Figur alt/neu in 54.900 Stellungen
+  gleich; Querformat 957px, Glas-Modus; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echter
+  Google-Sync. OFFEN (Leonard entscheidet): `finishWorkout` speichert auch übersprungene und nicht
+  abgehakte Sätze mit den Vorwerten; sie zählen ins Volumen und in Bestleistungen.

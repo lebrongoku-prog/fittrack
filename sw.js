@@ -1,5 +1,5 @@
 // FitTrack Service Worker — Offline-Support
-const CACHE = 'fittrack-v631';
+const CACHE = 'fittrack-v632';
 const ASSETS = [
   './',
   './index.html',
@@ -25,9 +25,11 @@ const NO_CACHE_HOSTS = [
   'sheets.googleapis.com',
 ];
 
+// `cache: 'reload'` holt die Dateien am Browser-Zwischenspeicher vorbei — GitHub Pages erlaubt ihm
+// 10 Minuten, sonst landet kurz nach einem Update die ALTE app.js im NEUEN Cache.
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())
   );
 });
 

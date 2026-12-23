@@ -1,9 +1,9 @@
 // ═══════════════════════════════════════════════
-// ANZEIGE 110 % (v581, Leonard-Wahl „Variante A")
+// ANZEIGE 115 % (v585; v581 110 %, v582 120 %)
 // ═══════════════════════════════════════════════
-// Die ganze App wird ueber die Viewport-Angabe in index.html um 10 % vergroessert
-// (`initial-scale=1.1`, BEWUSST ohne `width=device-width`: nur so rechnet der Browser die
-// Seitenbreite als Geraetebreite / 1.1, auf dem iPhone 375 → ~341 CSS-Pixel, und alles passt
+// Die ganze App wird ueber die Viewport-Angabe in index.html um 15 % vergroessert
+// (`initial-scale=1.15`, BEWUSST ohne `width=device-width`: nur so rechnet der Browser die
+// Seitenbreite als Geraetebreite / 1.15, auf dem iPhone 375 → ~326 CSS-Pixel, und alles passt
 // ohne seitliches Schieben). SICHERUNG: Uebernimmt ein Browser die Vergroesserung, aber NICHT
 // die schmalere Breite, waere der sichtbare Ausschnitt schmaler als die Seite und man muesste
 // seitlich schieben. Dann zurueck auf 100 % — lieber normal gross als abgeschnitten.
@@ -29,6 +29,9 @@
 // sondern runden (`Math.round(diff / TAG_MS)`) — ein solcher Tag hat 23 bzw. 25 Stunden.
 const TAG_MS = 24 * 3600 * 1000;
 const WOCHE_MS = 7 * TAG_MS;
+// Letzte Millisekunde der Woche ab Montag `mo` (lokale Mitternacht). In Kalendertagen, nicht `+ WOCHE_MS`:
+// Die Woche der Sommerzeit-Umstellung hat 167 Stunden — der Lauf vom Montag danach zaehlte sonst doppelt.
+function _wochenEndeMs(mo) { const d = new Date(mo); d.setDate(d.getDate() + 7); return d.getTime() - 1; }
 
 // ═══════════════════════════════════════════════
 // DATA LAYER
@@ -98,6 +101,12 @@ const DEFAULT_PROGRAM = {
 };
 
 function _dateToMs(str) { return str ? new Date(str).getTime() : null; }
+// Letzter Tag eines Plans ueber `wochen` Wochen: erster und letzter Tag zaehlen mit, zwoelf Wochen
+// ab Montag enden also am Sonntag (vorher am Montag danach — der Kalender zeigte dann 13 Wochen).
+function _planEnde(startMs, wochen) {
+  const d = new Date(startMs); d.setDate(d.getDate() + wochen * 7 - 1);
+  return d.getTime();
+}
 function _weeksBetween(startMs, endMs) {
   if (!startMs || !endMs) return 0;
   return Math.max(1, Math.round((endMs - startMs) / WOCHE_MS));
@@ -515,25 +524,9 @@ function _volText(kg, inTonnen) {
     ? (kg / 1000).toFixed(1).replace('.0', '') + ' t'
     : Math.round(kg) + ' kg';
 }
-// Get current program week based on startDate of the ACTIVE plan (not editing context)
-function getProgramWeek() {
-  const active = getActivePlan();
-  if (!active) return { num: 0, total: 0, name: 'Kein aktiver Trainingsplan' };
-  const start = active.startDate || Date.now();
-  const monStart = new Date(start);
-  monStart.setHours(0,0,0,0);
-  monStart.setDate(monStart.getDate() - ((monStart.getDay()+6)%7)); // Mon of start-week
-  const diffMs = Date.now() - monStart.getTime();
-  const week = Math.floor(diffMs / WOCHE_MS) + 1;
-  return { num: Math.min(Math.max(week,1), active.weeksTotal), total: active.weeksTotal, name: active.name };
-}
-
 // Programm-Woche für EINEN bestimmten Plan (für die Plan-Karten-Vorschau im Trainingsplan-Tab).
 function _planProgramWeek(p) {
-  const start = p.startDate || Date.now();
-  const monStart = new Date(start); monStart.setHours(0,0,0,0);
-  monStart.setDate(monStart.getDate() - ((monStart.getDay()+6)%7));
-  const week = Math.floor((Date.now() - monStart.getTime()) / WOCHE_MS) + 1;
+  const week = p.startDate ? _planWocheNr(p, new Date()) : 1;
   // Dieselbe Quelle wie die Detailansicht: aus Start und Ende gerechnet, mit `weeksTotal`
   // nur als Rueckfallebene. Sonst stand in der Karte „Woche 5 / 12", waehrend die
   // Detailansicht „9 Wochen" nannte (04.09.2026).
@@ -630,20 +623,6 @@ function _verschobeneZuordnen(tage, ws, mon) {
     uebrig.splice(i, 1);                            // Einheit ist vergeben, zaehlt nur einmal
     t.verschoben = true;
   });
-}
-
-// Workouts completed in the current Mon-Sun week — uses ACTIVE plan
-function getWeekStatus() {
-  const today = new Date(); today.setHours(0,0,0,0);
-  const todayIdx = (today.getDay()+6) % 7;
-  const mon = new Date(today); mon.setDate(mon.getDate() - todayIdx);
-  const sun = new Date(mon); sun.setDate(mon.getDate() + 6); sun.setHours(23,59,59,999);
-  const ws = DB.getWorkouts();
-  const done = ws.filter(w => w.startTs >= mon.getTime() && w.startTs <= sun.getTime()).length;
-  const active = getActivePlan();
-  const wp = active ? active.weekPlan : [];
-  const planned = _istRestWoche(active, mon) ? 0 : wp.filter(d => d.planDayId).length;
-  return { done, planned };
 }
 
 // Wochenserie fuer die LAUFPLAENE — dasselbe Prinzip wie `getWeekStreak` beim Gymplan, nur
@@ -975,6 +954,22 @@ function closeWettkampfSeite() { showScreen('plans'); }
 function openLaufFavoriten()   { showScreen('lauf-favoriten'); }
 function closeLaufFavoriten()  { showScreen('plans'); }
 
+// Den Inhalt einer Seite neu zeichnen, ohne sie zu wechseln.
+function _seiteZeichnen(name) {
+  if (name === 'overview') renderOverview();
+  else if (name === 'workouts') renderWorkoutsScreen();
+  else if (name === 'exercises') renderExercisesScreen();
+  else if (name === 'plans') renderPlansScreen();
+  else if (name === 'plan-detail') renderPlanDetail();
+  else if (name === 'day-detail') renderLibDayDetail();
+  else if (name === 'runplan-detail') renderRunPlanDetail();
+  else if (name === 'mehr') renderMehr();
+  else if (name === 'gymtage') renderLibDays();
+  else if (name === 'wettkaempfe') { syncWkAnsichtBtn(); renderWettkaempfe(); }
+  else if (name === 'stats') renderStatsPage();
+  else if (name === 'lauf-favoriten') renderLaufFavoriten();
+}
+
 function _applyTabState(name) {
   _entwurfPruefen();   // Leiste „Speichern" nur in den beiden Plan-Detailansichten (v463)
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -1006,18 +1001,7 @@ function _applyTabState(name) {
   // kein Renderer.
   seitenleisteAktualisieren();
 
-  if (name === 'overview') renderOverview();
-  else if (name === 'workouts') renderWorkoutsScreen();
-  else if (name === 'exercises') renderExercisesScreen();
-  else if (name === 'plans') renderPlansScreen();
-  else if (name === 'plan-detail') renderPlanDetail();
-  else if (name === 'day-detail') renderLibDayDetail();
-  else if (name === 'runplan-detail') renderRunPlanDetail();
-  else if (name === 'mehr') renderMehr();
-  else if (name === 'gymtage') renderLibDays();
-  else if (name === 'wettkaempfe') { syncWkAnsichtBtn(); renderWettkaempfe(); }
-  else if (name === 'stats') renderStatsPage();
-  else if (name === 'lauf-favoriten') renderLaufFavoriten();
+  _seiteZeichnen(name);
 
   ensureTimerActive();
 
@@ -1095,17 +1079,6 @@ function onNavTap(name) {
 // ═══════════════════════════════════════════════
 
 function renderOverview() {
-  // Aktiver Plan (per Datum) — kein Edit-Kontext/DEFAULT-Fallback. Ohne aktiven Plan: leer,
-  // damit der "X von Y"-Zähler unten nicht auf DEFAULT_PLAN.length zurückfällt.
-  const active = getActivePlan();
-  const plan = active ? active.trainingDays : [];
-  const wStatus = getWeekStatus();
-  const prog = getProgramWeek();
-
-  // ─ Header subline ─
-  const subEl = document.getElementById('ov-week-info');
-  subEl.innerHTML = `Woche ${prog.num} • <span class="ph-sub-accent">${wStatus.done} von ${wStatus.planned||plan.length}</span> Gym Sessions absolviert`;
-
   // Die Herocard „Heute" der Uebersicht ist am 04.10.2026 entfallen (Leonard-Wunsch, v428).
   ensureTimerActive();
 
@@ -1488,7 +1461,7 @@ function renderRecentSessions() {
     const dayName = _einheitName(w, allDays);
     return `<div class="sess-v2-row" onclick="showHistDetail(${i})">
       <div class="sess-v2-info">
-        <div class="sess-v2-name">${pd(dayName)}</div>
+        <div class="sess-v2-name">${pd(escapeHtml(dayName))}</div>
         <div class="sess-v2-meta">${fmtDateShort(w.startTs)} • ${fmtDur(w.duration)}</div>
       </div>
       <div class="sess-v2-arrow">›</div>
@@ -1642,7 +1615,8 @@ function syncActiveWorkoutWithPlanDay(planDayId) {
 
   const planExIds = new Set(planDay.exercises.map(pe => pe.exId));
   // 1) Übungen aus aktivem Workout entfernen, die nicht mehr im Plan sind
-  wo.exercises = wo.exercises.filter(ae => planExIds.has(ae.exId));
+  // (`zusatz` = nur in dieser Session hinzugefuegt, siehe `addExToWorkout` — die bleibt stehen)
+  wo.exercises = wo.exercises.filter(ae => ae.zusatz || planExIds.has(ae.exId));
 
   // 2) Existierende Übungen updaten (targetReps + Sätze auffüllen, nie kürzen)
   const activeMap = {};
@@ -1706,7 +1680,7 @@ function startWorkout(dayId) {
   if (DB.getActive()) {
     confirmAction('Es läuft bereits eine Gym Session',
       'Es läuft noch eine Gym Session. Neu starten? Die aktuelle wird verworfen.',
-      () => { stopTimer(); DB.clearActive(); _doStartWorkout(dayId); },
+      () => { stopTimer(); stopRestTimer(); DB.clearActive(); _doStartWorkout(dayId); },
       { danger: true, confirmLabel: 'Neu starten' }
     );
     return;
@@ -1847,7 +1821,7 @@ function runVerschiebungen(mo, geplantMap) {
     return !!g && !g.uebersprungen;
   });
   if (!geplant.length) return leer;
-  const von = woMo.getTime(), bis = von + WOCHE_MS - 1;
+  const von = woMo.getTime(), bis = _wochenEndeMs(woMo);
   const proTag = {};
   DB.getRuns().forEach(l => {
     const [y, m, d] = l.date.split('-').map(Number);
@@ -1952,9 +1926,7 @@ function buildRunPlanCard(onTap, plan, opts) {
   const wochen = runPlanWochen(p);
   let progress = '';
   if (laeuft) {
-    const monStart = new Date(p.startDate); monStart.setHours(0, 0, 0, 0);
-    monStart.setDate(monStart.getDate() - ((monStart.getDay() + 6) % 7));
-    const num = Math.min(Math.max(Math.floor((Date.now() - monStart.getTime()) / WOCHE_MS) + 1, 1), wochen || 1);
+    const num = Math.min(Math.max(_planWocheNr(p, new Date()), 1), wochen || 1);
     const pct = Math.round(num / (wochen || 1) * 100);
     progress = `<div class="ppv-progress">
       <span class="ppv-wk">Woche ${num} / ${wochen}</span>
@@ -1976,11 +1948,6 @@ function buildRunPlanCard(onTap, plan, opts) {
     <div class="ppv-strip">${strip}</div>
   </div>`;
 }
-
-
-
-
-
 
 // Karte der LAUFENDEN Einheit. Seit dem 06.09.2026 gibt es hier keinen Vorschau-Modus mehr —
 // Vorschau und Ruhetag laufen ueber `buildHeuteHero`. Bewusst OHNE Laufteil: Waehrend eines
@@ -2177,7 +2144,7 @@ function _heuteGymEinheit(planDay, selDay) {
   const amTag = ws.find(x => x.w.startTs >= von.getTime() && x.w.startTs < von.getTime() + TAG_MS);
   if (amTag) return amTag;
   if (!selDay.verschoben) return null;
-  return ws.find(x => x.w.startTs >= mo.getTime() && x.w.startTs < mo.getTime() + WOCHE_MS) || null;
+  return ws.find(x => x.w.startTs >= mo.getTime() && x.w.startTs <= _wochenEndeMs(mo)) || null;
 }
 // Laufknopf der Uebersicht in „Variante B" (v466): Er nennt das Ziel („8 km laufen") und nach dem
 // Lauf das Ergebnis („8.2 km gelaufen", Tipp → Detailansicht). Uebersprungen und ungeplant grau.
@@ -2471,9 +2438,7 @@ function _renderGymSeite() {
   } else {
     // Seite „Gym" — die Laufhaelfte steht drueben auf der Seite „Laufen".
     wrap.innerHTML = buildHeuteHero(null, selDay, { sport: 'gym' });
-    // Hoehe und Hantel wie in der Uebersicht ausrichten — die Karte soll dort und hier
-    // identisch aussehen.
-    }
+  }
   // v570: Titel als Abschnittskopf ueber der Karte. v587 (Leonard-Wunsch): AUSNAHME laufende
   // Gym Session — Name des Gymtags und Uhr bleiben IN der Karte (Kartentitel wie vor v570);
   // die Karte steht trotzdem in einem Abschnitt (gleiche Abstaende), nur ohne Kopf.
@@ -2491,7 +2456,7 @@ function _renderGymSeite() {
     renderActiveWorkout();
     // Active-Mode: Button schreibt in Workout + Plan-Tag (wie bisher)
     addWrap.style.display = '';
-    addWrap.innerHTML = `<button class="btn btn-ghost btn-full" onclick="openAddExModal('active')">+ Übung hinzufügen</button>`;
+    addWrap.innerHTML = `<button class="btn btn-ghost btn-full" onclick="openAddExModal()">+ Übung hinzufügen</button>`;
     if (!timerInterval) startTimer();
   } else if (planDay) {
     // v481: keine Vorschau der Uebungskarten mehr — seit v497 (Leonard-Wunsch) wieder, aber nur
@@ -2501,7 +2466,7 @@ function _renderGymSeite() {
     // KEIN Knopf „Uebung zum Trainingstag hinzufuegen“ mehr auf der Seite „Gym“
     // (Leonard-Wunsch 08.09.2026). Uebungen kommen ueber die Seite „Gymtage“ im Plan-Tab
     // dazu; der Knopf der LAUFENDEN Einheit („+ Uebung hinzufuegen“) bleibt, der schreibt
-    // in die Einheit selbst. Damit hat `openAddExModal('preview')` keinen Aufrufer mehr.
+    // in die Einheit selbst.
     addWrap.style.display = 'none';
     addWrap.innerHTML = '';
     stopTimer();
@@ -2740,11 +2705,11 @@ function renderPreviewWorkout(planDay, mode = 'preview', containerId = 'active-e
             ${zelle(si, 'weight', s.weight)}
           </div>`).join('');
     return `<div class="aex-v2 ${collapsedCls}" id="aex-${ei}" data-ex="${exIdKey}" style="--c:${col.c}"
-                 ${_aexZiehAttribute(ei, `'${mode}','${planDay.id}'`)}>
-      ${_aexKopfOeffnen(exIdKey)}
+                 ${editierbar ? _aexZiehAttribute(ei, `'${mode}','${planDay.id}'`) : ''}>
+      ${_aexKopfOeffnen(exIdKey, editierbar)}
         <div class="aex-fig-huelle">${figKleinHTML(ex.id, 'aex-fig')}<div class="aex-v2-num">${ei+1}</div></div>
         <div class="aex-v2-info">
-          <div class="aex-v2-name">${ex.name}</div>
+          <div class="aex-v2-name">${escapeHtml(ex.name)}</div>
           ${lastStr ? `<div class="aex-v2-last">${lastStr}</div>` : ''}
         </div>
         <span class="aex-v2-chev">${AEX_CHEV_SVG}</span>
@@ -2757,7 +2722,7 @@ function renderPreviewWorkout(planDay, mode = 'preview', containerId = 'active-e
         <div class="aex-v2-notes-col">
           <div class="aex-v2-notes">
             <textarea class="aex-v2-notes-area" data-ex-id="${ex.id}" placeholder="Notizen"
-                      onchange="saveExerciseNote('${ex.id}', this.value)">${ex.notes || ''}</textarea>
+                      onchange="saveExerciseNote('${ex.id}', this.value)">${escapeHtml(ex.notes || '')}</textarea>
           </div>
         </div>
       </div>
@@ -2896,7 +2861,7 @@ function renderActiveWorkout() {
       ${_aexKopfOeffnen(exIdKey)}
         <div class="aex-fig-huelle">${figKleinHTML(ex.exId || ex.id, 'aex-fig')}<div class="aex-v2-num${stateCls ? '' : ' offen'}">${ei+1}</div></div>
         <div class="aex-v2-info">
-          <div class="aex-v2-name">${ex.name}</div>
+          <div class="aex-v2-name">${escapeHtml(ex.name)}</div>
           ${lastRoh ? `<div class="aex-v2-last">${lastRoh}${diffStr ? ` ${diffStr}` : ''}</div>` : ''}
           ${cmpStr}
         </div>
@@ -2914,7 +2879,7 @@ function renderActiveWorkout() {
         <div class="aex-v2-notes-col">
           <div class="aex-v2-notes">
             <textarea class="aex-v2-notes-area" data-ex-id="${ex.exId || ex.id}" placeholder="Notizen"
-                      onchange="updateNotes(${ei},this.value)">${(getEx(ex.exId || ex.id)?.notes) || ''}</textarea>
+                      onchange="updateNotes(${ei},this.value)">${escapeHtml(getEx(ex.exId || ex.id)?.notes || '')}</textarea>
           </div>
         </div>
       </div>
@@ -3299,6 +3264,17 @@ function updateNotes(ei, value) {
   DB.saveActive(wo);
 }
 
+// Feiert die Bestleistung einer komplett abgehakten Uebung, einmal je Session. Aus
+// `toggleSetDone` (letzter Satz) und `toggleExDone` (ganze Uebung auf einmal).
+function _bestleistungFeiern(ex, wo) {
+  if (ex.prCelebrated) return;
+  const best = _uebungMaxKg(ex, wo);   // bewegte Last (v537)
+  const prevBest = getExercisePR(ex.exId || ex.id) || 0;   // aus GESPEICHERTEN Einheiten
+  if (!(best > 0 && best > prevBest)) return;
+  ex.prCelebrated = true;
+  celebratePR(ex.name, best, prevBest);
+}
+
 function toggleExDone(ei, checked) {
   const wo = DB.getActive();
   if (!wo) return;
@@ -3313,6 +3289,8 @@ function toggleExDone(ei, checked) {
   if (checked) {
     const exId = wo.exercises[ei].exId || wo.exercises[ei].id;
     expandedAexIds.delete(exId);
+    _bestleistungFeiern(wo.exercises[ei], wo);
+    stopRestTimer();   // kein Satz mehr offen — wie beim Abhaken des letzten Satzes
   }
   DB.saveActive(wo);
   renderWorkoutsScreen();
@@ -3352,14 +3330,7 @@ function toggleSetDone(ei, si) {
   // Bestleistung feiern, sobald die ÜBUNG komplett steht — nicht nach jedem einzelnen
   // Satz. Zwischen den Sätzen wäre die Animation eine Unterbrechung; am Ende der Übung
   // ist sie der Abschluss. Gewertet wird der schwerste Satz der Übung.
-  if (allDone && !ex.prCelebrated) {
-    const best = _uebungMaxKg(ex, wo);   // bewegte Last (v537)
-    const prevBest = getExercisePR(exId) || 0;   // bestes Gewicht aus GESPEICHERTEN Einheiten
-    if (best > 0 && best > prevBest) {
-      ex.prCelebrated = true;
-      celebratePR(ex.name, best, prevBest);
-    }
-  }
+  if (allDone) _bestleistungFeiern(ex, wo);
 
   DB.saveActive(wo);
   // ACHTUNG Reihenfolge: `ensureTimerActive` liest den Zustand aus dem Speicher — erst nach
@@ -3374,7 +3345,7 @@ function toggleSetDone(ei, si) {
   // mehr abzuwarten — dort folgt der Wechsel zur nächsten Übung, nicht die nächste Wdh.
   const stillOpen = ex.sets.some(s => !s.done);
   if (nowDone && stillOpen) startRestTimer(exId, ex.name);
-  else if (allDone) stopRestTimer(true);   // letzten Satz früher abgehakt → laufende Pause beenden
+  else if (allDone) stopRestTimer();   // letzten Satz früher abgehakt → laufende Pause beenden
   // Übung fertig → nächste offene Card aufklappen (gleiche Mechanik wie beim Erledigt-Haken)
   if (allDone) setTimeout(() => { expandNextExercise(); }, 50);
 }
@@ -3501,7 +3472,7 @@ let restState = null;     // { exId, name, endTs, total, interval }
 function startRestTimer(exId, name) {
   hideRestDone();
   const total = REST_DEFAULT_SEC;
-  stopRestTimer(/*silent*/ true);
+  stopRestTimer();
   restState = { exId, name: name || '', endTs: Date.now() + total * 1000, total, interval: null };
   renderRestBar();
   restState.interval = setInterval(tickRestTimer, 250);
@@ -3673,18 +3644,17 @@ function tickRestTimer() {
   if (left <= 0) {
     if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
     playRestDoneSound();
-    stopRestTimer(true);
+    stopRestTimer();
     showRestDone();
     return;
   }
   renderRestBar();
 }
 
-function stopRestTimer(silent) {
+function stopRestTimer() {
   if (restState && restState.interval) clearInterval(restState.interval);
   restState = null;
   renderRestBar();
-  if (!silent) { /* Ende ohne Toast — die Vibration reicht, der Blick ist auf der Hantel */ }
 }
 
 // Laufende Pause verlängern/verkürzen — gilt nur für diese eine Pause.
@@ -3764,7 +3734,7 @@ function unskipExercise(ei) {
 }
 
 // Drag-and-Drop für Detail-Cards im Workouts-Tab (Active + Vorschau)
-let aexDragState = null; // { mode: 'active'|'preview', dayId?: string, fromIdx: number }
+let aexDragState = null; // { mode: 'active'|'libday', dayId?: string, fromIdx: number }
 // Sortieren der Uebungskarten per Ziehen (nur mit der Maus — HTML5-Drag gibt es auf iOS
 // nicht). `startArgs` wird hinter dem Index an `aexDragStart` gereicht (Modus, ggf. Tag-Id).
 function _aexZiehAttribute(ei, startArgs) {
@@ -3776,7 +3746,8 @@ function _aexZiehAttribute(ei, startArgs) {
 }
 // Oeffnendes Tag des Kartenkopfs: Tipp klappt auf/zu; gezogen wird nur, solange der Finger bzw.
 // die Maus auf dem Kopf liegt (einen sichtbaren Griff gibt es seit dem 01.09.2026 nicht mehr).
-function _aexKopfOeffnen(exIdKey) {
+function _aexKopfOeffnen(exIdKey, ziehbar = true) {
+  if (!ziehbar) return `<div class="aex-v2-header" onclick="toggleAexCollapse('${exIdKey}', event)">`;
   return `<div class="aex-v2-header" onclick="toggleAexCollapse('${exIdKey}', event)"
            onpointerdown="event.currentTarget.closest('.aex-v2').draggable=true"
            onpointerup="event.currentTarget.closest('.aex-v2').draggable=false">`;
@@ -3824,15 +3795,6 @@ function aexDrop(e, targetIdx) {
       if (insertIdx > wo.exercises.length) insertIdx = wo.exercises.length;
       wo.exercises.splice(insertIdx, 0, moved);
       DB.saveActive(wo);
-    }
-  } else if (aexDragState.mode === 'preview' && aexDragState.dayId) {
-    const plan = DB.getPlan();
-    const day = plan.find(d => d.id === aexDragState.dayId);
-    if (day) {
-      const [moved] = day.exercises.splice(fromIdx, 1);
-      if (insertIdx > day.exercises.length) insertIdx = day.exercises.length;
-      day.exercises.splice(insertIdx, 0, moved);
-      DB.savePlan(plan);
     }
   } else if (aexDragState.mode === 'libday' && aexDragState.dayId) {
     const days = DB.getTrainingDays();
@@ -4002,15 +3964,8 @@ function togglePauseWorkout() {
   else if (currentScreen === 'workouts') renderWorkoutsScreen();
 }
 
-// wenn der User dort gerade in einem Modus arbeitet.
-// Context bestimmt, wo die Uebung beim Klick landet.
-// 'active'  → in den aktiven Workout-Eintrag + verlinkten Plan-Tag (wie bisher)
-// 'preview' → nur in den Plan-Tag des im Workouts-Tab gerade selektierten Tages (kein Workout aktiv)
-let addExContext = 'active'; // 'active' (laufende Einheit) | 'libday' (Trainingstag-Detail)
-
-function openAddExModal(context) {
-  // Kontext speichern — Default 'active' fuer Rueckwaerts-Kompatibilitaet
-  addExContext = (context === 'libday') ? 'libday' : 'active';
+// Uebung zur LAUFENDEN Session hinzufuegen (Gymtage: `openAddToPlanModal`).
+function openAddExModal() {
   document.getElementById('add-ex-search').value = '';
   renderAddExList('');
   openModal('modal-add-ex');
@@ -4029,11 +3984,10 @@ function toggleAddExGroup(muscleKey) {
 function renderAddExList(q) {
   const exs = DB.getExercises();
   const query = (q || '').trim().toLowerCase();
-  const byType = exs;
   // Dann optional nach Suchtext filtern
   const filtered = query
-    ? byType.filter(e => e.name.toLowerCase().includes(query))
-    : byType;
+    ? exs.filter(e => e.name.toLowerCase().includes(query))
+    : exs;
 
   // Gruppieren nach Muskelgruppe (in MUSCLE_ORDER-Reihenfolge), innerhalb alphabetisch
   const byMuscle = {};
@@ -4060,7 +4014,7 @@ function renderAddExList(q) {
       const col = muscleColor(e.muscle);
       return `<div class="sheet-item mit-fig" style="--c:${col}" onclick="addExToWorkout('${e.id}')">
         ${figKleinHTML(e.id, 'liste-fig')}
-        <div style="flex:1;min-width:0"><div class="sheet-item-name">${e.name}</div><div class="sheet-item-sub">${muscleName(e.muscle)}</div></div>
+        <div style="flex:1;min-width:0"><div class="sheet-item-name">${escapeHtml(e.name)}</div><div class="sheet-item-sub">${muscleName(e.muscle)}</div></div>
         <span style="color:var(--accent);font-size:calc(23px / var(--skala))">+</span>
       </div>`;
     }).join('');
@@ -4080,29 +4034,10 @@ function renderAddExList(q) {
 function addExToWorkout(exId) {
   const ex = getEx(exId); if (!ex) return;
 
-  // Preview-Kontext: Workouts-Tab zeigt einen Plan-Tag in der Vorschau (kein laufendes Workout).
-  // Uebung NUR in den Plan-Tag eintragen, kein DB.saveActive.
-  if (addExContext === 'libday') {
-    // Trainingstag-Bibliothek: Uebung dem aktuell bearbeiteten Lib-Tag hinzufuegen.
-    const days = DB.getTrainingDays();
-    const day = days.find(d => d.id === editingLibDayId);
-    if (!day) { closeModal('modal-add-ex'); showToast('Trainingstag nicht gefunden'); return; }
-    if ((day.exercises || []).some(pe => pe.exId === exId)) {
-      closeModal('modal-add-ex'); showToast(`${ex.name} ist bereits im Trainingstag`); return;
-    }
-    day.exercises = day.exercises || [];
-    day.exercises.push({ exId, targetSets: 3, targetReps: 8 });
-    DB.saveTrainingDays(days);
-    closeModal('modal-add-ex');
-    renderLibDayDetail();
-    showToast(`${ex.name} zum Trainingstag hinzugefügt`);
-    return;
-  }
-
   // Active-Kontext (Default): Uebung NUR der laufenden Einheit hinzufuegen.
   const wo = DB.getActive();
   if (!wo) {
-    // Defensive: openAddExModal('active') ohne laufendes Workout — abbrechen
+    // Defensive: openAddExModal() ohne laufendes Workout — abbrechen
     closeModal('modal-add-ex');
     showToast('Keine laufende Gym Session');
     return;
@@ -4111,7 +4046,7 @@ function addExToWorkout(exId) {
   wo.exercises.push({
     exId, id:exId, name:ex.name, targetSets:3, targetReps:8,
     sets: buildSetsForExercise(exId, [{reps:'8',weight:''},{reps:'8',weight:''},{reps:'8',weight:''}]),
-    notes:'', done:false
+    notes:'', done:false, zusatz: true
   });
   DB.saveActive(wo);
   // Die Uebung bleibt in DIESER Einheit. Sie wandert seit dem 13.09.2026 NICHT mehr in den
@@ -4132,7 +4067,7 @@ function finishWorkout() {
   stopTimer();
   // Card-Collapse-State leeren — die erste Übung der nächsten Einheit wird beim Start geöffnet
   expandedAexIds.clear();
-  stopRestTimer(true);
+  stopRestTimer();
   const duration = Math.floor(getElapsedMs(wo) / 1000);
   // Leere Sätze verwerfen; Übungen ganz ohne eingetragene Sätze fallen aus der Einheit
   const cleanEx = wo.exercises
@@ -4210,7 +4145,7 @@ function renderWorkoutSummary(wo, prevWorkouts, setChanges) {
          <div class="pr-card-val">${fmtKg(topPR.weight)}${kgZusatz(topPR.exId)}</div>
          <div class="pr-card-name">${escapeHtml(topPR.name)}</div>
          <div class="pr-card-foot">${topPR.prev > 0 ? `+${fmtKg(topPR.weight - topPR.prev)} kg zum bisherigen Rekord` : 'Erster Eintrag für diese Übung'}</div>
-         <button class="pr-card-btn" onclick="sharePRCard('${escapeHtml(String(topPR.name)).replace(/'/g, "\\'")}',${topPR.weight},${topPR.prev || 0},${wo.startTs})">Als Bild sichern</button>
+         <button class="pr-card-btn" onclick="sharePRCard(${escapeHtml(JSON.stringify(String(topPR.name)))},${topPR.weight},${topPR.prev || 0},${wo.startTs})">Als Bild sichern</button>
        </div>`
     : '';
 
@@ -4218,9 +4153,9 @@ function renderWorkoutSummary(wo, prevWorkouts, setChanges) {
   const restPRs = prs.filter(p => p !== topPR);
   const prHTMLBlock = prs.length
     ? `${prCardHTML}
-       ${restPRs.length ? `<div class="sum-pr-head">${restPRs.length === 1 ? 'Außerdem' : 'Außerdem'}</div>` : ''}
+       ${restPRs.length ? `<div class="sum-pr-head">Außerdem</div>` : ''}
        <div class="sum-pr-list">${restPRs.map(p => {
-         const prev = p.prev > 0 ? ` <span class="sum-pr-prev">statt ${p.prev} kg</span>` : '';
+         const prev = p.prev > 0 ? ` <span class="sum-pr-prev">statt ${fmtKg(p.prev)} kg</span>` : '';
          return `<div class="sum-pr-row">${figKleinHTML(p.exId, 'liste-fig')}<span class="sum-pr-name">${escapeHtml(p.name)}</span>
                  <span class="sum-pr-val">${fmtKg(p.weight)}${kgZusatz(p.exId)}${prev}</span></div>`;
        }).join('')}</div>`
@@ -4230,7 +4165,7 @@ function renderWorkoutSummary(wo, prevWorkouts, setChanges) {
   // eine stille Planänderung wäre eine unangenehme Überraschung beim nächsten Mal.
   const setChangeHTML = (setChanges && setChanges.length)
     ? `<div class="sum-planupd">
-         <div class="sum-planupd-head">Trainingstag angepasst</div>
+         <div class="sum-planupd-head">Gymtag angepasst</div>
          ${setChanges.map(c => `<div class="sum-planupd-row">${escapeHtml(c.name)}: <strong>${c.after} ${c.after === 1 ? 'Satz' : 'Sätze'}</strong> statt ${c.before} — gilt ab der nächsten Gym Session</div>`).join('')}
        </div>`
     : '';
@@ -4314,7 +4249,7 @@ function discardWorkout() {
           _woUebergangVormerken('ende');
         }
         stopTimer();
-        stopRestTimer(true);
+        stopRestTimer();
         DB.clearActive();
         syncWorkoutActiveUI();
         expandedAexIds.clear();   // Card-Collapse-State leeren — naechstes Workout startet sauber
@@ -4332,8 +4267,6 @@ function discardWorkout() {
 // ═══════════════════════════════════════════════
 
 let histRangeDays = 30;
-
-// ueber App-Restart hinweg merkt.
 
 function openHistRangeDropdown() {
   // aktive Auswahl visuell markieren
@@ -4400,7 +4333,6 @@ const RUN_SHEET_ID = '1YJ3ke8Z2jS1KdJlKOnukUStMgvqqppnktAb8UVHDdgk';
 // Sicherung eine neue Zustimmung — und solange der Bereich im Google-Projekt nicht
 // freigeschaltet ist, waere die Drive-Sicherung mit kaputt.
 const RUN_SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
-const RUN_TOKEN_KEY = 'ft_run_token_exp';
 
 const WOCHENTAGE_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 // Ausgeschriebene Namen nach demselben Index (0=Mo). `dayFullName` geht ueber den `dayKey`
@@ -4424,7 +4356,6 @@ function runInit() {
   runTokenClient = google.accounts.oauth2.initTokenClient({
     client_id: DRIVE_CLIENT_ID, scope: RUN_SCOPE, callback: () => {},
   });
-  try { runTokenExp = Number(sessionStorage.getItem(RUN_TOKEN_KEY) || 0); } catch (_) {}
 }
 
 // Wie driveRequestToken: MUSS immer enden. Google Identity ruft in der installierten PWA
@@ -4441,7 +4372,6 @@ function runRequestToken({ interactive = true } = {}) {
       if (r.error) return ende(reject, new Error(`Zugriff verweigert (${r.error})`));
       runToken = r.access_token;
       runTokenExp = Date.now() + (Number(r.expires_in || 3600) - 60) * 1000;
-      try { sessionStorage.setItem(RUN_TOKEN_KEY, String(runTokenExp)); } catch (_) {}
       ende(resolve, runToken);
     };
     runTokenClient.error_callback = (e) => ende(reject, new Error(`Google-Anmeldung nicht möglich (${(e && (e.type || e.message)) || 'unbekannt'})`));
@@ -4804,10 +4734,6 @@ function fmtMin(v) {
 //   • Trainings-Tab, Seite „Laufen"  → Ueberblick ueber die gelaufenen Einheiten
 //   • Plaene-Tab, Seite „Laufplan"   → Laufplanverwaltung
 
-// Ausgewaehlter Wochentag auf der Seite „Laufen". Vorbelegt mit HEUTE — dieselbe Bedienung
-// wie im Gymteil (`selectedWorkoutDayIdx`), nur fuer die Laufseite.
-let selectedRunDayIdx = null;   // seit v448 immer heute (keine Tagesauswahl mehr auf der Seite)
-
 // Die LAEUFE DIESER WOCHE als Liste unter den Summen der Karte „Diese Woche"
 // (21.09.2026, Leonard-Wunsch „Variante A"): auf einen Blick, was die Woche bringt —
 // UNABHAENGIG vom gewaehlten Tag im Laufwochenplan. Ersetzt die fruehere Tageskarte des
@@ -4829,7 +4755,7 @@ function _laufBezugKm() {
   let max = 0;
   const merke = km => { const k = Number(km) || 0; if (k > max) max = k; };
   if (p) {
-    (p.units || []).forEach(u => merke(u.km));
+    (p.units || []).forEach(u => { if ((p.runDays || []).includes(u.dayIdx)) merke(u.km); });
     const wochen = runPlanWochen(p);
     const von = runEinheitDatum(p, 1, 0).getTime();
     const bis = runEinheitDatum(p, wochen, 6).getTime() + TAG_MS - 1;
@@ -4904,10 +4830,6 @@ function laufWochenZeilen(mo, istAktuell, maxKm) {
     const soll = istKm ? fmtKm(lauf.km)
       : !gepl ? '<span class="lauf-wz-leer">Nicht geplant</span>'
       : (vorgabe || '<span class="lauf-wz-leer">Ohne Vorgabe</span>');
-    // Die Zonen-Pille ist seit v470 ueberall entfallen (Leonard-Wunsch); der Name `zone` haelt
-    // nur noch den Hinweis „vorgezogen"/„nachgeholt".
-    // Der Hinweis „vorgezogen"/„nachgeholt" ist seit v476 entfallen (Leonard-Wunsch); `zone` bleibt leer.
-    const zone = '';
     // HEUTE steht seit dem 22.09.2026 nicht mehr als Wort rechts, sondern als dasselbe gruene
     // Feld hinter der Scheibe, das die Wochenplan-Karte fuer den heutigen Tag nutzt
     // (`.ppv-col.today`, Leonard-Wunsch).
@@ -4922,7 +4844,7 @@ function laufWochenZeilen(mo, istAktuell, maxKm) {
     const inhalt = `${feldHTML}
       <div class="lauf-wz-rechts">
         <div class="lauf-wz-oben">
-          <div class="lauf-wz-mitte"><div class="lauf-wz-soll">${soll}${zone}${u && u.note ? NOTIZ_ICON : ''}</div></div>
+          <div class="lauf-wz-mitte"><div class="lauf-wz-soll">${soll}${u && u.note ? NOTIZ_ICON : ''}</div></div>
           ${ist ? `<span class="lauf-wz-ist${verpasst ? ' verpasst' : ''}">${ist}</span>` : ''}
           {{CHEV}}
         </div>
@@ -4963,7 +4885,6 @@ function _wzKnopf(klasse, tipp, inhalt) {
 // Lauf; die Einheit traegt dafuer „vorgezogen"/„nachgeholt".
 function gymWochenZeilen() {
   const tage = getCurrentWeekDays();
-  const mo = tage[0].date;
   const alleTage = DB.getTrainingDays();
   const ws = DB.getWorkouts();
   const todayIdx = tage.findIndex(t => t.isToday);
@@ -5342,9 +5263,9 @@ function _laufKmDaten(plan, nurPlan) {
   const geplantTage = nurPlan ? {} : runGeplanteTage();
   return Array.from({ length: wochen }, (_, i) => {
     const mo = runEinheitDatum(plan, i + 1, 0);
-    const von = mo.getTime(), bis = von + WOCHE_MS - 1;
+    const von = mo.getTime(), bis = _wochenEndeMs(mo);
     let geplant = 0, gelaufen = 0, laeufe = 0;
-    (plan.units || []).forEach(u => { if (Number(u.week) === i + 1) geplant += Number(u.km) || 0; });
+    (plan.units || []).forEach(u => { if (Number(u.week) === i + 1 && (plan.runDays || []).includes(u.dayIdx)) geplant += Number(u.km) || 0; });
     runs.forEach(l => {
       const [y, m, d] = l.date.split('-').map(Number);
       const t = new Date(y, m - 1, d).getTime();
@@ -5655,7 +5576,7 @@ function _gymVorVolumen(ws, planDayId, vorTs) {
 
 // Zeilen einer Woche als Daten (Volumen erst danach in Balken umgerechnet — der Bezug haengt am
 // ganzen Plan).
-function _gymWochenZeilenDaten(mo, istAktuell, planIndex, ws, tageById) {
+function _gymWochenZeilenDaten(mo, planIndex, ws, tageById) {
   const heuteMs = (() => { const h = new Date(); h.setHours(0, 0, 0, 0); return h.getTime(); })();
   const byDay = {};
   ws.forEach(w => { byDay[_dayKeyOf(w.startTs)] = true; });
@@ -5664,9 +5585,9 @@ function _gymWochenZeilenDaten(mo, istAktuell, planIndex, ws, tageById) {
   const zeilen = [];
   for (let i = 0; i < 7; i++) {
     const d = new Date(mo); d.setDate(mo.getDate() + i);
-    const von = d.getTime(), bis = von + TAG_MS - 1;
+    const von = d.getTime(), tagKey = _dayKeyOf(von);
     const info = _calPlanInfo(d, planIndex);
-    const einheiten = ws.map((w, wi) => ({ w, wi })).filter(x => x.w.startTs >= von && x.w.startTs <= bis)
+    const einheiten = ws.map((w, wi) => ({ w, wi })).filter(x => _dayKeyOf(x.w.startTs) === tagKey)
       .sort((a, b) => a.w.startTs - b.w.startTs);
     einheiten.forEach(({ w, wi }) => {
       zeilen.push({ i, zustand: 'gelaufen', name: _einheitName(w, alleTage),
@@ -5721,7 +5642,7 @@ function renderGymWoche(aktivLaeuft) {
   const tageById = {};
   DB.getTrainingDays().forEach(t => { tageById[t.id] = t; });
   planIndex.forEach(p => (p.days || []).forEach(t => { if (t && !tageById[t.id]) tageById[t.id] = t; }));
-  const wochen = montage.map(mo => ({ mo, zeilen: _gymWochenZeilenDaten(mo, mo.getTime() === heuteMo.getTime(), planIndex, ws, tageById) }));
+  const wochen = montage.map(mo => ({ mo, zeilen: _gymWochenZeilenDaten(mo, planIndex, ws, tageById) }));
   const todayIdx = (new Date().getDay() + 6) % 7;
   const seitenHTML = wochen.map(w => {
     const ist = w.mo.getTime() === heuteMo.getTime();
@@ -5736,7 +5657,7 @@ function renderGymWoche(aktivLaeuft) {
   // v492 (Leonard-Wunsch, wie v491 beim Lauf): Die LAUFENDE Woche zaehlt schon als abgeschlossen,
   // sobald kein Plantag mehr offen ist (alle trainiert, verschoben abgedeckt oder verpasst).
   _gymWochenDaten = wochen.map(w => {
-    const von = w.mo.getTime(), bis = von + WOCHE_MS - 1;
+    const von = w.mo.getTime(), bis = _wochenEndeMs(w.mo);
     const vol = ws.filter(x => x.startTs >= von && x.startTs <= bis).reduce((a, x) => a + calcVolume(x), 0);
     const fertig = von === heuteMo.getTime() && w.zeilen.length > 0 && !w.zeilen.some(z => z.zustand === 'offen');
     return { mo: w.mo, vol, vorbei: von < heuteMo.getTime() || fertig, rest: _istRestWoche(plan, w.mo) };
@@ -5944,7 +5865,7 @@ function _gymVolDaten(plan) {
   const ws = DB.getWorkouts();
   const out = [];
   for (let m = new Date(erst); m <= letzt; m.setDate(m.getDate() + 7)) {
-    const von = m.getTime(), bis = von + WOCHE_MS - 1;
+    const von = m.getTime(), bis = _wochenEndeMs(m);
     const vol = ws.filter(x => x.startTs >= von && x.startTs <= bis).reduce((a, x) => a + calcVolume(x), 0);
     // v493 (Leonard-Wunsch): wie auf der Seite „Gym" (v492) — die laufende Woche zaehlt schon,
     // sobald in ihrer Wochenliste kein Plantag mehr offen ist.
@@ -5952,7 +5873,7 @@ function _gymVolDaten(plan) {
     if (von === heuteMo) {
       const tageById = {};
       DB.getTrainingDays().forEach(t => { tageById[t.id] = t; });
-      const zeilen = _gymWochenZeilenDaten(new Date(m), true, _calPlanIndex(), ws, tageById);
+      const zeilen = _gymWochenZeilenDaten(new Date(m), _calPlanIndex(), ws, tageById);
       vorbei = zeilen.length > 0 && !zeilen.some(z => z.zustand === 'offen');
     }
     out.push({ mo: new Date(m), vol, vorbei, rest: _istRestWoche(plan, m) });
@@ -5979,13 +5900,12 @@ function renderLaufKalenderSeite() {
   const el = document.getElementById('wo-view-laufen');
   if (!el) return;
   // Die Wochenplan-Karte ist entfallen (v448, Leonard-Wunsch) — die Herocard zeigt heute.
-  selectedRunDayIdx = (new Date().getDay() + 6) % 7;
   // Herocard direkt unter dem Wochenplan — dieselbe Stelle wie im Gymteil
   // (Leonard-Wunsch 06.09.2026).
   // Schon gelaufen → grauer Knopf (27.09.2026, Leonard-Wunsch) — hier fuer den GEWAEHLTEN Tag.
   // Anders als der Gymknopf auf der Nachbarseite, der gruen bleibt (Regel vom 12.09.2026).
   const hero = `<div id="wo-lauf-hero">${buildHeuteHero(null, null,
-    { sport: 'lauf', runIdx: selectedRunDayIdx, erledigtGrau: true, inhaltKnopf: true })}</div>`;   // v473: Knopf wie in der Uebersicht
+    { sport: 'lauf', erledigtGrau: true, inhaltKnopf: true })}</div>`;   // v473: Knopf wie in der Uebersicht
   // Die Wochenkarte: eine Seite je Woche des laufenden Laufplans, waagerecht wischbar.
   const plan = runPlanAktiv();
   const heuteMo = _laufWochenMontag(new Date());
@@ -6016,7 +5936,8 @@ function renderLaufKalenderSeite() {
   // eine andere als die laufende Woche im Bild ist. Dieselbe runde Form mit Kreispfeil wie im
   // Kopf des Uebersichts-Kalenders (`.cal-reset-btn`) — die App kennt damit nur EIN Zeichen fuer
   // „zurueck zur aktuellen Ansicht".
-  const woche = `<div class="chart-card-v2 lauf-wochen-karte${laufKmDiagrammHTML(plan) ? ' klappt' : ''}"
+  const kmHTML = laufKmDiagrammHTML(plan);
+  const woche = `<div class="chart-card-v2 lauf-wochen-karte${kmHTML ? ' klappt' : ''}"
        onclick="wochenKarteTipp(event, 'lauf')">
     <div class="chart-card-v2-head">
       ${titelHTML}
@@ -6029,8 +5950,8 @@ function renderLaufKalenderSeite() {
       <span class="cal-sticky-anchor" aria-hidden="true"></span>
       ${seitenHTML}
     </div>
-    ${_wochenAnzeigeHuelle(anzeige, !!laufKmDiagrammHTML(plan))}
-    ${laufKmDiagrammHTML(plan)}
+    ${_wochenAnzeigeHuelle(anzeige, !!kmHTML)}
+    ${kmHTML}
   </div>`;
 
   // Die Tageskarte des gewaehlten Tags ist am 21.09.2026 entfallen (Leonard-Wunsch) — die
@@ -6191,8 +6112,7 @@ function renderRunPlanDetail() {
         <span class="mehr-section-title lp-km-schnitt" id="lp-ist-schnitt" onclick="toggleSchnittLinie(event)" role="button" title="Durchschnittslinie ein-/ausblenden">${_kmSchnittText(_kmSchnitt(_laufKmDaten(p, false), false))}</span>
       </div>
       <div class="mehr-card lp-km-karte">${laufKmDiagrammHTML(p, 'lpIst')}</div>
-    </div>` : ''}
-    </div>`;
+    </div>` : ''}`;
   renderTrainingCalendar('lcal', 'lp-cal-card');   // v565: Laufkalender des Plans
   _archivKnopfSetzen('runplan-archiv-knopf', p.archived);   // v569
   _zeichneLpKmDiagramm();
@@ -7672,7 +7592,7 @@ function showCalDay(key, id) {
       // bleibt nur fuer eine Einheit, die keinen Plantag abdeckt.
       const zusatz = gymVer.istNachPlan[wiTag] == null && plan.known && !plan.planned ? 'zusätzlich' : '';
       const anz = wo ? (wo.exercises || []).length : 0;
-      gym = { zustand: 'erledigt', titel: entry.names.join(', '),
+      gym = { zustand: 'erledigt', titel: escapeHtml(entry.names.join(', ')),
               sub: [wo ? `${anz} ${anz === 1 ? 'Übung' : 'Übungen'}` : '', wo && wo.duration ? fmtDur(wo.duration) : '', zusatz].filter(Boolean).join(' · '),
               // Oeffnet die bestehende Detailansicht (`#modal-hist-detail`).
               tipp: woIdx >= 0 ? `showHistDetail(${woIdx})` : '' };
@@ -7908,7 +7828,7 @@ function showHistDetail(i, highlightExId) {
   const w = ws[i];
   if (!w) return;
   document.getElementById('hist-detail-title').textContent =
-    `${_einheitName(w, DB.getPlan())} — ${fmtDate(w.startTs)}`;
+    `${_einheitName(w, DB.getTrainingDays())} — ${fmtDate(w.startTs)}`;
 
   // PR-Marker pro Übung (gewichtsbasiert).
   const prByExId = {};
@@ -7968,7 +7888,7 @@ function showHistDetail(i, highlightExId) {
         <span class="aex-v2-chev">${AEX_CHEV_SVG}</span>
       </button>
       <div class="hd-zeile-mehr">
-        ${ex.notes ? `<div class="hd-note">${ex.notes}</div>` : ''}
+        ${ex.notes ? `<div class="hd-note">${escapeHtml(ex.notes)}</div>` : ''}
         ${exChartHTML(id, `hd-chart-${idx}`)}
       </div>
     </div>`;
@@ -8081,7 +8001,7 @@ function deleteSession(i) {
   const ws = DB.getWorkouts();
   const w = ws[i];
   if (!w) return;
-  const dayName = _einheitName(w, DB.getPlan());
+  const dayName = _einheitName(w, DB.getTrainingDays());
   const dateStr = fmtDate(w.startTs);
   // Erst hist-detail-Modal schließen, dann confirmAction öffnen (z-index/DOM-Order-Schutz)
   closeModal('modal-hist-detail');
@@ -8095,13 +8015,13 @@ function deleteSession(i) {
         DB.saveWorkouts(ws2); // löst markLocalChange → Drive-Sync aus
         trashPut('workout', `${dayName} · ${dateStr}`, removed);
         // Aktuellen Screen neu rendern, damit Stats/Charts/Listen aktualisiert werden
-        if (currentScreen === 'overview') renderOverview();
+        _seiteZeichnen(currentScreen);
         showUndoToast('Gym Session gelöscht', () => {
           const ws3 = DB.getWorkouts();
           ws3.splice(i, 0, removed);
           DB.saveWorkouts(ws3);
           DB.saveTrash(DB.getTrash().filter(t => !(t.type === 'workout' && t.payload.id === removed.id)));
-          if (currentScreen === 'overview') renderOverview();
+          _seiteZeichnen(currentScreen);
           showToast('Wiederhergestellt');
         });
       },
@@ -8263,7 +8183,7 @@ function buildPlanCard(p, onTap, hideToday, hideStatus, hideMeta, opts) {
     // „Erledigt" haengt am TAG, nicht am Plan (Leonard-Wunsch 08.09.2026): Eine Einheit an
     // einem ungeplanten Tag bekommt ihren Haken genauso. Vorher stand hier `d && …` — ein
     // vorgezogenes Training war dadurch unsichtbar, obwohl der Zaehler im Kartenkopf es
-    // laengst mitzaehlte (`getWeekStatus` filtert nicht nach Plan). Die Laufkarte verhielt
+    // laengst mitzaehlte (die Wochenquote filtert nicht nach Plan). Die Laufkarte verhielt
     // sich schon immer so.
     const done = weekDone && weekDone[i] && weekDone[i].dayDone;
     // Die hier geplante Einheit wurde an einem anderen Tag gemacht — der Tag ist damit
@@ -8336,12 +8256,6 @@ function renderPlans() {
   const active = plans.filter(p => !p.archived).sort((a,b) => a.startDate - b.startDate);
   const archived = plans.filter(p => p.archived).sort((a,b) => b.startDate - a.startDate);
   syncPlansArchivBtn();   // auch bei direkten Aufrufen (Loeschen, Papierkorb) auf Stand halten
-
-  const subEl = document.getElementById('plans-subline');
-  if (subEl) {
-    if (!plans.length) subEl.textContent = 'Noch keine Trainingspläne erstellt';
-    else subEl.textContent = `${active.length} aktiv${archived.length ? ` • ${archived.length} archiviert` : ''}`;
-  }
 
   // Nicht direkt an map() geben: das reicht (element, index, array) durch, der Index
   // landete als onTap und erzeugte ab dem zweiten Plan ein totes onclick="1".
@@ -8442,7 +8356,7 @@ function renderPlanDetail() {
   }).join('');
   document.getElementById('mehr-weekplan').innerHTML = zeilen
     ? `<div class="wpe-list">${zeilen}</div>`
-    : `<div class="plan-day-empty">Wähle oben unter „Wochentage" die Trainingstage der Woche.</div>`;
+    : `<div class="plan-day-empty">Wähle oben unter „Wochentage" die Gymtage der Woche.</div>`;
 
   // v569: Archiv-Knopf im Kopf zeigt den Zustand (gefuellt = archiviert)
   _archivKnopfSetzen('plan-archiv-knopf', plan.archived);
@@ -8457,7 +8371,7 @@ function createNewPlan() {
     const plans = DB.getPlans();
     const startDate = Date.now();
     const weeksTotal = 12;
-    const endDate = startDate + weeksTotal * WOCHE_MS;
+    const endDate = _planEnde(startDate, weeksTotal);
     const newPlan = {
       id: 'plan_' + Date.now() + '_' + Math.floor(Math.random()*10000),
       name, weeksTotal, startDate, endDate,
@@ -8634,7 +8548,7 @@ function deleteCurrentPlan() {
   if (!plan) return;
   confirmAction(
     'Trainingsplan löschen?',
-    `"${plan.name}" und alle zugehörigen Trainingstage werden unwiderruflich gelöscht. Bereits absolvierte Gym Sessions bleiben im Verlauf erhalten.`,
+    `"${plan.name}" wird gelöscht und liegt 30 Tage im Papierkorb (Einstellungen). Bereits absolvierte Gym Sessions bleiben im Verlauf erhalten.`,
     () => {
       const deletedId = editingPlanId;
       const removed = DB.getPlans().find(p => p.id === deletedId);
@@ -8821,7 +8735,7 @@ function openPlanTemplateModal() {
       <div class="plan-list-info">
         <div class="plan-list-name">${escapeHtml(t.name)}</div>
         <div class="plan-list-meta">${escapeHtml(t.desc)}</div>
-        <div class="plan-list-meta" style="margin-top:2px;opacity:0.85">${escapeHtml(dayNames)} • ${trainDays} Trainingstage/Woche</div>
+        <div class="plan-list-meta" style="margin-top:2px;opacity:0.85">${escapeHtml(dayNames)} • ${trainDays} Gymtage/Woche</div>
       </div>
       <div class="plan-list-action">›</div>
     </div>`;
@@ -8854,7 +8768,7 @@ function applyPlanTemplate(key) {
   const plans = DB.getPlans();
   const startDate = Date.now();
   const weeksTotal = t.weeks || 12;
-  const endDate = startDate + weeksTotal * WOCHE_MS;
+  const endDate = _planEnde(startDate, weeksTotal);
   const np = { id: neuPlanId, name: t.name, weeksTotal, startDate, endDate, notes: '', dayIds, weekPlan, archived: false, createdAt: Date.now() };
   plans.push(np);
   DB.savePlans(plans);
@@ -8877,7 +8791,7 @@ function renderPlanCopyList() {
     return `<div class="plan-list-row" onclick="copyExistingPlan('${p.id}')" style="cursor:pointer">
       <div class="plan-list-info">
         <div class="plan-list-name">${escapeHtml(p.name)}</div>
-        <div class="plan-list-meta">${n} Trainingstag${n===1?'':'e'}${tag}</div>
+        <div class="plan-list-meta">${n} Gymtag${n===1?'':'e'}${tag}</div>
       </div>
       <div class="plan-list-action">›</div>
     </div>`;
@@ -8910,7 +8824,7 @@ function copyExistingPlan(planId) {
   const plans = DB.getPlans();
   const startDate = Date.now();
   const weeksTotal = src.weeksTotal || 12;
-  const endDate = startDate + weeksTotal * WOCHE_MS;
+  const endDate = _planEnde(startDate, weeksTotal);
   const np = { id: neuPlanId, name: src.name + ' (Kopie)', weeksTotal, startDate, endDate, notes: src.notes || '', dayIds: newDayIds, weekPlan, archived: false, createdAt: Date.now() };
   plans.push(np);
   DB.savePlans(plans);
@@ -9312,10 +9226,6 @@ function renderLibDays() {
   });
   const archived = days.filter(d => d.archived).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
   syncPlansArchivBtn();
-  const subEl = document.getElementById('plans-subline');
-  if (subEl) subEl.textContent = days.length
-    ? `${active.length} Trainingstag${active.length===1?'':'e'}${archived.length ? ` • ${archived.length} archiviert` : ''}`
-    : 'Noch keine Trainingstage erstellt';
   // KOMPAKTE Kachel, drei pro Zeile (Leonard-Wunsch 07.09.2026). Auf 375px bleiben je Kachel
   // rund 109px, davon 81px Text — dafuer ist der bisherige Aufbau (Name, Meta, Chip und Pfeil
   // nebeneinander) zu breit. Deshalb:
@@ -9335,7 +9245,7 @@ function renderLibDays() {
   //  Bestehende Pläne werden einmalig per migrateDayModelV2 verknüpft.)
   let html = '';
   if (!active.length && !archived.length) {
-    html = `<div class="plan-day-empty" style="margin:24px 14px">Noch keine Trainingstage — tippe auf das + oben rechts oder importiere bestehende Plan-Tage.</div>`;
+    html = `<div class="plan-day-empty" style="margin:24px 14px">Noch keine Gymtage — tippe auf das + oben rechts.</div>`;
   } else {
     html += active.map(renderRow).join('');
     if (archived.length) {
@@ -9347,7 +9257,7 @@ function renderLibDays() {
 }
 
 function createNewLibDay() {
-  promptForName('Name des neuen Trainingstags', 'Neuer Trainingstag', (eingabe) => {
+  promptForName('Name des neuen Gymtags', 'Neuer Gymtag', (eingabe) => {
     const days = DB.getTrainingDays();
     const name = eindeutigerTagName(eingabe, days);
     const newDay = {
@@ -9356,7 +9266,7 @@ function createNewLibDay() {
     };
     days.push(newDay);
     DB.saveTrainingDays(days);
-    showToast(`Trainingstag "${name}" erstellt`);
+    showToast(`Gymtag "${name}" erstellt`);
     openLibDayDetail(newDay.id);
   });
 }
@@ -9452,7 +9362,7 @@ function renderLibDayDetail() {
       renderPreviewWorkout(day, 'libday', 'day-ex-list');
     } else {
       document.getElementById('day-ex-list').innerHTML =
-        `<div class="plan-day-empty" style="color:rgba(255,255,255,0.85);background:transparent;margin:0 14px">Noch keine Übungen — tippe unten auf „+ Übung zum Trainingstag hinzufügen".</div>`;
+        `<div class="plan-day-empty" style="color:rgba(255,255,255,0.85);background:transparent;margin:0 14px">Noch keine Übungen — tippe unten auf „+ Übung zum Gymtag hinzufügen".</div>`;
     }
   }
 }
@@ -9506,7 +9416,7 @@ function eindeutigerTagName(name, tage, ausserId) {
   const belegt = new Set((tage || DB.getTrainingDays().filter(_istVorlage))
     .filter(d => d && !d.archived && d.id !== ausserId)
     .map(d => String(d.name || '').trim().toLowerCase()));
-  const gewuenscht = String(name || '').trim() || 'Trainingstag';
+  const gewuenscht = String(name || '').trim() || 'Gymtag';
   if (!belegt.has(gewuenscht.toLowerCase())) return gewuenscht;
   // Die Kopie einer Kopie heisst „Push (3)", nicht „Push (2) (2)".
   const basis = gewuenscht.replace(/ \(\d+\)$/, '');
@@ -9519,7 +9429,7 @@ function saveLibDayName() {
   const el = document.getElementById('day-name'); if (!el) return;
   const days = DB.getTrainingDays();
   const d = days.find(x => x.id === editingLibDayId); if (!d) return;
-  d.name = el.value.trim() || 'Trainingstag';
+  d.name = el.value.trim() || 'Gymtag';
   DB.saveTrainingDays(days);
   document.getElementById('day-detail-title').textContent = d.name;
   // Beim UMBENENNEN wird nichts angehaengt — der Name ist bewusst getippt. Ein Hinweis genuegt.
@@ -9539,20 +9449,20 @@ function toggleLibDayArchive() {
   const d = days.find(x => x.id === editingLibDayId); if (!d) return;
   d.archived = !d.archived;
   DB.saveTrainingDays(days);
-  showToast(d.archived ? 'Trainingstag archiviert' : 'Trainingstag aus Archiv geholt');
+  showToast(d.archived ? 'Gymtag archiviert' : 'Gymtag aus Archiv geholt');
   renderLibDayDetail();
 }
 function deleteCurrentLibDay() {
   const d = _getEditingLibDay(); if (!d) return;
-  confirmAction('Trainingstag löschen?',
+  confirmAction('Gymtag löschen?',
     `"${d.name}" wird aus der Bibliothek gelöscht. Bereits in Pläne kopierte Tage bleiben dort erhalten.`,
     () => {
       const deletedId = editingLibDayId;
       const removed = DB.getTrainingDays().find(x => x.id === deletedId);
-      withUndo('Trainingstag gelöscht', () => {
+      withUndo('Gymtag gelöscht', () => {
         const days = DB.getTrainingDays().filter(x => x.id !== deletedId);
         DB.saveTrainingDays(days);
-        if (removed) trashPut('day', removed.name || 'Trainingstag', removed);
+        if (removed) trashPut('day', removed.name || 'Gymtag', removed);
         editingLibDayId = null;
         showScreen('gymtage');
       }, () => renderLibDays());
@@ -9569,7 +9479,7 @@ function removeLibDayExercise(ei) {
   const day = days.find(d => d.id === editingLibDayId);
   if (!day || !day.exercises || !day.exercises[ei]) return;
   const exName = (getEx(day.exercises[ei].exId) || {}).name || 'Übung';
-  confirmAction('Übung entfernen?', `„${exName}" wird aus dem Trainingstag entfernt.`,
+  confirmAction('Übung entfernen?', `„${exName}" wird aus dem Gymtag entfernt.`,
     () => {
       const d2 = DB.getTrainingDays();
       const dd = d2.find(d => d.id === editingLibDayId);
@@ -9666,7 +9576,7 @@ function onStartDateChange() {
   if (!start) return;
   if (p.endDate && start >= p.endDate) { showToast('Startdatum muss vor dem Enddatum liegen'); _renderAfterPlanEdit(); return; }
   p.startDate = start;
-  if (!p.endDate) p.endDate = start + (p.weeksTotal || 12) * WOCHE_MS;
+  if (!p.endDate) p.endDate = _planEnde(start, p.weeksTotal || 12);
   _planDauerNachziehen(p);
   DB.saveProgram(p);
   showToast('Trainingsplan aktualisiert');
@@ -10081,7 +9991,6 @@ function buildExItemHTML(ex, context) {
   // (dayId + exId) so only the tapped instance expands.
   const uniqueKey = (context && context.dayId) ? `${context.dayId}__${ex.id}` : ex.id;
   const isOpen = uniqueKey === openExerciseId;
-  const noteIndicator = ''; // "Notiz"-Tag entfernt — Notiz ist im aufgeklappten Body sichtbar
   const usingDays = getPlanDaysUsingExercise(ex.id);
   const planTag = usingDays.length
     ? '<span class="ex-item-plan-tag">Im aktuellen Plan</span>' : '';
@@ -10095,7 +10004,7 @@ function buildExItemHTML(ex, context) {
          </div>
        </div>`
     : `<div class="ex-item-using">
-         <div class="ex-item-using-empty">Wird aktuell in keinem Trainingstag verwendet.</div>
+         <div class="ex-item-using-empty">Wird aktuell in keinem Gymtag verwendet.</div>
        </div>`;
 
   const statsBlock = exStatsHTML(ex.id);
@@ -10104,8 +10013,7 @@ function buildExItemHTML(ex, context) {
   return `<div class="ex-item ${isOpen?'open':''}" id="ex-item-${uniqueKey}" style="--mc:${meta.color}">
     <div class="ex-item-head" onclick="toggleExItem('${uniqueKey}')">
       ${figKleinHTML(ex.id)}
-      <div class="ex-item-name">${ex.name}</div>
-      ${noteIndicator}
+      <div class="ex-item-name">${escapeHtml(ex.name)}</div>
       ${stillstandTag}
       ${planTag}
       <span class="aex-v2-chev">${AEX_CHEV_SVG}</span>
@@ -10116,10 +10024,10 @@ function buildExItemHTML(ex, context) {
       ${chartBlock}
       <div class="ex-item-body-label">Notizen</div>
       <textarea class="ex-notes-area" placeholder="z. B. Form-Tipps, Hinweise, Bemerkungen…"
-                onchange="saveExerciseNote('${ex.id}', this.value)">${ex.notes||''}</textarea>
+                onchange="saveExerciseNote('${ex.id}', this.value)">${escapeHtml(ex.notes || '')}</textarea>
       ${usingBlock}
       <div class="ex-item-actions">
-        <button class="primary" onclick="openAddExerciseToPlanDay('${ex.id}')">+ Zu Trainingstag</button>
+        <button class="primary" onclick="openAddExerciseToPlanDay('${ex.id}')">+ Zu Gymtag</button>
         <button onclick="editExerciseFromCatalog('${ex.id}')">✎ Bearbeiten</button>
         <button class="danger" onclick="deleteExerciseFromCatalog('${ex.id}')" title="Löschen">✕ Löschen</button>
       </div>
@@ -10586,8 +10494,8 @@ function _figGelenke(bew, opt, k) {
   return P;
 }
 
-const _FIG_SEG = [['hals', 'becken', 'torso'], ['schL', 'schR', 'schulter'], ['schL', 'ellL', 'oberarm'], ['ellL', 'hanL', 'unterarm'],
-  ['schR', 'ellR', 'oberarm'], ['ellR', 'hanR', 'unterarm'], ['hufL', 'hufR', 'huefte'], ['hufL', 'knL', 'oberschenkel'],
+const _FIG_SEG = [['hals', 'becken', 'torso'], ['schL', 'ellL', 'oberarm'], ['ellL', 'hanL', 'unterarm'],
+  ['schR', 'ellR', 'oberarm'], ['ellR', 'hanR', 'unterarm'], ['hufL', 'knL', 'oberschenkel'],
   ['knL', 'fuL', 'unterschenkel'], ['hufR', 'knR', 'oberschenkel'], ['knR', 'fuR', 'unterschenkel']];
 const _FIG_MUSKEL_STANDARD = { chest: ['torso'], back: ['torso'], core: ['torso'], shoulders: ['schulter'], biceps: ['oberarm'], triceps: ['oberarm'], legs: ['oberschenkel', 'unterschenkel'] };
 
@@ -10651,9 +10559,7 @@ function figSVG(e, t, blick, neigung, fein) {
   _FIG_SEG.forEach(([a, b, seg]) => {
     // v619 (Leonard-Wunsch): keine Verbindung zwischen Rumpf und Schulter — die Schulterkugel
     // setzt direkt am Rumpf an.
-    if (seg === 'schulter') return;
     // v620 (Leonard-Wunsch): kein waagerechtes Hueftstueck — die Beine setzen direkt am Rumpf an.
-    if (seg === 'huefte') return;
     // v620: Rumpf in BRUST (obere Haelfte) und BAUCH (untere) getrennt — nur ueber die Farbe
     // (Leonard-Wunsch: keine Linie). Brust faerbt nur die obere, Bauch nur die untere Haelfte,
     // Ruecken beide.
@@ -10670,13 +10576,12 @@ function figSVG(e, t, blick, neigung, fein) {
       return;
     }
     // Einarmig: Nur der rechte Arm arbeitet, der linke bleibt grau.
-    let m = (einarm && (a === 'schL' || a === 'ellL') && seg !== 'schulter') ? null : farbe[seg];
+    let m = (einarm && (a === 'schL' || a === 'ellL')) ? null : farbe[seg];
     // v619 (Leonard-Wunsch): Die Schultern sind NUR die runden Gelenke am Armansatz (siehe unten),
     // der Oberarm zeigt nur Bizeps/Trizeps — „Schultern" am Oberarm wandert in die Schulterkugel.
     if (seg === 'oberarm' && m === 'shoulders') m = null;
-    const w = seg === 'torso' ? 22 : (m ? 15 : 13), col = m ? MUSCLE_META[m].color : FIG_GRAU;
-    const kette = (seg === 'torso' || seg === 'schulter' || seg === 'huefte') ? 'rumpf'
-      : (seg === 'oberarm' || seg === 'unterarm') ? 'arm' + a.slice(-1) : 'bein' + a.slice(-1);
+    const w = m ? 15 : 13, col = m ? MUSCLE_META[m].color : FIG_GRAU;
+    const kette = (seg === 'oberarm' || seg === 'unterarm') ? 'arm' + a.slice(-1) : 'bein' + a.slice(-1);
     const K = ketten[kette] = ketten[kette] || [];
     // Stuecke am Ansatz (Schulter/Huefte) zaehlen nicht fuer die Reihenfolge — dort beruehren sich
     // Rumpf und Glied immer, ohne voreinander zu liegen.
@@ -10690,8 +10595,7 @@ function figSVG(e, t, blick, neigung, fein) {
     for (let i = 1; i <= n; i++) {
       const Q = PA.map((v, j) => v + (P[b][j] - v) * i / n), B = pr(Q);
       K.push({ A, B, w, col, ansatz: ansatz ? (i - 0.5) / n * Math.hypot(P[b][0] - P[a][0], P[b][1] - P[a][1], P[b][2] - P[a][2]) < 16 : false,
-               huefte: seg === 'oberschenkel' || seg === 'huefte',
-               gelenk: seg === 'schulter' || seg === 'huefte' ? 'rand' : null });
+               huefte: seg === 'oberschenkel' });
       A = B;
     }
   });
@@ -10706,11 +10610,6 @@ function figSVG(e, t, blick, neigung, fein) {
     // Kugel vorne.
     const E2 = pr(P['ell' + sd]), lo = Math.hypot(E2[0] - S[0], E2[1] - S[1], E2[2] - S[2]) || 1;
     K.kugel = { S, w: 19, col: schulterFarbe ? MUSCLE_META.shoulders.color : FIG_GRAU, vorne: (E2[2] - S[2]) / lo > 0.15 };
-  });
-  // Schulter- und Hueftstueck: nur das aeussere Ende (am Arm/Bein) ist Ansatz
-  ketten.rumpf.forEach(q => {
-    if (q.gelenk !== 'rand') return;
-    q.ansatz = ['schL', 'schR', 'hufL', 'hufR'].some(g => { const G = pr(P[g]); return Math.hypot((q.A[0] + q.B[0]) / 2 - G[0], (q.A[1] + q.B[1]) / 2 - G[1]) < 12; });
   });
   // v608 (Leonard-Meldung, Butterfly von oben): Die Reihenfolge der Ketten richtet sich nicht mehr
   // nach ihrer MITTLEREN Tiefe (dabei sprang die Schulter beim Drehen mal vor, mal hinter den Arm),
@@ -11520,10 +11419,9 @@ function editExerciseFromCatalog(id) {
 function deleteExerciseFromCatalog(id) {
   const ex = DB.getExercises().find(e => e.id === id);
   if (!ex) return;
-  const plan = DB.getPlan();
-  const usedInPlan = plan.some(d => d.exercises.some(e => e.exId === id));
+  const usedInPlan = DB.getTrainingDays().some(d => (d.exercises || []).some(e => e.exId === id));
   const msg = usedInPlan
-    ? `„${ex.name}" wird in mindestens einem Trainingstag verwendet. Trotzdem löschen? Die Übung wird automatisch aus dem Plan entfernt.`
+    ? `„${ex.name}" wird in mindestens einem Gymtag verwendet. Trotzdem löschen? Die Übung wird auch aus den Gymtagen entfernt.`
     : `„${ex.name}" wirklich löschen?`;
   confirmAction('Übung löschen?', msg, () => {
     // Erst die Zeile wegklappen, dann loeschen und neu zeichnen (16.09.2026).
@@ -11534,9 +11432,9 @@ function deleteExerciseFromCatalog(id) {
 function _exLoeschenAusfuehren(id, ex, usedInPlan) {
     withUndo('Übung gelöscht', () => {
       if (usedInPlan) {
-        const p = DB.getPlan();
-        p.forEach(d => { d.exercises = d.exercises.filter(e => e.exId !== id); });
-        DB.savePlan(p);
+        const tage = DB.getTrainingDays();   // alle Gymtage, nicht nur die des laufenden Plans
+        tage.forEach(d => { d.exercises = (d.exercises || []).filter(e => e.exId !== id); });
+        DB.saveTrainingDays(tage);
       }
       const exs = DB.getExercises().filter(e => e.id !== id);
       DB.saveExercises(exs);
@@ -11553,13 +11451,15 @@ function openAddExerciseToPlanDay(exId) {
   exerciseToAddId = exId;
   const ex = DB.getExercises().find(e => e.id === exId);
   document.getElementById('modal-ex-to-day-title').textContent =
-    ex ? `„${ex.name}" zu welchem Trainingstag?` : 'Zu welchem Trainingstag hinzufügen?';
+    ex ? `„${ex.name}" zu welchem Gymtag?` : 'Zu welchem Gymtag hinzufügen?';
   renderExToDayList();
   openModal('modal-ex-to-day');
 }
 
 function renderExToDayList() {
-  const plan = DB.getPlan();
+  // Ohne laufenden Plan leer — `DB.getPlan()` lieferte dann die Tage von DEFAULT_PLAN, und ein Tipp
+  // meldete „hinzugefuegt", ohne etwas zu speichern.
+  const plan = getActivePlan() ? DB.getPlan() : [];
   const html = plan.map((d, i) => {
     const setCount = d.exercises.reduce((a,e)=>a+e.targetSets, 0);
     const alreadyIn = d.exercises.some(e => e.exId === exerciseToAddId);
@@ -11572,14 +11472,14 @@ function renderExToDayList() {
       : `<span class="day-pick-icon">+</span>`;
     return `<div class="${cls}" ${onclickAttr}>
       <div class="day-pick-info">
-        <div class="day-pick-name">${pd(d.name)}</div>
+        <div class="day-pick-name">${pd(escapeHtml(d.name))}</div>
         <div class="day-pick-sub">${d.exercises.length} Übungen · ${setCount} Sätze${subExtra}</div>
       </div>
       <div class="day-pick-actions">${actions}</div>
     </div>`;
   }).join('');
   document.getElementById('ex-to-day-list').innerHTML = html ||
-    '<p style="color:var(--text3);text-align:center;padding:20px">Noch keine Trainingstage. Lege zuerst einen unter „Mehr" an.</p>';
+    '<p style="color:var(--text3);text-align:center;padding:20px">Aktuell kein laufender Gymplan mit Gymtagen.</p>';
 }
 
 function removeExerciseFromPlanDay(dayIdx) {
@@ -11597,7 +11497,7 @@ function removeExerciseFromPlanDay(dayIdx) {
     DB.savePlan(p);
     syncActiveWorkoutWithPlanDay(p[dayIdx].id);
     const ex = DB.getExercises().find(e => e.id === exId);
-    showToast(`„${ex?.name||'Übung'}" aus ${escapeHtml(p[dayIdx].name)} entfernt`);
+    showToast(`„${ex?.name||'Übung'}" aus ${p[dayIdx].name} entfernt`);
     renderExToDayList();       // Modal-Liste neu zeichnen
     renderExercises();         // Übungen-Tab im Hintergrund aktualisieren
   });
@@ -11614,7 +11514,7 @@ function addExerciseToPlanDay(dayIdx) {
   const dayName = plan[dayIdx].name;
   closeModal('modal-ex-to-day');
   exerciseToAddId = null;
-  showToast(`„${ex?.name||'Übung'}" zu ${escapeHtml(dayName)} hinzugefügt`);
+  showToast(`„${ex?.name||'Übung'}" zu ${dayName} hinzugefügt`);
   renderExercises(); // refresh "Im Plan"-Tag & "Verwendet in"-Liste
 }
 
@@ -11624,7 +11524,7 @@ function createNewPlanDayAndAddEx() {
   // Erst Day-Picker schließen, dann Name-Input öffnen
   closeModal('modal-ex-to-day');
   setTimeout(() => {
-    promptForName('Name des neuen Trainingstags', 'Neuer Tag',
+    promptForName('Name des neuen Gymtags', 'Neuer Tag',
       (eingabe) => {
         // Seit v460 eine VORLAGE auf der Seite „Gymtage": Ein Plan besteht nur aus den Tagen
         // seines Wochenplans, ein Tag ohne Wochentag fiele dort sofort wieder heraus.
@@ -11634,7 +11534,7 @@ function createNewPlanDayAndAddEx() {
                    exercises: [{ exId, targetSets: 3, targetReps: 8 }], notes: '', archived: false, createdAt: Date.now() });
         DB.saveTrainingDays(lib);
         const ex = DB.getExercises().find(e => e.id === exId);
-        showToast(`„${ex?.name||'Übung'}" zum neuen Gymtag ${escapeHtml(name)} hinzugefügt`);
+        showToast(`„${ex?.name||'Übung'}" zum neuen Gymtag ${name} hinzugefügt`);
         exerciseToAddId = null;
         renderExercises();
       },
@@ -11735,7 +11635,7 @@ function renderPlanAddList(q) {
       const onclickAttr = inCurrent ? '' : `onclick="togglePlanAddSelection('${ex.id}')"`;
       return `<div class="${cls}" style="--mc:${meta.color}" ${onclickAttr}>
         <div class="ex-item-head">
-          <div class="ex-item-name">${ex.name}</div>
+          <div class="ex-item-name">${escapeHtml(ex.name)}</div>
           ${planTag}
           <span class="plan-add-check ${checkCls}">✓</span>
         </div>
@@ -11792,7 +11692,7 @@ function saveNewEx() {
     }
     editingExerciseId = null;
     closeModal('modal-new-ex');
-    if (currentScreen === 'exercises') renderExercisesScreen();
+    _seiteZeichnen(currentScreen);
     showToast('Übung aktualisiert');
     _kgNachfragen();
     return;
@@ -11842,7 +11742,7 @@ function exportData() {
   const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = `fittrack-${new Date().toISOString().slice(0,10)}.json`;
+  a.href = url; a.download = `fittrack-${_dayKeyOf(Date.now())}.json`;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(url);
   showToast('Backup exportiert ✓');
@@ -12010,7 +11910,7 @@ function initSheetSwipeDismiss() {
 let toastTmr;
 function showToast(msg) {
   const t = document.getElementById('toast');
-  t.innerHTML = msg;
+  t.textContent = msg;   // Klartext: Namen brauchen beim Aufrufer kein escapeHtml
   t.classList.remove('with-undo');
   t.classList.add('show');
   t.onclick = null;
@@ -12042,7 +11942,7 @@ function runUndo() {
 // Zweite Sicherung neben „Rückgängig": Die Einblendung fängt den Fehlgriff ab, der
 // Papierkorb die Fehlentscheidung von vorgestern. Gelöschtes bleibt 30 Tage liegen.
 const TRASH_KEEP_DAYS = 30;
-const TRASH_LABELS = { workout: 'Gym Session', plan: 'Plan', day: 'Trainingstag', exercise: 'Übung', runplan: 'Laufplan' };
+const TRASH_LABELS = { workout: 'Gym Session', plan: 'Plan', day: 'Gymtag', exercise: 'Übung', runplan: 'Laufplan' };
 
 function trashPut(type, label, payload) {
   const trash = DB.getTrash();
@@ -12498,7 +12398,7 @@ function collectLocalData() {
     exercises: DB.getExercises(),
     plans: DB.getPlans(),
     workouts: DB.getWorkouts(),
-    trainingDays: DB.getTrainingDays(),   // v4: planunabhängige Trainingstage-Bibliothek
+    trainingDays: DB.getTrainingDays(),   // v4: planunabhängige Gymtage-Bibliothek
     manualDays: DB.getManualDays(),       // v4: nachgetragene Tage ohne Aufzeichnung
     races: DB.getRaces(),                 // v4: eigenstaendige Wettkampftage ohne Laufplan
     runPlans: DB.getRunPlans(),           // v4: Laufplaene (die Laeufe selbst stehen in der Tabelle)
@@ -12583,7 +12483,8 @@ async function driveSync(reason = 'manuell') {
   }
   if (!driveIsEnabled()) { driveLog('info', 'Sync übersprungen — nicht verbunden'); return; }
   driveSyncInFlight = true;
-  driveSyncStartedAt = Date.now();
+  const gestartet = driveSyncStartedAt = Date.now();
+  let fehler = false;
   driveSetSyncIndicator(true);
   try {
     driveLog('info', `Sync gestartet (${reason})`);
@@ -12608,10 +12509,11 @@ async function driveSync(reason = 'manuell') {
     // 2) Erstauf: noch keine Cloud-Datei → neu anlegen
     if (!fileId) {
       driveLog('info', 'Keine Cloud-Datei vorhanden — erstelle neu');
+      const stand = Date.now();   // VOR dem Hochladen: was waehrenddessen geaendert wird, gilt weiter als offen
       const uploaded = await driveUploadFile(null, collectLocalData());
       driveSetFileId(uploaded.id);
       driveSetLastCloudEtag(uploaded.modifiedTime);
-      driveSetLastPushed(Date.now());
+      driveSetLastPushed(stand);
       driveLog('ok', 'Erste Cloud-Datei erstellt ✓');
       renderDriveStatus();
       return;
@@ -12630,9 +12532,10 @@ async function driveSync(reason = 'manuell') {
     }
     if (localChanged && !cloudChanged) {
       // Push
+      const stand = Date.now();
       const uploaded = await driveUploadFile(fileId, collectLocalData());
       driveSetLastCloudEtag(uploaded.modifiedTime);
-      driveSetLastPushed(Date.now());
+      driveSetLastPushed(stand);
       driveLog('ok', `Hochgeladen → Cloud aktualisiert ✓`);
       renderDriveStatus();
       return;
@@ -12640,6 +12543,11 @@ async function driveSync(reason = 'manuell') {
     if (!localChanged && cloudChanged) {
       // Pull
       const { data } = await driveDownloadFile(fileId);
+      if (driveGetLastLocalChange() > driveGetLastPushed()) {
+        // Waehrend des Ladens wurde hier etwas geaendert — nicht ueberschreiben; der Folge-Sync fragt nach.
+        driveLog('warn', 'Lokale Änderung während des Ladens — Cloud-Stand nicht übernommen');
+        return;
+      }
       driveApplyCloudData(data);
       driveSetLastCloudEtag(cloudMeta.modifiedTime);
       driveSetLastPushed(Date.now());
@@ -12659,17 +12567,25 @@ async function driveSync(reason = 'manuell') {
     };
     driveShowConflictDialog();
   } catch (err) {
+    fehler = true;
     driveLog('error', err.message || String(err));
   } finally {
-    driveSyncInFlight = false;
-    driveSetSyncIndicator(false);
-    // Wenn während des Syncs neue lokale Änderungen kamen → einen Folge-Sync planen
-    if (driveIsEnabled() && driveGetLastLocalChange() > driveGetLastPushed()) {
+    // Wurde dieser Sync als haengend verworfen, gehoert der Zustand schon dem naechsten.
+    if (driveSyncStartedAt === gestartet) {
+      driveSyncInFlight = false;
+      driveSetSyncIndicator(false);
+    }
+    // Folge-Sync NUR, wenn WAEHREND des Syncs etwas geaendert wurde — bzw. nach einer Minute, wenn er
+    // an der Verbindung scheiterte. Vorher genuegte „noch nicht gesichert": Ohne Netz, mit abgelaufener
+    // Anmeldung oder bei offenem Konflikt lief der Sync dann alle 2 Sekunden erneut an.
+    const offen = driveIsEnabled() && driveGetLastLocalChange() > driveGetLastPushed();
+    const waehrend = driveGetLastLocalChange() >= gestartet;
+    if (offen && (waehrend || fehler) && !driveReauthNeeded()) {
       if (driveSyncTimer) clearTimeout(driveSyncTimer);
       driveSyncTimer = setTimeout(() => {
         driveSyncTimer = null;
-        driveSync('Folge-Sync nach Änderung während laufendem Sync').catch(() => {});
-      }, DRIVE_DEBOUNCE_MS);
+        driveSync(fehler ? 'neuer Versuch nach Fehler' : 'Folge-Sync nach Änderung während laufendem Sync').catch(() => {});
+      }, fehler ? 60000 : DRIVE_DEBOUNCE_MS);
     }
   }
 }
@@ -12695,9 +12611,10 @@ async function driveResolveConflict(choice) {
   const fileId = driveGetFileId();
   try {
     if (choice === 'local') {
-      const uploaded = await driveUploadFile(fileId, driveConflictData.local);
+      const stand = Date.now();
+      const uploaded = await driveUploadFile(fileId, collectLocalData());
       driveSetLastCloudEtag(uploaded.modifiedTime);
-      driveSetLastPushed(Date.now());
+      driveSetLastPushed(stand);
       driveLog('ok', 'Konflikt: lokale Version hochgeladen ✓');
     } else if (choice === 'cloud') {
       driveApplyCloudData(driveConflictData.cloud);

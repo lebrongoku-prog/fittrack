@@ -37,11 +37,9 @@
      Mehr-Tab sichtbar (black-translucent erzwingt weisse Symbole — sonst unlesbar auf hell). -->
 <div id="statusbar-scrim"></div>
 
-<!-- Aktives-Workout-Glow: pulsierende Akzentlinie unter der Status-Bar (nur bei laufendem Workout). -->
-
 <div id="app">
 
-  <!-- Horizontaler Snap-Container, der die 5 Haupt-Tabs nebeneinander haelt.
+  <!-- Horizontaler Snap-Container, der die drei Haupt-Tabs nebeneinander haelt.
        Wischen wechselt nativ den Tab (scroll-snap-type: x mandatory).
        Plan-Detail liegt ausserhalb des Containers als Vollbild-Overlay. -->
   <div id="tab-container">
@@ -51,7 +49,6 @@
     <div class="ph">
       <div class="ph-left">
         <h1 class="ph-tab-titel"><svg class="ph-tab-ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="sr-only">Übersicht</span></h1>
-        <div class="ph-sub" id="ov-week-info" style="display:none">Woche 1 • <span class="ph-sub-accent">0 von 3</span> Gym Sessions absolviert</div>
       </div>
       <!-- v626 (Leonard-Wahl „Variante A"): Weltschalter FitTrack ↔ Health Command Center.
            Dieselbe Pille steht in der Übersicht der Health-Welt (dort mit EKG aktiv). -->
@@ -134,7 +131,6 @@
     <div class="ph">
       <div class="ph-left">
         <h1 id="plans-h1" class="ph-tab-titel"><svg class="ph-tab-ic" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="sr-only" id="plans-h1-text">Gymplan</span></h1>
-        <div class="ph-sub" id="plans-subline" style="display:none">Übersicht aller Pläne</div>
       </div>
       <div class="ph-actions">
         <!-- v480: Gymtage (nur Seite „Gymplan") und Wettkämpfe (nur Seite „Laufplan") sind keine
@@ -239,16 +235,16 @@
         <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
       <div class="ph-left">
-        <h1 id="day-detail-title">Trainingstag</h1>
+        <h1 id="day-detail-title">Gymtag</h1>
         <div class="ph-sub" id="day-detail-subline"></div>
       </div>
     </div>
 
     <div class="mehr-section">
-      <div class="mehr-section-title">Trainingstag-Daten</div>
+      <div class="mehr-section-title">Gymtagdaten</div>
       <div class="mehr-card plan-form-card">
         <div class="program-form-row">
-          <label>Name des Trainingstags</label>
+          <label>Name des Gymtags</label>
           <input type="text" id="day-name" placeholder="z. B. Push" onchange="saveLibDayName()">
         </div>
         <div class="program-form-row">
@@ -257,7 +253,7 @@
         </div>
         <div class="program-form-row">
           <label>Notizen</label>
-          <textarea id="day-notes" class="program-form-textarea" rows="3" placeholder="Notizen zum Trainingstag…" onchange="saveLibDayNotes()"></textarea>
+          <textarea id="day-notes" class="program-form-textarea" rows="3" placeholder="Notizen zum Gymtag…" onchange="saveLibDayNotes()"></textarea>
         </div>
         <div class="program-form-row" id="day-used-in"></div>
       </div>
@@ -274,7 +270,7 @@
       <div class="mehr-section-title del-sec-head" style="margin-left:14px;margin-right:14px"><span>Übungen</span><span id="day-ex-edit-slot"></span></div>
       <div id="day-ex-list"></div>
       <div id="day-add-ex-wrap" style="padding:0 48px 8px;display:none">
-        <button class="btn btn-ghost btn-full" onclick="openAddToPlanModal('libday')">+ Übung zum Trainingstag hinzufügen</button>
+        <button class="btn btn-ghost btn-full" onclick="openAddToPlanModal('libday')">+ Übung zum Gymtag hinzufügen</button>
       </div>
     </div>
   </div><!-- /day-detail-overlay -->
@@ -628,7 +624,6 @@
   </div>
 </div>
 
-<!-- Plan day detail -->
 <!-- Add exercise to plan day -->
 <div id="modal-add-to-plan" class="overlay hidden">
   <div class="sheet">
@@ -798,7 +793,6 @@
   </div>
 </div>
 
-<!-- Übung zu einem Trainingstag hinzufügen (aus Übungen-Tab) -->
 <!-- Speichern / Aenderungen verwerfen in den Detailansichten bestehender Plaene (v463) -->
 <div id="entwurf-leiste" aria-hidden="true">
   <button class="btn btn-primary" onclick="entwurfSpeichern()">Speichern</button>
@@ -834,17 +828,16 @@
 <div id="modal-ex-to-day" class="overlay hidden">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title" id="modal-ex-to-day-title">Zu welchem Trainingstag hinzufügen?</div>
+    <div class="sheet-title" id="modal-ex-to-day-title">Zu welchem Gymtag hinzufügen?</div>
     <div class="sheet-body">
       <div id="ex-to-day-list"></div>
       <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px">
-        <button class="btn btn-outline btn-full" onclick="createNewPlanDayAndAddEx()">+ Trainingstag hinzufügen</button>
+        <button class="btn btn-outline btn-full" onclick="createNewPlanDayAndAddEx()">+ Gymtag hinzufügen</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Confirm finish -->
 <!-- Zahlenblock: ersetzt die iOS-Tastatur beim Eintragen von Wiederholungen und Gewicht.
      Große Tasten, Schnellschritte (+2.5 kg / +1 Wdh.) und kein halber Bildschirm voll Tastatur. -->
 <div id="modal-numpad" class="overlay hidden" onclick="if(event.target===this)closeNumpad()">
@@ -986,7 +979,7 @@
 <div id="modal-plan-create-source" class="overlay hidden">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">Neuen Trainingsplan</div>
+    <div class="sheet-title">Neuer Trainingsplan</div>
     <div class="sheet-body">
       <p style="font-size:var(--fs-text);color:var(--text2);margin-bottom:16px;line-height:1.5">Wie möchtest du starten?</p>
       <div style="display:flex;flex-direction:column;gap:10px">
@@ -1027,7 +1020,7 @@
       <span>Plan zum Kopieren wählen</span>
     </div>
     <div class="sheet-body">
-      <p style="font-size:var(--fs-neben);color:var(--text3);margin-bottom:12px;line-height:1.4">Erstellt eine unabhängige Kopie (eigene Trainingstage) — das Original bleibt unberührt.</p>
+      <p style="font-size:var(--fs-neben);color:var(--text3);margin-bottom:12px;line-height:1.4">Erstellt eine unabhängige Kopie (eigene Gymtage) — das Original bleibt unberührt.</p>
       <div class="sheet-list" id="plan-copy-list"></div>
       <button class="btn btn-ghost btn-full" style="margin-top:8px" onclick="closeModal('modal-plan-copy')">Abbrechen</button>
     </div>

@@ -342,9 +342,6 @@ body.theme-plans .ph h1 { color: #fff; }
 body.theme-overview .ph-sub,
 body.theme-workouts .ph-sub,
 body.theme-plans .ph-sub { color: rgba(255,255,255,0.78); }
-body.theme-overview .ph-sub-accent,
-body.theme-workouts .ph-sub-accent,
-body.theme-plans .ph-sub-accent { color: #fff; font-weight: 700; }
 /* Sticky workout header background needs to be transparent so the gradient shows */
 body.theme-workouts #screen-workouts .ph { background: transparent; }
 /* History dropdown sits on the dark gradient – swap to glass look */
@@ -594,8 +591,6 @@ body.theme-plans .hist-action-dd {
 ══════════════════════════════════════ */
 /* Workout header scrolls with content */
 #screen-workouts .ph { background: transparent; }
-
-.chart-wrap { position: relative; height: 200px; }
 
 /* ══════════════════════════════════════
    SCREEN: MEHR
@@ -1252,12 +1247,6 @@ body.theme-plans .plan-detail-ph .sheet-back-btn svg { stroke: var(--accent-dark
 .sheet-item:active { opacity: .6; }
 .sheet-item-name { font-size: var(--fs-text); font-weight: 500; }
 .sheet-item-sub { font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; }
-/* Muscle-color left stripe for exercise catalog items */
-.sheet-item.muscle-coded {
-  border-left: 4px solid var(--c, var(--border));
-  padding-left: 12px; padding-right: 4px;
-  border-radius: 2px;
-}
 .sheet-search { width: 100%; background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 11px 14px; font-size: calc(19px / var(--skala)); color: var(--text); margin-bottom: 10px; }
 .sheet-search:focus { outline: none; border-color: var(--accent); }
 .form-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
@@ -1399,7 +1388,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 }
 /* Ueberschriften und Zahlen, die fest auf dunkle Werte gesetzt sind. */
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .chart-card-v2-title,
-html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .plan-section-head h3,
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .aex-v2-name,
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ex-item-name,
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .hd-stat b { color: #fff; }
@@ -1604,11 +1592,12 @@ html.glas.glas-voll .screen:not(#screen-mehr, #screen-plan-detail, #screen-runpl
 }
 
 /* ─── Toast ─── */
-#toast { position: fixed; bottom: calc(var(--nav-h) + var(--safe-b) + 14px + var(--sl-off)); left: 50%; transform: translateX(-50%) translateY(16px); background: #111; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: var(--fs-text); font-weight: 500; opacity: 0; transition: all .28s; z-index: 500; white-space: nowrap; pointer-events: none; }
+#toast { position: fixed; bottom: calc(var(--nav-h) + var(--safe-b) + 14px + var(--sl-off)); left: 50%; transform: translateX(-50%) translateY(16px); background: #111; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: var(--fs-text); font-weight: 500; opacity: 0; transition: all .28s; z-index: 500; width: max-content; max-width: calc(100% - 28px); text-align: center; overflow-wrap: break-word; pointer-events: none; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 /* Variante mit Rückgängig-Knopf: muss anklickbar sein (der normale Toast ist es nicht). */
 #toast.with-undo { pointer-events: auto; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px; }
 .toast-undo {
+  flex-shrink: 0; white-space: nowrap;
   background: rgba(255,255,255,0.16); color: #fff; border: none;
   border-radius: 14px; padding: 7px 13px; font-size: var(--fs-neben); font-weight: 700;
   font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -1698,9 +1687,6 @@ html.glas.glas-voll .screen:not(#screen-mehr, #screen-plan-detail, #screen-runpl
 :root {
   --neutral:   #94a3b8;
 }
-
-/* ─ Header subline with inline accent ─ */
-.ph-sub-accent { color: var(--accent); font-weight: 600; }
 
 /* ─ NEW Hero (Übersicht & Workouts) – white card on themed gradient bg ─ */
 .hero-v2 {
@@ -1934,9 +1920,6 @@ html.wo-running #wo-gym-woche,
   margin: 0 12px 12px; background: var(--card); border-radius: 18px; box-shadow: var(--shadow);
   padding: 14px;
 }
-.plan-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.plan-section-head h3 { font-size: var(--fs-titel); font-weight: 700; }
-.plan-section-head a { font-size: var(--fs-text); color: var(--accent); font-weight: 500; cursor: pointer; }
 /* Ausgewaehlter Tag im Wochenplan des Trainings-Tabs: Die Auswahl steuert dort, welcher
    Tag unten angezeigt wird — ohne Markierung waere nicht erkennbar, welcher das ist.
    („Heute" traegt dagegen den Ring um den Kreis, beide bleiben unterscheidbar.) */
@@ -3435,8 +3418,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
   align-items: center; padding: 12px 0;
   border-bottom: 1px solid var(--border); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-/* Variante ohne Muskel-Icon: Icon-Spalte entfaellt */
-.pr-v2-row.no-icon { grid-template-columns: 22px 1fr auto auto; }
 .pr-v2-row:last-child { border-bottom: none; }
 .pr-v2-num {
   width: 22px; height: 22px; border-radius: 50%; background: var(--border);
@@ -4312,8 +4293,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
   #screen-overview.active > .plan-section-card { grid-column: 2; }
   /* Stats-Karten in Übersicht (vom alten Verlauf-Tab) */
   #screen-overview.active > .lg-span-2 { grid-column: 1 / -1; }
-  #screen-overview.active > .lg-col1 { grid-column: 1; }
-  #screen-overview.active > .lg-col2 { grid-column: 2; }
 
   /* TRAINING — Wochenplan und Herocard nebeneinander in EINER Zeile, genau wie in der
      Uebersicht (Leonard-Wunsch 01.09.2026). Alles Weitere spannt ueber beide Spalten.
