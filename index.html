@@ -569,6 +569,18 @@
             </div>
             <div class="mehr-row-action">›</div>
           </div>
+          <!-- Nur sichtbar, solange es etwas zu bereinigen gibt (`_altlastenZeileZeigen`) -->
+          <div id="altlasten-zeile" style="display:none">
+            <div class="divider"></div>
+            <div class="mehr-row" onclick="uebersprungeneBereinigen()" style="cursor:pointer">
+              <div class="mehr-row-icon" style="background:var(--accent-bg)">🧹</div>
+              <div class="mehr-row-info">
+                <div class="mehr-row-label">Übersprungene Übungen entfernen</div>
+                <div class="mehr-row-sub" id="altlasten-sub"></div>
+              </div>
+              <div class="mehr-row-action">›</div>
+            </div>
+          </div>
           <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(event)">
         </div>
       </div>
@@ -769,7 +781,7 @@
     <div class="sheet-handle"></div>
     <div class="sheet-title" id="confirm-action-title">Wirklich?</div>
     <div class="sheet-body">
-      <p id="confirm-action-msg" style="font-size:var(--fs-text);color:var(--text2);margin-bottom:18px;line-height:1.5"></p>
+      <p id="confirm-action-msg" style="white-space:pre-line;max-height:45vh;overflow-y:auto;font-size:var(--fs-text);color:var(--text2);margin-bottom:18px;line-height:1.5"></p>
       <div style="display:flex;flex-direction:column;gap:10px">
         <button class="btn btn-full" id="confirm-action-yes" onclick="confirmActionYes()">Bestätigen</button>
         <button class="btn btn-ghost btn-full" onclick="confirmActionNo()">Abbrechen</button>

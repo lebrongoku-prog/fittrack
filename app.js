@@ -4067,6 +4067,65 @@ function _abgehakteUebungen(wo) {
     .map(ex => ({ ...ex, sets: (ex.sets || []).filter(s => s.done && _satzEingetragen(s)) }))
     .filter(ex => ex.sets.length > 0);
 }
+// ── ALTE SESSIONS BEREINIGEN (v634, Leonard-Wunsch 23.12.2026) ─────────────────────────────
+// Bis v632 wurden uebersprungene Uebungen mit den Vorwerten mitgespeichert, ihr Merker `skipped` und
+// die Haken je Satz aber auch. Entfernt werden NUR die offenen Saetze ausdruecklich uebersprungener
+// Uebungen; offene Saetze anderer Uebungen koennen auch vergessene Haken sein und bleiben stehen.
+// Die Originale liegen danach unter `w.uebersprungen` in der Session, damit nichts verloren ist.
+const _istAltlast = e => !!e.skipped && (e.sets || []).some(s => !s.done);
+function _uebersprungeneAltlasten() {
+  const treffer = [];
+  let nurUebersprungen = 0;
+  DB.getWorkouts().forEach(w => {
+    const weg = (w.exercises || []).filter(_istAltlast);
+    if (!weg.length) return;
+    // Bliebe von der Session gar nichts uebrig, wird sie nicht angefasst.
+    if (w.exercises.every(e => _istAltlast(e) && !e.sets.some(s => s.done))) { nurUebersprungen++; return; }
+    treffer.push({ w, weg });
+  });
+  return { treffer, nurUebersprungen };
+}
+function _altlastenZeileZeigen() {
+  const n = _uebersprungeneAltlasten().treffer.length;
+  document.getElementById('altlasten-zeile').style.display = n ? '' : 'none';
+  document.getElementById('altlasten-sub').textContent =
+    `Zählen noch in ${n} ${n === 1 ? 'alten Gym Session' : 'alten Gym Sessions'} mit`;
+}
+function uebersprungeneBereinigen() {
+  const { treffer, nurUebersprungen } = _uebersprungeneAltlasten();
+  if (!treffer.length) return;
+  const tage = DB.getTrainingDays();
+  const liste = treffer.map(({ w, weg }) => `${fmtDate(w.startTs)} · ${_einheitName(w, tage)}: `
+    + weg.map(e => uebungsName(e.exId || e.id, e.name)).join(', ')).join('\n');
+  confirmAction('Übersprungene Übungen entfernen?',
+    `Die nicht abgehakten Sätze dieser Übungen zählen dann nicht mehr für Volumen und Bestleistungen:\n\n${liste}`
+    + (nurUebersprungen ? `\n\nUnverändert bleiben ${nurUebersprungen} Gym Session(s), in denen alles übersprungen wurde.` : ''),
+    () => {
+      const vorher = DB.getWorkouts();
+      const alt = new Set(treffer.map(t => t.w.startTs)), exIds = new Set();
+      const neu = vorher.map(w => {
+        if (!alt.has(w.startTs)) return w;
+        const weg = w.exercises.filter(_istAltlast);
+        weg.forEach(e => exIds.add(e.exId || e.id));
+        const exercises = w.exercises
+          .map(e => _istAltlast(e) ? { ...e, sets: e.sets.filter(s => s.done) } : e)
+          .filter(e => !e.skipped || (e.sets || []).length);
+        return { ...w, exercises, uebersprungen: weg };
+      });
+      // Bestleistungen der betroffenen Uebungen neu bestimmen (Liste: neueste Session zuerst).
+      const betrifft = p => exIds.has(p.exId);
+      const fertig = neu.map((w, i) => ({ ...w,
+        prs: (w.prs || []).filter(p => !betrifft(p)).concat(detectPRs(w, neu.slice(i + 1)).filter(betrifft)) }));
+      DB.saveWorkouts(fertig);
+      _seiteZeichnen(currentScreen);
+      showUndoToast(`${alt.size} ${alt.size === 1 ? 'Gym Session' : 'Gym Sessions'} bereinigt`, () => {
+        DB.saveWorkouts(vorher);
+        _seiteZeichnen(currentScreen);
+        showToast('Wiederhergestellt');
+      });
+    }, { confirmLabel: 'Entfernen' });
+}
+
 function confirmFinish() {
   const wo = DB.getActive();
   if (!wo) return;
@@ -8080,6 +8139,7 @@ function _kgNachfragen() {
 }
 
 function renderMehr() {
+  _altlastenZeileZeigen();
   renderAppVersion();
   _kgFeldZeichnen();
   // Einstellungen-Overlay: Cloud-Sync, Papierkorb, Daten & Sicherheit.
