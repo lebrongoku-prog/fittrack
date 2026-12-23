@@ -94,7 +94,7 @@ const DEFAULT_PLAN = [
 ];
 
 const DEFAULT_PROGRAM = {
-  name: 'Mein Trainingsplan',
+  name: 'Mein Gymplan',
   weeksTotal: 12,
   startDate: null,   // ms timestamp; set on first save
   endDate: null,     // ms timestamp; recomputed from start + weeksTotal if missing
@@ -165,7 +165,7 @@ function migrateExerciseMuscle(ex) {
 // ═══════════════════════════════════════════════
 // MULTI-PLAN DATA MODEL
 // ═══════════════════════════════════════════════
-// ft_plans = Liste aller Trainingspläne (jeder mit eigenen trainingDays + weekPlan).
+// ft_plans = Liste aller Gympläne (jeder mit eigenen trainingDays + weekPlan).
 // editingPlanId = ID des Plans der gerade bearbeitet wird (Plan-Detail-View).
 //                 null = bearbeite den aktuell aktiven Plan (per Datum).
 // Migration: Beim ersten App-Start mit Multi-Plan-Code wird ft_program + ft_plan2 +
@@ -300,7 +300,7 @@ function migrateToMultiPlan() {
   const endDate = prog.endDate || (startDate + weeksTotal * WOCHE_MS);
   const plan = {
     id: 'plan_' + Date.now(),
-    name: prog.name || 'Mein Trainingsplan',
+    name: prog.name || 'Mein Gymplan',
     weeksTotal, startDate, endDate,
     trainingDays, weekPlan,
     archived: false,
@@ -395,7 +395,7 @@ const DB = {
   },
   getProgram() {
     const p = _resolveEditPlan();
-    if (!p) return { name: 'Mein Trainingsplan', weeksTotal: 12, startDate: Date.now(), endDate: Date.now() + 12 * WOCHE_MS };
+    if (!p) return { name: 'Mein Gymplan', weeksTotal: 12, startDate: Date.now(), endDate: Date.now() + 12 * WOCHE_MS };
     return { name: p.name, weeksTotal: p.weeksTotal, startDate: p.startDate, endDate: p.endDate };
   },
   saveProgram(prog) {
@@ -524,7 +524,7 @@ function _volText(kg, inTonnen) {
     ? (kg / 1000).toFixed(1).replace('.0', '') + ' t'
     : Math.round(kg) + ' kg';
 }
-// Programm-Woche für EINEN bestimmten Plan (für die Plan-Karten-Vorschau im Trainingsplan-Tab).
+// Programm-Woche für EINEN bestimmten Plan (für die Plan-Karten-Vorschau im Gymplan-Tab).
 function _planProgramWeek(p) {
   const week = p.startDate ? _planWocheNr(p, new Date()) : 1;
   // Dieselbe Quelle wie die Detailansicht: aus Start und Ende gerechnet, mit `weeksTotal`
@@ -1317,7 +1317,7 @@ function renderWochenKarte() {
       ? buildPlanCard(active, false, /*hideToday*/ false, /*hideStatus*/ true,
                       /*hideMeta*/ true, { filterOnTap: 'toggleWochenFilter',
                       selectedIdx: _ovTag, dayOnTap: 'waehleUebersichtTag' })
-      : leereWochenKarte('Kein aktiver Trainingsplan',
+      : leereWochenKarte('Kein aktiver Gymplan',
           'Tippe, um einen Plan anzulegen oder zu aktivieren.', zurPlanSeite('plans'));
   } else if (_wochenFilter === 'lauf') {
     // `buildRunPlanCard` zeichnet die leere Karte selbst und faellt dort auf ihr Standardziel
@@ -1693,7 +1693,7 @@ function _doStartWorkout(dayId) {
   if (typeof expandedAexIds !== 'undefined') expandedAexIds.clear();
   // Workout-Start läuft immer auf den aktiven Plan (nicht den Edit-Kontext)
   const active = getActivePlan();
-  if (!active) { showToast('Kein aktiver Trainingsplan'); return; }
+  if (!active) { showToast('Kein aktiver Gymplan'); return; }
   const plan = active.trainingDays;
   const day = plan.find(d => d.id === dayId);
   // Start AUSSERHALB des Trainings-Tabs (Uebersicht): Der Tab wird zuerst noch im NORMALEN
@@ -1922,7 +1922,7 @@ function buildRunPlanCard(onTap, plan, opts) {
       : '';
     return `<div class="${cls.join(' ')}"${tap}><span class="ppv-wd">${label}</span></div>`;
   }).join('');
-  // Woche N von M — gerechnet wie beim Trainingsplan, ab dem Montag der Startwoche.
+  // Woche N von M — gerechnet wie beim Gymplan, ab dem Montag der Startwoche.
   const wochen = runPlanWochen(p);
   let progress = '';
   if (laeuft) {
@@ -4124,13 +4124,9 @@ function uebersprungeneBereinigen() {
       const betrifft = p => exIds.has(p.exId);
       const fertig = neu.map((w, i) => ({ ...w,
         prs: (w.prs || []).filter(p => !betrifft(p)).concat(detectPRs(w, neu.slice(i + 1)).filter(betrifft)) }));
-      DB.saveWorkouts(fertig);
+      withUndo(`${alt.size} ${alt.size === 1 ? 'Gym Session' : 'Gym Sessions'} bereinigt`,
+        () => DB.saveWorkouts(fertig), () => _seiteZeichnen(currentScreen));
       _seiteZeichnen(currentScreen);
-      showUndoToast(`${alt.size} ${alt.size === 1 ? 'Gym Session' : 'Gym Sessions'} bereinigt`, () => {
-        DB.saveWorkouts(vorher);
-        _seiteZeichnen(currentScreen);
-        showToast('Wiederhergestellt');
-      });
     }, { confirmLabel: 'Entfernen' });
 }
 
@@ -4466,7 +4462,7 @@ function runRequestToken({ interactive = true } = {}) {
       ende(resolve, runToken);
     };
     runTokenClient.error_callback = (e) => ende(reject, new Error(`Google-Anmeldung nicht möglich (${(e && (e.type || e.message)) || 'unbekannt'})`));
-    runTokenClient.requestAccessToken({ prompt: interactive ? 'consent' : '' });
+    runTokenClient.requestAccessToken({ prompt: '' });   // wie bei Drive (v637)
   });
 }
 
@@ -5943,7 +5939,7 @@ function _gymVolChartBauen(canvas, daten, farben, vollFarbe, schnitt, aufGlas, b
 }
 
 // ── WOCHENVOLUMEN IN DER DETAILANSICHT EINES GYMPLANS (v476, Leonard-Wunsch) ──
-// Eigener Abschnitt zwischen „Trainingsplandaten" und „Wochenplan" — dieselbe Stelle wie
+// Eigener Abschnitt zwischen „Gymplandaten" und „Wochenplan" — dieselbe Stelle wie
 // „Wochenkilometer" im Laufplan-Detail. Saeulen = trainiertes Volumen je Planwoche (kuenftige 0),
 // alle in der Tabfarbe, keine Hervorhebung; Ø ueber die ABGESCHLOSSENEN Wochen rechts neben dem
 // Titel. Ohne trainiertes Volumen im Plan entfaellt der Abschnitt.
@@ -6136,7 +6132,7 @@ function lpDatumFeld(ts, onChange, id) {
 }
 
 // ── Laufplan-Detail: eigene Seite, kein Aufklappen mehr ────────────
-// Aufbau und Bedienung sind dem Trainingsplan-Detail nachempfunden (04.09.2026,
+// Aufbau und Bedienung sind dem Gymplan-Detail nachempfunden (04.09.2026,
 // Leonard-Wunsch): Vollbild-Overlay, Zurueck-Knopf oben links, Abschnitte auf `.mehr-card`.
 // Dass die Abschnitte auf `.mehr-card` stehen statt auf `.chart-card-v2` ist KEIN Zufall —
 // `.mehr-card` fehlt in der Glas-Liste und bleibt deshalb auch im Transparenz-Modus weiss,
@@ -7674,19 +7670,19 @@ function showCalDay(key, id) {
   let gym = null;
   if (modus.kraft) {
     if (entry) {
-      // getWorkouts() ist neueste-zuerst; bei mehreren Einheiten am selben Tag zaehlt die
-      // zuletzt begonnene.
-      const alle = DB.getWorkouts();
-      const woIdx = alle.findIndex(w => _dayKeyOf(w.startTs) === key);
-      const wo = woIdx >= 0 ? alle[woIdx] : null;
+      // Je Gym Session eine eigene Kachel, frueheste zuerst (v637; vorher oeffnete eine gemeinsame
+      // Kachel nur die neueste). Nachgetragene Tage haben keine Session, nur ihren Namen.
       // v524 (Leonard-Wunsch): kein „vorgezogen"/„nachgeholt" mehr in der Kachel; „zusätzlich"
       // bleibt nur fuer eine Einheit, die keinen Plantag abdeckt.
       const zusatz = gymVer.istNachPlan[wiTag] == null && plan.known && !plan.planned ? 'zusätzlich' : '';
-      const anz = wo ? (wo.exercises || []).length : 0;
-      gym = { zustand: 'erledigt', titel: escapeHtml(entry.names.join(', ')),
-              sub: [wo ? `${anz} ${anz === 1 ? 'Übung' : 'Übungen'}` : '', wo && wo.duration ? fmtDur(wo.duration) : '', zusatz].filter(Boolean).join(' · '),
-              // Oeffnet die bestehende Detailansicht (`#modal-hist-detail`).
-              tipp: woIdx >= 0 ? `showHistDetail(${woIdx})` : '' };
+      gym = DB.getWorkouts().map((w, i) => ({ w, i })).filter(x => _dayKeyOf(x.w.startTs) === key).reverse()
+        .map(({ w, i }) => {
+          const anz = (w.exercises || []).length;
+          return { zustand: 'erledigt', titel: escapeHtml(w.planDayName || 'Freies Training'),
+            sub: [`${anz} ${anz === 1 ? 'Übung' : 'Übungen'}`, w.duration ? fmtDur(w.duration) : '', zusatz].filter(Boolean).join(' · '),
+            tipp: `showHistDetail(${i})` };   // bestehende Detailansicht (`#modal-hist-detail`)
+        });
+      if (!gym.length) gym = { zustand: 'erledigt', titel: escapeHtml(entry.names.join(', ')), sub: zusatz };
     } else if (plan.planned && gymVer.planNachIst[wiTag] != null) {
       gym = { zustand: 'verschoben', titel: plan.name ? escapeHtml(plan.name) : 'Training', sub: '' };
     } else if (plan.planned) {
@@ -7744,7 +7740,8 @@ function showCalDay(key, id) {
   }
 
   // Eine LEERE Kachel wird gar nicht erst gezeichnet; bleibt nur eine, nimmt sie die volle Breite.
-  const kacheln = [gym && _calKachel('gym', gym), lauf && _calKachel('lauf', lauf)].filter(Boolean);
+  const gymKacheln = gym ? [].concat(gym).map(k => _calKachel('gym', k)) : [];
+  const kacheln = [gymKacheln.length > 1 ? `<div class="cal-kachel-spalte">${gymKacheln.join('')}</div>` : gymKacheln[0], lauf && _calKachel('lauf', lauf)].filter(Boolean);
   const kachelHTML = kacheln.length ? `<div class="cal-kacheln">${kacheln.join('')}</div>` : '';
 
   _calFussSetzen(el, `<div class="cal-detail-datum"><strong>${dateStr}</strong></div>${wkHTML}${kachelHTML}`);
@@ -8101,20 +8098,12 @@ function deleteSession(i) {
       'Gym Session löschen?',
       `${dayName} vom ${dateStr} wirklich löschen? Volumen und Bestleistungen werden neu berechnet.`,
       () => {
-        const ws2 = DB.getWorkouts();
-        const [removed] = ws2.splice(i, 1);
-        DB.saveWorkouts(ws2); // löst markLocalChange → Drive-Sync aus
-        trashPut('workout', `${dayName} · ${dateStr}`, removed);
+        withUndo('Gym Session gelöscht', () => {
+          DB.saveWorkouts(DB.getWorkouts().filter((x, j) => j !== i)); // löst markLocalChange aus
+          trashPut('workout', `${dayName} · ${dateStr}`, w);
+        }, () => _seiteZeichnen(currentScreen));
         // Aktuellen Screen neu rendern, damit Stats/Charts/Listen aktualisiert werden
         _seiteZeichnen(currentScreen);
-        showUndoToast('Gym Session gelöscht', () => {
-          const ws3 = DB.getWorkouts();
-          ws3.splice(i, 0, removed);
-          DB.saveWorkouts(ws3);
-          DB.saveTrash(DB.getTrash().filter(t => !(t.type === 'workout' && t.payload.id === removed.id)));
-          _seiteZeichnen(currentScreen);
-          showToast('Wiederhergestellt');
-        });
       },
       { danger: true, confirmLabel: 'Löschen' }
     );
@@ -8151,7 +8140,7 @@ function renderMehr() {
   renderAppVersion();
   _kgFeldZeichnen();
   // Einstellungen-Overlay: Cloud-Sync, Papierkorb, Daten & Sicherheit.
-  // Trainingsplan-Daten/Wochenplan/Trainingstage sind in den Plan-Detail-Screen umgezogen.
+  // Gymplan-Daten/Wochenplan/Trainingstage sind in den Plan-Detail-Screen umgezogen.
   if (typeof renderDriveStatus === 'function') renderDriveStatus();
   renderRunSourceCard();
   renderTrash();
@@ -8241,7 +8230,7 @@ function fmtDateRange(start, end) {
   return `${fmt(start)} – ${fmt(end)}`;
 }
 
-// Dashboard-Karte eines Plans (Trainingsplan-Liste UND Übersicht-Tab). Reine Vorschau —
+// Dashboard-Karte eines Plans (Gymplan-Liste UND Übersicht-Tab). Reine Vorschau —
 // Tippen öffnet den Plan-Detail. Fortschritt/Adhärenz nur beim aktiven Plan (laufende Woche).
 // opts.selectedIdx  = Wochentag, der als ausgewaehlt markiert wird (Trainings-Tab)
 // opts.dayOnTap      = Funktionsname fuer den Tipp auf einen Wochentag. OHNE ihn sind die
@@ -8373,7 +8362,7 @@ function renderPlans() {
 
   let html = '';
   if (!active.length && !archived.length) {
-    html = _keinPlanTitel('Aktuell kein laufender Gymplan') + `<div class="plan-day-empty" style="margin:24px 14px">Noch keine Trainingspläne — tippe auf das + oben rechts, um deinen ersten Plan anzulegen.</div>`;
+    html = _keinPlanTitel('Aktuell kein laufender Gymplan') + `<div class="plan-day-empty" style="margin:24px 14px">Noch keine Gympläne — tippe auf das + oben rechts, um deinen ersten Plan anzulegen.</div>`;
   } else {
     html += _aktuellerPlanAbschnitt('Aktueller Gymplan', active, renderRow, 'Aktuell kein laufender Gymplan');
     if (archived.length) {
@@ -8459,7 +8448,7 @@ function renderPlanDetail() {
 
 // ─── Plan CRUD ───────────────────────────────────────
 function createNewPlan() {
-  promptForName('Name des neuen Trainingsplans', 'Neuer Trainingsplan', (name) => {
+  promptForName('Name des neuen Gymplans', 'Neuer Gymplan', (name) => {
     const plans = DB.getPlans();
     const startDate = Date.now();
     const weeksTotal = 12;
@@ -8475,7 +8464,7 @@ function createNewPlan() {
     };
     plans.push(newPlan);
     DB.savePlans(plans);
-    showToast(`Trainingsplan "${name}" erstellt`);
+    showToast(`Gymplan "${name}" erstellt`);
     _neuePlaene.add(newPlan.id);
     openPlanDetail(newPlan.id);
   });
@@ -8639,7 +8628,7 @@ function deleteCurrentPlan() {
   const plan = plans.find(p => p.id === editingPlanId);
   if (!plan) return;
   confirmAction(
-    'Trainingsplan löschen?',
+    'Gymplan löschen?',
     `"${plan.name}" wird gelöscht und liegt 30 Tage im Papierkorb (Einstellungen). Bereits absolvierte Gym Sessions bleiben im Verlauf erhalten.`,
     () => {
       const deletedId = editingPlanId;
@@ -8707,12 +8696,12 @@ function _renderAfterPlanEdit() {
 
 function saveProgramForm() {
   const p = DB.getProgram();
-  p.name = document.getElementById('prog-name').value.trim() || 'Mein Trainingsplan';
+  p.name = document.getElementById('prog-name').value.trim() || 'Mein Gymplan';
   DB.saveProgram(p);
   _renderAfterPlanEdit();
 }
 
-// Notizen eines Trainingsplans speichern (plan.notes). Kein Re-Render noetig (Textarea behaelt Wert).
+// Notizen eines Gymplans speichern (plan.notes). Kein Re-Render noetig (Textarea behaelt Wert).
 function savePlanNotes() {
   const el = document.getElementById('prog-notes');
   if (!el) return;
@@ -9387,7 +9376,7 @@ function closeLibDayDetail() {
 }
 function _getEditingLibDay() { return DB.getTrainingDays().find(d => d.id === editingLibDayId) || null; }
 
-// In welchen Trainingsplänen ist DIESER Tag? Im Referenz-Modell ist das ein trivialer,
+// In welchen Gymplänen ist DIESER Tag? Im Referenz-Modell ist das ein trivialer,
 // vollständiger Lookup über plan.dayIds (aktive Pläne) bzw. archivedDays (eingefrorene Pläne).
 // Seit v460 zaehlt bei einer VORLAGE auch jede Kopie davon (`vorlageId`).
 function getPlansContainingLibDay(libDayId) {
@@ -9415,14 +9404,14 @@ function renderLibDayDetail() {
   const notesEl = document.getElementById('day-notes'); if (notesEl) notesEl.value = day.notes || '';
   _mgWahlZeichnen(day);
 
-  // In welchen Trainingsplänen ist dieser Tag (analog „Verwendet in" bei Übungen). EXAKT verknüpft
+  // In welchen Gymplänen ist dieser Tag (analog „Verwendet in" bei Übungen). EXAKT verknüpft
   // über sourceLibDayId — nur ab jetzt via Bibliothek hinzugefügte Tage; Altbestand/Import zeigen nichts.
   const usedInEl = document.getElementById('day-used-in');
   if (usedInEl) {
     const inPlans = getPlansContainingLibDay(day.id);
     usedInEl.innerHTML = inPlans.length
-      ? `<label>In Trainingsplänen</label><div class="ex-item-using-list">${inPlans.map(p => `<span class="ex-item-day-chip">${escapeHtml(p.name)}${p.archived ? ' (archiviert)' : ''}</span>`).join('')}</div>`
-      : `<label>In Trainingsplänen</label><div class="ex-item-using-empty">Noch in keinem Trainingsplan eingefügt.</div>`;
+      ? `<label>In Gymplänen</label><div class="ex-item-using-list">${inPlans.map(p => `<span class="ex-item-day-chip">${escapeHtml(p.name)}${p.archived ? ' (archiviert)' : ''}</span>`).join('')}</div>`
+      : `<label>In Gymplänen</label><div class="ex-item-using-empty">Noch in keinem Gymplan eingefügt.</div>`;
   }
 
   // Aktions-Button-Reihe: Archivieren-Label je nach Status. Die KOPIE eines Plans hat keine —
@@ -9671,7 +9660,7 @@ function onStartDateChange() {
   if (!p.endDate) p.endDate = _planEnde(start, p.weeksTotal || 12);
   _planDauerNachziehen(p);
   DB.saveProgram(p);
-  showToast('Trainingsplan aktualisiert');
+  showToast('Gymplan aktualisiert');
   _renderAfterPlanEdit();
 }
 
@@ -9684,7 +9673,7 @@ function onEndDateChange() {
   p.endDate = end;
   _planDauerNachziehen(p);
   DB.saveProgram(p);
-  showToast('Trainingsplan aktualisiert');
+  showToast('Gymplan aktualisiert');
   _renderAfterPlanEdit();
 }
 
@@ -11388,7 +11377,7 @@ function toggleExPlanFilter() {
   exPlanFilterAn = !exPlanFilterAn;
   if (exPlanFilterAn && !exIdsImAktivenPlan().size) {
     exPlanFilterAn = false;
-    showToast(getActivePlan() ? 'Im aktiven Plan sind keine Übungen hinterlegt.' : 'Es gibt gerade keinen aktiven Trainingsplan.');
+    showToast(getActivePlan() ? 'Im aktiven Plan sind keine Übungen hinterlegt.' : 'Es gibt gerade keinen aktiven Gymplan.');
     return;
   }
   // Beim Filtern die Gruppen mit aufklappen — sonst bleibt die verkürzte Liste hinter
@@ -11846,6 +11835,23 @@ function exportData() {
   showToast('Backup exportiert ✓');
 }
 
+// Gymtage einer alten Sicherung als Vorlagen ablegen. Eine Vorlage mit derselben Id wird ersetzt;
+// gehoert die Id schon einem Plan-Tag, bekommt die Vorlage eine neue. Liefert die Anzahl.
+function _alteTageAlsVorlagen(tage) {
+  const lib = DB.getTrainingDays();
+  const liste = (tage || []).filter(d => d && Array.isArray(d.exercises));
+  liste.forEach((d, i) => {
+    const { planId, vorlageId, ...rest } = d;
+    const da = lib.findIndex(x => x.id === d.id);
+    const ersetzen = da >= 0 && _istVorlage(lib[da]);
+    const neu = { notes: '', createdAt: Date.now() + i, ...rest, archived: false,
+      id: !d.id || (da >= 0 && !ersetzen) ? `libday_${Date.now()}_${i}` : d.id,
+      name: eindeutigerTagName(d.name, lib.filter(_istVorlage), d.id) };
+    if (ersetzen) lib[da] = neu; else lib.push(neu);
+  });
+  DB.saveTrainingDays(lib);
+  return liste.length;
+}
 function importData(event) {
   const file = event.target.files[0]; if (!file) return;
   const reader = new FileReader();
@@ -11860,6 +11866,7 @@ function importData(event) {
       confirmAction('Backup importieren?',
         `Backup vom ${exportDate} importieren? Alle aktuellen Daten werden überschrieben.`,
         () => {
+          let vorlagen = 0;
           if (neuesFormat) {
             try { driveApplyCloudData(data); }
             catch (err) { showToast('Backup konnte nicht eingespielt werden'); return; }
@@ -11868,10 +11875,13 @@ function importData(event) {
           } else {
             // Altes Format (bis v556): Gym Sessions, Uebungen und die Tage des laufenden Plans.
             DB.saveWorkouts(data.workouts);
-            DB.savePlan(data.plan);
             DB.saveExercises(data.exercises);
+            // Ohne Gymplan hat `savePlan` kein Ziel — die Tage werden dann Vorlagen (v637).
+            if (_resolveEditPlan()) DB.savePlan(data.plan);
+            else vorlagen = _alteTageAlsVorlagen(data.plan);
           }
-          showToast(`${data.workouts.length} Gym Sessions importiert ✓`);
+          showToast(`${data.workouts.length} Gym Sessions importiert ✓`
+            + (vorlagen ? ` — ${vorlagen} ${vorlagen === 1 ? 'Gymtag liegt' : 'Gymtage liegen'} bei den Vorlagen` : ''));
           prerenderAllTabs();
         },
         { danger: true, confirmLabel: 'Importieren' }
@@ -11882,7 +11892,7 @@ function importData(event) {
   reader.readAsText(file);
 }
 
-// Trainingsplan- und Uebungs-Import (JSON) sind am 09.11.2026 entfallen (v551, Leonard-Wunsch)
+// Gymplan- und Uebungs-Import (JSON) sind am 09.11.2026 entfallen (v551, Leonard-Wunsch)
 // samt ihrer gemeinsamen Bausteine (`_importDateiLesen`, `_importFindeUebung` …) und Fenster.
 
 // ═══════════════════════════════════════════════
@@ -12147,10 +12157,11 @@ function updateJetzt() {
     'Die App lädt den neuesten Stand vom Server und startet neu. Deine Daten bleiben unberührt.',
     async () => {
       try {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map(r => r.unregister()));
+        // Nur das Eigene: Die Health-App teilt sich den Ursprung (v637, wie sw.js seit v631).
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.unregister();
         const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
+        await Promise.all(keys.filter(k => k.startsWith('fittrack-')).map(k => caches.delete(k)));
       } catch {}
       location.reload();
     },
@@ -12182,9 +12193,10 @@ function renderTrash() {
   }).join('');
 }
 
-// Löschen mit Sicherheitsnetz: Zustand der Datenspeicher vor der Aktion festhalten und
-// über „Rückgängig" komplett zurückschreiben. Bewusst grob (ganze Stores statt einzelner
-// Objekte) — dafür stimmen auch Folgeänderungen wie gelöste Wochenplan-Zuweisungen wieder.
+// Löschen mit Sicherheitsnetz: Der Stand aller Datenspeicher wird VOR und NACH der Aktion festgehalten.
+// „Rückgängig" nimmt nur zurueck, was die AKTION geaendert hat (v637, `_umkehren`) — auch Folgen wie
+// geloeste Wochenplan-Zuweisungen. Was in den sechs Sekunden danach dazukam, bleibt stehen; vorher
+// wurden die ganzen Speicher zurueckgeschrieben und solche Aenderungen gingen verloren.
 function _snapshotStores() {
   return {
     plans: JSON.parse(JSON.stringify(DB.getPlans())),
@@ -12199,21 +12211,63 @@ function _snapshotStores() {
     trash: JSON.parse(JSON.stringify(DB.getTrash())),
   };
 }
-function _restoreStores(snap) {
-  DB.savePlans(snap.plans);
-  DB.saveTrainingDays(snap.days);
-  DB.saveExercises(snap.exercises);
-  DB.saveWorkouts(snap.workouts);
-  DB.saveRunPlans(snap.runPlans || []);
-  DB.saveRaces(snap.races || []);
-  DB.saveRunFavs(snap.runFavs || []);
-  DB.saveTrash(snap.trash || []);
+const _SNAP_SPEICHERN = {
+  plans: v => DB.savePlans(v), days: v => DB.saveTrainingDays(v), exercises: v => DB.saveExercises(v),
+  workouts: v => DB.saveWorkouts(v), runPlans: v => DB.saveRunPlans(v), races: v => DB.saveRaces(v),
+  runFavs: v => DB.saveRunFavs(v), trash: v => DB.saveTrash(v),
+};
+const _gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Kennung eines Listeneintrags; null, wenn die Liste keine eindeutigen Kennungen hat.
+function _listenKennungen(liste) {
+  const k = liste.map(e => e && typeof e === 'object' ? (e.id ?? e.exId ?? e.date) : e);
+  return k.every(x => x != null) && new Set(k).size === k.length ? k : null;
+}
+// Drei Staende: `vor` und `nach` der Aktion und `jetzt`. Ergebnis ist `jetzt` ohne die Aktion.
+function _umkehren(vor, nach, jetzt) {
+  if (_gleich(vor, nach)) return jetzt;
+  if (_gleich(jetzt, nach)) return vor;
+  if (Array.isArray(vor) && Array.isArray(nach) && Array.isArray(jetzt)) {
+    const kv = _listenKennungen(vor), kn = _listenKennungen(nach), kj = _listenKennungen(jetzt);
+    if (!kv || !kn || !kj) {
+      return vor.length === nach.length && nach.length === jetzt.length
+        ? jetzt.map((e, i) => _umkehren(vor[i], nach[i], e)) : vor;
+    }
+    const erg = [], ke = [];
+    jetzt.forEach((e, i) => {
+      const k = kj[i], v = kv.indexOf(k), n = kn.indexOf(k);
+      if (v < 0 && n >= 0) return;                               // von der Aktion hinzugefuegt
+      erg.push(v >= 0 && n >= 0 ? _umkehren(vor[v], nach[n], e) : e); ke.push(k);
+    });
+    vor.forEach((e, i) => {
+      if (kn.includes(kv[i]) || ke.includes(kv[i])) return;      // nicht geloescht bzw. schon wieder da
+      // vor den naechsten spaeteren Nachbarn, sonst hinter den letzten frueheren (Sessions stehen
+      // neueste zuerst, neue kommen also VORNE dazu)
+      let p = kv.slice(i + 1).map(k => ke.indexOf(k)).find(x => x >= 0);
+      if (p === undefined) p = Math.max(-1, ...kv.slice(0, i).map(k => ke.indexOf(k))) + 1;
+      erg.splice(p, 0, e); ke.splice(p, 0, kv[i]);
+    });
+    return erg;
+  }
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x);
+  if (obj(vor) && obj(nach) && obj(jetzt)) {
+    const erg = {};
+    new Set([...Object.keys(jetzt), ...Object.keys(vor)]).forEach(k => {
+      const w = _umkehren(vor[k], nach[k], jetzt[k]);
+      if (w !== undefined) erg[k] = w;
+    });
+    return erg;
+  }
+  return jetzt;   // derselbe Wert wurde inzwischen von Hand geaendert — die neuere Eingabe gilt
 }
 function withUndo(label, fn, afterRestore) {
-  const snap = _snapshotStores();
+  const vor = _snapshotStores();
   fn();
+  const nach = _snapshotStores();
   showUndoToast(label, () => {
-    _restoreStores(snap);
+    const jetzt = _snapshotStores();
+    Object.keys(_SNAP_SPEICHERN).forEach(k => {
+      if (!_gleich(vor[k], nach[k])) _SNAP_SPEICHERN[k](_umkehren(vor[k], nach[k], jetzt[k]));
+    });
     if (typeof afterRestore === 'function') afterRestore();
     showToast('Wiederhergestellt');
   });
@@ -12389,7 +12443,7 @@ function driveRequestToken({ interactive = true } = {}) {
     };
 
     try {
-      driveTokenClient.requestAccessToken({ prompt: interactive ? 'consent' : '' });
+      driveTokenClient.requestAccessToken({ prompt: '' });   // '' = Google fragt nur beim ersten Mal nach der Zustimmung (v637)
     } catch (err) { done(reject, err); }
   });
 }
@@ -12523,7 +12577,7 @@ function driveApplyCloudData(data) {
     const weeksTotal = prog.weeksTotal || 12;
     plansArray = [{
       id: 'plan_' + Date.now(),
-      name: prog.name || 'Mein Trainingsplan',
+      name: prog.name || 'Mein Gymplan',
       weeksTotal, startDate,
       endDate: prog.endDate || (startDate + weeksTotal * WOCHE_MS),
       trainingDays: data.plan,

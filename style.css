@@ -3150,6 +3150,8 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    Zusatzzeile. Mit Ziel ist die ganze Kachel ein Knopf (Pfeil im Kopf rechts). Zeigt der Kalender
    nur eine Sportart oder gibt es nur eine Kachel, nimmt sie die volle Breite (`auto-fit`). */
 .cal-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+/* mehrere Gym Sessions an einem Tag stehen untereinander (v637) */
+.cal-kachel-spalte { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cal-kachel {
   display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; width: 100%;
   padding: 10px; border: none; border-radius: 10px; text-align: left; font: inherit;

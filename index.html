@@ -173,7 +173,7 @@
         <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
       <div class="ph-left">
-        <h1 id="plan-detail-title">Trainingsplan</h1>
+        <h1 id="plan-detail-title">Gymplan</h1>
       </div>
       <!-- v569: Archivieren und Loeschen als Knoepfe im Kopf (vorher Abschnitt „Aktionen") -->
       <div class="ph-actions">
@@ -183,7 +183,7 @@
     </div>
 
     <div class="mehr-section">
-      <div class="mehr-section-title">Trainingsplandaten</div>
+      <div class="mehr-section-title">Gymplandaten</div>
       <div class="mehr-card plan-form-card">
         <div class="program-form-row">
           <label>Name</label>
@@ -194,7 +194,7 @@
         <div class="program-form-row lp-datenzeile sp3" id="prog-datenzeile"></div>
         <div class="program-form-row">
           <label>Notizen</label>
-          <textarea id="prog-notes" class="program-form-textarea" rows="3" placeholder="Notizen zum Trainingsplan…" onchange="savePlanNotes()"></textarea>
+          <textarea id="prog-notes" class="program-form-textarea" rows="3" placeholder="Notizen zum Gymplan…" onchange="savePlanNotes()"></textarea>
         </div>
         <!-- Wochentage wie die Lauftage im Laufplan-Detail (v451, renderPlanDetail); seit v458 unter den Notizen. -->
         <div class="program-form-row" id="prog-wochentage"></div>
@@ -275,7 +275,7 @@
     </div>
   </div><!-- /day-detail-overlay -->
 
-  <!-- Laufplan-Detail: Vollbild-Overlay wie das Trainingsplan-Detail (04.09.2026, Leonard-Wunsch).
+  <!-- Laufplan-Detail: Vollbild-Overlay wie das Gymplan-Detail (04.09.2026, Leonard-Wunsch).
        Vorher klappte der Plan in der Liste auf. Inhalt kommt von renderRunPlanDetail(). -->
   <div id="screen-runplan-detail" class="screen plan-detail-overlay">
     <div class="ph plan-detail-ph">
@@ -344,7 +344,7 @@
       </button>
       <div class="ph-left"><h1>Übungen</h1></div>
       <div class="ph-actions" id="ex-head-actions">
-        <div class="ex-sort-btn" id="ex-plan-filter-btn" onclick="toggleExPlanFilter()" title="Nur Übungen aus dem aktiven Trainingsplan">
+        <div class="ex-sort-btn" id="ex-plan-filter-btn" onclick="toggleExPlanFilter()" title="Nur Übungen aus dem aktiven Gymplan">
           <svg viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
         </div>
         <div class="ex-sort-btn" id="ex-collapse-all-btn" data-state="collapsed" onclick="toggleAllExGroups()" title="Alle ein-/ausklappen">
@@ -641,7 +641,7 @@
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div class="sheet-title with-back">
-      <button class="sheet-back-btn" onclick="exitPlanAddModal()" aria-label="Zurück zum Trainingsplan">
+      <button class="sheet-back-btn" onclick="exitPlanAddModal()" aria-label="Zurück zum Gymplan">
         <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
       <span>Übungen hinzufügen</span>
@@ -991,7 +991,7 @@
 <div id="modal-plan-create-source" class="overlay hidden">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">Neuer Trainingsplan</div>
+    <div class="sheet-title">Neuer Gymplan</div>
     <div class="sheet-body">
       <p style="font-size:var(--fs-text);color:var(--text2);margin-bottom:16px;line-height:1.5">Wie möchtest du starten?</p>
       <div style="display:flex;flex-direction:column;gap:10px">
