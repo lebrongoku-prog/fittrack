@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1060 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4620 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~13960 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v632**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v633**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -165,6 +165,8 @@ grep -n "fittrack-v" sw.js
   `planDayId` (`_verschobeneZuordnen`, `_calGymVerschiebungen`).
 - Nur in der Session hinzugefügte Übungen tragen `zusatz: true` (`addExToWorkout`) — der Abgleich mit
   dem Gymtag (`syncActiveWorkoutWithPlanDay`) lässt sie stehen.
+- Gespeichert werden NUR abgehakte Sätze (v633, `_abgehakteUebungen`); übersprungene Übungen fallen
+  weg. Ohne abgehakten Satz kein Speichern. Für die Satzanzahl des Gymtags zählen offene Sätze mit.
 - Satzpause startet immer bei 1:30 (`REST_DEFAULT_SEC`), nur wenn danach noch ein Satz offen ist.
   Ende: Vibration (nicht auf iOS), WebAudio-Ton, Meldung.
 - Bestleistung wird gefeiert, sobald die Übung komplett abgehakt ist (`celebratePR`).
@@ -1121,5 +1123,10 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   neun Seiten ohne Überlauf, Session von Start bis Abschluss, Löschen + Rückgängig (2 → 1 → 2 Zeilen),
   Sync mit künstlichem Fehler: kein neuer Versuch innerhalb 5 s; Figur alt/neu in 54.900 Stellungen
   gleich; Querformat 957px, Glas-Modus; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echter
-  Google-Sync. OFFEN (Leonard entscheidet): `finishWorkout` speichert auch übersprungene und nicht
-  abgehakte Sätze mit den Vorwerten; sie zählen ins Volumen und in Bestleistungen.
+  Google-Sync.
+- **v633 (23.12.2026, Leonard-Wahl „Nur abgehakte“):** Beim Beenden einer Gym Session werden nur
+  abgehakte Sätze gespeichert (vorher auch übersprungene Übungen und offene Sätze mit den Vorwerten).
+  Das Fenster „Gym Session beenden?“ nennt die Zahl der offenen Sätze; ist nichts abgehakt, fehlt
+  „Speichern“. Alte Sessions unverändert. GEMESSEN (Preset mobile, 3 Übungen à 3 Sätze): 3 + 2 Sätze
+  abgehakt, eine Übung übersprungen → „4 Sätze …“, gespeichert 3/2 Sätze, 2000 kg, Gymtag bleibt
+  3/3/3, nächste Session wieder mit allen Vorwerten; keine neuen Konsolenfehler. NICHT gesehen: iPhone.

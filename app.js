@@ -4059,25 +4059,49 @@ function addExToWorkout(exId) {
   showToast(`${ex.name} hinzugefügt`);
 }
 
-function confirmFinish() { openModal('modal-finish'); }
+// Gespeichert werden seit v633 NUR abgehakte Saetze (Leonard-Entscheidung 23.12.2026): Vorher zaehlten
+// auch uebersprungene Uebungen und offene Saetze mit den vorausgefuellten Werten der letzten Session.
+function _satzEingetragen(s) { return !!(s.weight || s.reps); }
+function _abgehakteUebungen(wo) {
+  return wo.exercises
+    .map(ex => ({ ...ex, sets: (ex.sets || []).filter(s => s.done && _satzEingetragen(s)) }))
+    .filter(ex => ex.sets.length > 0);
+}
+function confirmFinish() {
+  const wo = DB.getActive();
+  if (!wo) return;
+  if (!_abgehakteUebungen(wo).length) {
+    document.getElementById('finish-text').textContent =
+      'Du hast noch keinen Satz abgehakt. Gespeichert werden nur abgehakte Sätze — hake sie ab oder verwirf die Gym Session.';
+    document.getElementById('finish-speichern').style.display = 'none';
+  } else {
+    const offen = wo.exercises.reduce((n, ex) => n + (ex.sets || []).filter(s => !s.done).length, 0);
+    document.getElementById('finish-text').textContent = offen
+      ? `${offen} ${offen === 1 ? 'Satz ist nicht abgehakt und wird' : 'Sätze sind nicht abgehakt und werden'} nicht gespeichert.`
+      : 'Deine Gym Session wird gespeichert. Neue Bestleistungen werden erkannt und angezeigt.';
+    document.getElementById('finish-speichern').style.display = '';
+  }
+  openModal('modal-finish');
+}
 
 function finishWorkout() {
   const wo = DB.getActive();
   if (!wo) return;
+  const cleanEx = _abgehakteUebungen(wo);
+  if (!cleanEx.length) return;   // nichts abgehakt — `confirmFinish` bietet das Speichern dann nicht an
   stopTimer();
   // Card-Collapse-State leeren — die erste Übung der nächsten Einheit wird beim Start geöffnet
   expandedAexIds.clear();
   stopRestTimer();
   const duration = Math.floor(getElapsedMs(wo) / 1000);
-  // Leere Sätze verwerfen; Übungen ganz ohne eingetragene Sätze fallen aus der Einheit
-  const cleanEx = wo.exercises
-    .map(ex => ({ ...ex, sets: (ex.sets || []).filter(s => s.weight || s.reps) }))
-    .filter(ex => ex.sets.length > 0);
 
   const prevWorkouts = DB.getWorkouts();
   const prs = detectPRs({ ...wo, exercises: cleanEx }, prevWorkouts);
   // Satzanzahl in den Trainingstag übernehmen, damit die nächste Einheit damit startet
-  const setChanges = syncSetCountsToPlanDay(wo.planDayId, cleanEx);
+  // Hier zaehlen auch die offenen Saetze: Ein vergessener Haken soll den Gymtag nicht kuerzen, nur ein
+  // in der Session geloeschter oder hinzugefuegter Satz aendert ihn.
+  const setChanges = syncSetCountsToPlanDay(wo.planDayId,
+    wo.exercises.map(ex => ({ ...ex, sets: (ex.sets || []).filter(_satzEingetragen) })));
 
   const finalWo = { ...wo, exercises: cleanEx, duration, endTs: Date.now(), prs };
   if (!(finalWo.bw > 0) && koerpergewicht()) finalWo.bw = koerpergewicht();   // v537

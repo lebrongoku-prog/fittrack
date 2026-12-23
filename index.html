@@ -874,9 +874,9 @@
     <div class="sheet-handle"></div>
     <div class="sheet-title">Gym Session beenden?</div>
     <div class="sheet-body">
-      <p style="font-size:var(--fs-text);color:var(--text2);margin-bottom:20px;line-height:1.5">Deine Gym Session wird gespeichert. Neue Bestleistungen werden erkannt und angezeigt.</p>
+      <p id="finish-text" style="font-size:var(--fs-text);color:var(--text2);margin-bottom:20px;line-height:1.5">Deine Gym Session wird gespeichert. Neue Bestleistungen werden erkannt und angezeigt.</p>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn btn-primary btn-full" onclick="finishWorkout()">Gym Session speichern</button>
+        <button class="btn btn-primary btn-full" id="finish-speichern" onclick="finishWorkout()">Gym Session speichern</button>
         <button class="btn btn-ghost btn-full" onclick="closeModal('modal-finish')">Weiter trainieren</button>
         <button class="btn btn-danger btn-full" onclick="discardWorkout()">Gym Session verwerfen</button>
       </div>
