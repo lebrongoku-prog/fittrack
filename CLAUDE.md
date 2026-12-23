@@ -320,7 +320,8 @@ grep -n "fittrack-v" sw.js
   'token-fehler' / 'stand-anfrage' / 'laden' / 'glas'.
 - **Eine Einstellungsseite (v640):** `#screen-mehr`. Das Zahnrad der Health-Welt öffnet sie
   (`html.mehr-aus-health`: die Health-Welt liegt solange mit z-index 39 direkt darunter), Schliessen führt
-  dorthin zurück (`closeMehr`). Karte „Gesundheitsdaten“ (`renderHealthDaten`, `healthLaden`).
+  dorthin zurück (`closeMehr`). Karte „Gesundheits- und Laufdaten“ (v641,
+  Leonard-Reihenfolge, je ein eigener Knopf): `renderHealthDaten`/`healthLaden`, `renderRunSourceCard`.
 - Google verweigert die Anmeldung im Rahmen — FitTrack meldet an und schickt den Zugang als 'token'.
 - Der Rahmen wird mit der 115-%-Anzeige mitvergrößert (HCC sieht 326px Breite); HCC gleicht
   das mit `html.eingebettet` aus (`--skala: 1.15`, Schriftstufen wie FitTrack, kein
@@ -359,7 +360,10 @@ grep -n "fittrack-v" sw.js
   Adressen in `health/index.html` UND `NO_CACHE_HOSTS` (sw.js) eintragen.
 - **Altes Repo `health-dashboard`** (Ordner `../Health Dashboard`) bleibt vorerst online, weil noch nicht
   aktualisierte Geräte es laden. Dort nichts mehr ändern. Abschalten nur nach Leonards Ja.
-- Noch offen: Etappe 4 (Daten teilen: beide lesen „Workout Data“ einzeln).
+- **Trainingstabelle gemeinsam (v641, Etappe 4):** Wer „Workout Data“ nach einem KNOPFDRUCK liest, schickt
+  sie der anderen Welt ('trainingstabelle' {werte, gelesen}): `trainingstabelleTeilen()` in HCC →
+  `runTabelleUebernehmen` in FitTrack; `runLaeufeLaden` → `_gestartet.training` in HCC. Lädt HCC beim Start
+  von selbst, bekommt FitTrack bewusst NICHTS (Regel „kein automatischer Laufdaten-Abruf“, Laufen).
   FitTracks Sicherung enthält bewusst keine Daten aus der Health-Tabelle.
 - Lokal testen: `/.claude/health-test.html?tage=900` füllt `hcc_daten_v3`, danach zeigt auch der Rahmen in
   FitTrack diese Daten. Nachher `hcc_*`, `g_*` aus dem Speicher löschen.
@@ -685,4 +689,11 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   Eine erneuerte Anmeldung holt eine stehen gebliebene Sicherung nach. GEMESSEN (Preset mobile und 957px,
   Google nachgestellt): Anmelden, Abbrechen, Recht abgewählt, abgewiesener Zugang (401), Sicherung
   einschalten, Gesundheitsdaten „Schon aktuell“/„Laden fehlgeschlagen“/erstes Laden, Zahnrad hin und
-  zurück; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echte Google-Anmeldung.
+  zurück; keine neuen Konsolenfehler. iPhone-Test
+  mit echter Anmeldung durch Leonard bestanden (23.12.2026).
+- **v641 (23.12.2026, Leonard: „starte Etappe 4“ + eine Karte für Gesundheits- und Laufdaten):**
+  Trainingstabelle wird nach Knopfdruck gemeinsam genutzt; Einstellungen: eine Karte, erst Gesundheits-,
+  dann Laufdaten. GEMESSEN (Preset mobile, Google nachgestellt): „Aktualisieren“ bei Gesundheitsdaten füllt
+  auch die Läufe (0 → 482), auch bei „Schon aktuell“; neuer Lauf über „Laufdaten“ steht sofort in der
+  Health-Welt, je Knopfdruck ein Abruf der Werte; bei Netzfehler bleiben beide Stände; keine
+  Konsolenfehler. NICHT gesehen: iPhone, echte Google-Daten.

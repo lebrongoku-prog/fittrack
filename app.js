@@ -448,8 +448,8 @@ const DB = {
   // gehoeren der Tabelle, nicht FitTrack.
   getRuns() { return _speicherLesen('ft_runs_cache', {}).runs || []; },
   getRunsStand() { return _speicherLesen('ft_runs_cache', {}).fetchedAt || 0; },
-  saveRuns(runs) {
-    localStorage.setItem('ft_runs_cache', JSON.stringify({ fetchedAt: Date.now(), runs }));
+  saveRuns(runs, gelesen = Date.now()) {
+    localStorage.setItem('ft_runs_cache', JSON.stringify({ fetchedAt: gelesen, runs }));
   },
 
   getWorkouts() { return _speicherLesen('ft_workouts', []); },
@@ -4460,6 +4460,26 @@ function runZeileLesen(kopf, zeile) {
   };
 }
 
+// Gelesene Tabelle (Kopfzeile + Zeilen) → Laeufe speichern. Kommt aus dem eigenen Abruf ODER von der
+// Health-Welt, die dieselbe Tabelle liest (v641). Ein aelterer Stand ersetzt nie einen neueren.
+function runTabelleUebernehmen(werte, gelesen = Date.now()) {
+  if (!Array.isArray(werte) || werte.length < 2) throw new Error('Die Tabelle enthält keine Zeilen');
+  if (gelesen < DB.getRunsStand()) return;
+  DB.saveRuns(werte.slice(1).map(z => runZeileLesen(werte[0], z)).filter(Boolean), gelesen);
+}
+// Alles neu zeichnen, was von den Laeufen lebt und gerade zu sehen ist.
+function _laufAnsichtenZeichnen() {
+  renderLaufVerwaltung(); renderRunSourceCard();
+  // Die Knoepfe „Lauf erledigt" stehen in den Herocards beider Tabs — beide muessen
+  // den neuen Stand zeigen, nicht nur die Einstellungen (06.09.2026).
+  if (currentScreen === 'overview') renderOverview();
+  else if (currentScreen === 'workouts') renderWorkoutsScreen();
+  // Die Wettkampfseite lebt von genau diesen Daten: Erst mit dem Abruf wird aus einem
+  // eingetragenen Termin eine Karte mit Werten (06.09.2026).
+  else if (currentScreen === 'wettkaempfe') renderWettkaempfe();
+  else if (currentScreen === 'lauf-favoriten') renderLaufFavoriten();
+}
+
 // Laeufe aus der Tabelle holen und zwischenspeichern.
 async function runLaeufeLaden({ interactive = false } = {}) {
   if (runLaden) return;
@@ -4486,10 +4506,8 @@ async function runLaeufeLaden({ interactive = false } = {}) {
       { headers: { Authorization: 'Bearer ' + runToken } });
     if (!r.ok) throw new Error(`Tabelle nicht lesbar (${r.status})`);
     const werte = (await r.json()).values || [];
-    if (werte.length < 2) throw new Error('Die Tabelle enthält keine Zeilen');
-    const kopf = werte[0];
-    const laeufe = werte.slice(1).map(z => runZeileLesen(kopf, z)).filter(Boolean);
-    DB.saveRuns(laeufe);
+    runTabelleUebernehmen(werte);
+    _healthNachricht({ fittrack: 'trainingstabelle', werte });   // die Health-Welt braucht sie nicht noch einmal zu lesen
   } catch (e) {
     // Ein fehlgeschlagenes fetch() meldet nur „Load failed" / „Failed to fetch" — das sagt
     // niemandem etwas. Ursache ist praktisch immer, dass die Anfrage gar nicht rausging.
@@ -4499,16 +4517,7 @@ async function runLaeufeLaden({ interactive = false } = {}) {
       : roh;
   } finally {
     runLaden = false;
-    renderLaufVerwaltung(); renderRunSourceCard();
-    // Die Knoepfe „Lauf erledigt" stehen in den Herocards beider Tabs — beide muessen
-    // den neuen Stand zeigen, nicht nur die Einstellungen (06.09.2026).
-    if (currentScreen === 'overview') renderOverview();
-    else if (currentScreen === 'workouts') renderWorkoutsScreen();
-    // Die Wettkampfseite lebt von genau diesen Daten: Erst mit dem Abruf wird aus einem
-    // eingetragenen Termin eine Karte mit Werten. Ohne das bliebe sie nach dem eigenen
-    // „Laufdaten holen" unveraendert stehen (06.09.2026).
-    else if (currentScreen === 'wettkaempfe') renderWettkaempfe();
-    else if (currentScreen === 'lauf-favoriten') renderLaufFavoriten();
+    _laufAnsichtenZeichnen();
   }
 }
 
@@ -6038,7 +6047,8 @@ function renderRunSourceCard() {
     : 'Noch nie gelesen';
   el.innerHTML = `<div class="lauf-quelle">
       <div class="lauf-quelle-txt">
-        <strong>${laeufe.length} ${laeufe.length === 1 ? 'Lauf' : 'Läufe'}</strong> aus „Workout Data"<br>
+        <strong>Laufdaten</strong><br>
+        ${laeufe.length} ${laeufe.length === 1 ? 'Lauf' : 'Läufe'}<br>
         <span class="lauf-dim">${escapeHtml(standTxt)}</span>
         ${runFehler ? `<div class="lauf-fehler">${escapeHtml(runFehler)}</div>` : ''}
       </div>
@@ -14069,7 +14079,8 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
 // erkennt die Einbettung an `?eingebettet=1`.
 // Nachrichten (Feld `fittrack`):
 //   HCC → FitTrack: 'bereit' (geladen), 'welt' {ziel:'fit'} (Schalter), 'token-anfrage',
-//                   'einstellungen' (Zahnrad), 'stand', 'lade-ergebnis' (siehe `healthLaden`).
+//                   'einstellungen' (Zahnrad), 'stand', 'lade-ergebnis' (siehe `healthLaden`),
+//                   'trainingstabelle' {werte, gelesen} (in beide Richtungen, NUR nach Knopfdruck).
 //   FitTrack → HCC: 'safe' {t,r,b,l} (Ränder des Geräts — im Rahmen liefert iOS dafür 0),
 //                   'token' {token, gueltigBis} (null = abgemeldet) bzw. 'token-fehler' {meldung},
 //                   'stand-anfrage', 'laden'.
@@ -14126,8 +14137,9 @@ function renderHealthDaten() {
   const st = _healthStand;
   el.innerHTML = `<div class="lauf-quelle">
       <div class="lauf-quelle-txt">
-        ${st ? `<strong${st.alt ? ' style="color:#B45309"' : ''}>Daten bis ${escapeHtml(st.bis)}</strong><br>
-        <span class="lauf-dim">Zuletzt gelesen: ${escapeHtml(st.geladen)}</span>` : '<strong>Noch keine Daten geladen</strong>'}
+        <strong>Gesundheitsdaten</strong><br>
+        ${st ? `<span${st.alt ? ' style="color:#B45309"' : ''}>Bis ${escapeHtml(st.bis)}</span><br>
+        <span class="lauf-dim">Zuletzt gelesen: ${escapeHtml(st.geladen)}</span>` : '<span class="lauf-dim">Noch nie gelesen</span>'}
         ${_healthMeldung ? `<div class="${_healthMeldung.ok ? 'lauf-ok' : 'lauf-fehler'}">${escapeHtml(_healthMeldung.text)}</div>` : ''}
       </div>
       <button class="btn btn-ghost btn-sm" onclick="healthLaden()" ${_healthLaedt ? 'disabled' : ''}>${_healthLaedt ? 'Lese …' : 'Aktualisieren'}</button>
@@ -14160,6 +14172,10 @@ window.addEventListener('message', async (e) => {
     _healthStand = d.bis ? { bis: String(d.bis), alt: !!d.alt, geladen: String(d.geladen) } : null;
     // Hatte sie noch gar keine Daten, lädt sie nach der Anmeldung neu, statt 'laden' zu beantworten.
     if (_healthLaedt && d.start) _healthFertig({ ok: true, text: 'Aktualisiert' }); else renderHealthDaten();
+  } else if (d.fittrack === 'trainingstabelle') {
+    // Beim Aktualisieren der Gesundheitsdaten mitgelesen — die Laeufe stehen in derselben Tabelle.
+    try { runTabelleUebernehmen(d.werte, Number(d.gelesen) || Date.now()); runFehler = ''; _laufAnsichtenZeichnen(); }
+    catch (err) { console.warn('[Laufdaten] Tabelle der Health-Welt nicht übernommen:', err.message); }
   } else if (d.fittrack === 'lade-ergebnis') {
     if (_healthLaedt) _healthFertig({ ok: !!d.ok, text: String(d.text) });
   } else if (d.fittrack === 'glas') {

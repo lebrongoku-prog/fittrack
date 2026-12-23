@@ -35,6 +35,8 @@ if (EINGEBETTET) {
       else if (document.getElementById('login-screen').style.display === 'flex') location.reload();
     } else if (d.fittrack === 'laden') {
       if (_gestartet) _gestartet.laden();
+    } else if (d.fittrack === 'trainingstabelle') {
+      if (_gestartet) _gestartet.training(d.werte);
     } else if (d.fittrack === 'stand-anfrage') {
       if (_gestartet) _gestartet.stand();
     } else if (d.fittrack === 'token-fehler') {
@@ -402,6 +404,30 @@ async function _fetchSheet(sheetId, blattName) {
   return { values: r.json.values || [] };
 }
 
+// Zuletzt gelesene Trainingstabelle im Original. Nach einem Tipp auf „Aktualisieren" geht sie an
+// FitTrack, das die Laeufe daraus liest (v641) – beim Laden von selbst bewusst nicht.
+let _workoutTabelle = null;
+function workoutUebernehmen(werte) {
+  const koepfe = werte[0].map(h => String(h).trim());
+  const zeilen = werte.slice(1).map(row => {
+    const obj = {};
+    koepfe.forEach((h, i) => { obj[h] = (row[i] ?? '').toString().trim(); });
+    return obj;
+  });
+  // Leeren statt ergaenzen: _parseWorkoutRows schreibt nur hinein, im Sheet
+  // geloeschte Tage blieben sonst nach einem Neuladen stehen.
+  workoutData = {};
+  _parseWorkoutRows(zeilen);
+}
+async function trainingstabelleTeilen() {
+  // „Schon aktuell" direkt nach einem Start aus dem Zwischenspeicher: noch nichts gelesen.
+  if (!_workoutTabelle) {
+    const r = await _fetchSheet(WORKOUT_SHEET_ID).catch(() => null);
+    if (!r || !r.values || r.values.length < 2) return;
+    _workoutTabelle = { werte: r.values, gelesen: Date.now() };
+  }
+  anFitTrack({ fittrack: 'trainingstabelle', ..._workoutTabelle });
+}
 // Laedt Health-, Workout- und Meta-Blatt. `still:true` = Hintergrund-Abruf, waehrend bereits Daten
 // aus dem Zwischenspeicher auf dem Bildschirm stehen: dann darf weder der Login-Screen
 // noch die Fehlerkarte den vorhandenen Stand ueberdecken.
@@ -453,16 +479,8 @@ async function loadFromAPI(opt = {}) {
         if (behalten) _workoutTeilfehler = true;
         else workoutLoadError = 'Keine gültige Berechtigung für das Workout-Sheet.';
       } else if (workout.values && workout.values.length > 1) {
-        const wHeaders = workout.values[0].map(h => h.trim());
-        const wRows = workout.values.slice(1).map(row => {
-          const obj = {};
-          wHeaders.forEach((h, i) => { obj[h] = (row[i] ?? '').toString().trim(); });
-          return obj;
-        });
-        // Leeren statt ergaenzen: _parseWorkoutRows schreibt nur hinein, im Sheet
-        // geloeschte Tage blieben sonst nach einem Neuladen stehen.
-        workoutData = {};
-        _parseWorkoutRows(wRows);
+        workoutUebernehmen(workout.values);
+        _workoutTabelle = { werte: workout.values, gelesen: Date.now() };
       }
       // values.length <= 1 → Sheet enthält nur die Kopfzeile: kein Fehler, nur keine Einträge.
     } catch(e) {
@@ -6366,13 +6384,14 @@ async function refreshData() {
     const bericht = await importAnstossen();
     // 2. Hat der Import nichts geaendert und stand die letzte Aenderung schon beim
     //    letzten Laden im Sheet, gibt es nichts Neues zu lesen.
-    if (nichtsNeues(bericht)) { standSenden(); ladeErgebnis(true, 'Schon aktuell'); return; }
+    if (nichtsNeues(bericht)) { await trainingstabelleTeilen(); standSenden(); ladeErgebnis(true, 'Schon aktuell'); return; }
     // 3. Daten neu aus dem Sheet laden – mit `still`: bei jedem Fehlschlag bleibt der
     //    vorhandene Stand stehen, nur die Rueckmeldung sagt, was los ist.
     const ergebnis = await loadFromAPI({ still: true });
     standSenden();
     if (ergebnis === 'auth') { ladeErgebnis(false, 'Anmeldung nötig'); return; }
     if (ergebnis !== true)   { ladeErgebnis(false, 'Laden fehlgeschlagen'); return; }
+    if (!_workoutTeilfehler && !workoutLoadError) await trainingstabelleTeilen();
     // Auf ausdruecklichen Wunsch geladen → immer sofort zeichnen, nie nur ankuendigen.
     if (_hinweisZustand) hinweisAus();
     if (_workoutTeilfehler) ladeErgebnis(false, 'Trainingsdaten nicht geladen');
@@ -6441,6 +6460,19 @@ if (_startAusCache) hintergrundLaden();
 _gestartet = {
   stand: standSenden,
   laden: refreshData,
+  // FitTrack hat die Laufdaten aktualisiert und schickt die ganze Tabelle mit. `_lastLoadTs` bleibt:
+  // die Gesundheitswerte sind dadurch nicht neuer geworden.
+  training: (werte) => {
+    if (!Array.isArray(werte) || werte.length < 2 || !Array.isArray(werte[0])) return;
+    const vorher = datenStand();
+    workoutUebernehmen(werte);
+    _workoutTabelle = { werte, gelesen: Date.now() };
+    workoutLoadError = null; workoutSheetReady = true;
+    if (datenStand() === vorher) return;
+    datenCacheSchreiben();
+    updateNavUI();
+    _refreshAfterStateChange();
+  },
   // FitTrack hat sich angemeldet: frischen Stand holen. Kurz warten — folgt gleich 'laden'
   // (Knopf in den Einstellungen), uebernimmt das; ein eben erst geladener Stand genuegt.
   nachAnmeldung: () => setTimeout(() => {

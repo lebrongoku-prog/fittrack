@@ -496,17 +496,15 @@
 
      </div>
      <div class="mehr-spalte">
-      <!-- Laufdaten: Verbindung zur Google-Tabelle „Workout Data". Stand am 04.09.2026 aus dem
-           Trainings-Tab hierher gezogen (Leonard-Wunsch) — Inhalt kommt von renderRunSourceCard(). -->
+      <!-- v641 (Leonard-Wunsch): eine Karte, erst Gesundheits-, dann Laufdaten, je ein eigener Knopf.
+           Inhalt: renderHealthDaten() und renderRunSourceCard(). -->
       <div class="mehr-section">
-        <div class="mehr-section-title">Laufdaten</div>
-        <div class="mehr-card" id="run-source-card"></div>
-      </div>
-
-      <!-- Stand der Health-Welt (v640). Inhalt kommt von renderHealthDaten(). -->
-      <div class="mehr-section">
-        <div class="mehr-section-title">Gesundheitsdaten</div>
-        <div class="mehr-card" id="health-daten-card"></div>
+        <div class="mehr-section-title">Gesundheits- und Laufdaten</div>
+        <div class="mehr-card">
+          <div id="health-daten-card"></div>
+          <div class="divider"></div>
+          <div id="run-source-card"></div>
+        </div>
       </div>
 
       <!-- Welcher Stand läuft gerade? Beantwortet die wiederkehrende Frage, ob ein Update

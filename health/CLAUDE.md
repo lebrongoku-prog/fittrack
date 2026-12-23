@@ -91,7 +91,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **Ausklappen:** ein Knopf in der Zeitleiste für alle Tabs (`AUSKLAPP`, `_weitereOffen`, Start zu).
   Alles, was er zeigt, trägt `ausklapp-teil`. Verborgene Diagramme haben Breite 0 → neu aufbauen.
 - **Einstellungen** gibt es hier seit v640 nicht mehr: Das Zahnrad öffnet die von FitTrack. `standSenden()`
-  und `refreshData()` beantworten deren Karte „Gesundheitsdaten“ (Zugriffe in `_gestartet`).
+  und `refreshData()` beantworten deren Karte „Gesundheits- und Laufdaten“ (Zugriffe in `_gestartet`).
 - **Tabs:** waagrechter Snap-Scroller; ein Grössenwechsel wechselt nie den Tab (`groesseGeaendert`).
   Tabfarbe nur über `themaSetzen()`, nie `body.className =` (nähme `nav-weg` mit).
 - **Tableiste** startet eingeklappt, Scrollen blendet nur aus, zurück nur per Tipp auf den Hintergrund.
