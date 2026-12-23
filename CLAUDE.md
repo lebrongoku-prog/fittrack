@@ -22,11 +22,14 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1060 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4620 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~13960 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v638**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v639**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v631 |
-| `health-dashboard` (Symlink, nur lokal, in `.git/info/exclude`) | zeigt auf `../Health Dashboard` — damit der Testserver die Health-Welt unter `/health-dashboard/` ausliefert wie GitHub Pages |
+| `health/` (`index.html`, `app.js`, `style.css`) | Health-Welt (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
+| `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
+| `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
+| `.claude/historie-health.md` | Vorgeschichte der Health-Welt bis `hcc-v265` |
 
 Die früheren lokalen Altdateien (`app.js.bak-daymodel`, `Trainings JSONs/`,
 `prompt-farbuebergang-tabs.md`) liegen seit dem 11.11.2026 im macOS-Papierkorb.
@@ -305,18 +308,17 @@ grep -n "fittrack-v" sw.js
   danach (Kugel vorne). Seit v621 beginnt der Oberarm am RAND der Kugel (8 vom Schulterpunkt
   entlang Schulter → Ellbogen), nicht in ihrer Mitte.
 
-### Zwei Welten: FitTrack + Health Command Center (v626, Etappe 1 der Fusion)
+### Zwei Welten: FitTrack + Health Command Center (v626 eingebettet, v639 im selben Projekt)
 - Weltschalter mittig in der Kopfzeile der Übersicht (`.welt-schalter`, Hantel | EKG, Pille wie
   `.ph-gear`, oben 18px = Oberkante der Kopfknöpfe). Tipp aufs EKG → `weltWechseln('health')`:
   `html.welt-health` blendet `#welt-health` (fest, z-index 5000, über allem) mit dem Rahmen
-  `#health-rahmen` ein. Health Command Center (HCC, eigenes Repo `health-dashboard`, Ordner
-  `../Health Dashboard`) läuft darin UNVERÄNDERT als eigene App unter `/health-dashboard/?eingebettet=1`
-  (gleicher Ursprung `lebrongoku-prog.github.io`), wird 1.5 s nach dem Start vorgeladen und
+  `#health-rahmen` ein. Health Command Center (HCC, Ordner `health/`)
+  läuft darin als eigene Seite unter `health/?eingebettet=1`, wird 1.5 s nach dem Start vorgeladen und
   zeigt in seiner Übersicht denselben Schalter (EKG aktiv) — Tipp auf die Hantel → zurück.
 - Nachrichten per `postMessage` (Feld `fittrack`, nur gleicher Ursprung + eigener Rahmen):
   HCC → 'bereit' / 'welt' / 'token-anfrage'; FitTrack → 'safe' {t,r,b,l} (Geräteränder, im
   Rahmen liefert iOS 0) / 'token' / 'token-fehler'.
-- Google-Anmeldung der Health-Welt: Google verweigert HCCs Umleitung im Rahmen. FitTrack holt
+- Google-Anmeldung der Health-Welt: Google verweigert sie im Rahmen. FitTrack holt
   den Zugang über `runRequestToken` (gleiches Recht `spreadsheets.readonly`, Client von FitTrack)
   und reicht ihn weiter; HCC speichert ihn als `g_token`/`g_expiry` und lädt neu.
 - Der Rahmen wird mit der 115-%-Anzeige mitvergrößert (HCC sieht 326px Breite); HCC gleicht
@@ -347,14 +349,19 @@ grep -n "fittrack-v" sw.js
   „Ruhepuls & HRV“), gestrichelte Ø-/Ziellinien 1.5px. Neue Diagramme: `borderWidth` weglassen.
 - Tabfarben der Health-Welt bleiben HCCs eigene (Herz, Schlaf, Training) — Leonard-Entscheidung
   17.12.2026, keine Angleichung an FitTrack. Nur die Übersicht hat in beiden Welten FitTracks Farbe.
-- **Gemeinsamer Zwischenspeicher (v631/hcc-v264):** Cache Storage gilt je Ursprung, also für
-  BEIDE Apps. Jeder Service Worker löscht beim Aktivieren NUR seine eigenen alten Caches
-  (`fittrack-…` bzw. `hcc-…`). Vorher löschte jeder alle fremden — die Versionsanzeige
-  (`renderAppVersion`, liest den Cache-Namen) zeigte „unbekannt“, die andere App verlor ihren
-  Offline-Speicher.
-- Lokal testen: Symlink `health-dashboard` (siehe Dateien); HCCs Prüfstand
-  `.claude/_render-test.html` braucht für den Rahmen eine Kopie mit Pfaden `/health-dashboard/…`
-  (nach dem Test löschen). Beide Service Worker deregistrieren.
+- **Ein Service Worker, eine Version (v639):** `sw.js` hält auch `health/…` vor (samt Chart.js 4.5.0;
+  FitTrack nutzt 4.4.1). JEDE Änderung in `health/` braucht deshalb das Hochzählen in `sw.js`. Beim
+  Aktivieren löscht er nur `fittrack-…`-Caches. Reste der alten App (Service Worker
+  `/health-dashboard/`, `hcc-v…`-Caches) räumt app.js beim Start weg; `hcc_*` im Speicher bleibt.
+- **Schutzregel (CSP) der Health-Welt (v639):** strenger als FitTracks — kein Skript im Markup
+  (`onclick` geht dort NICHT, Listener nehmen), Verbindungen nur zu Tabelle und Import-Skript. Neue
+  Adressen in `health/index.html` UND `NO_CACHE_HOSTS` (sw.js) eintragen.
+- **Altes Repo `health-dashboard`** (Ordner `../Health Dashboard`) bleibt vorerst online, weil noch nicht
+  aktualisierte Geräte es laden. Dort nichts mehr ändern. Abschalten nur nach Leonards Ja.
+- Noch offen: Etappe 3 (Einstellungen und Google-Anmeldung zusammenlegen), Etappe 4 (Daten teilen).
+  FitTracks Sicherung enthält bewusst keine Daten aus der Health-Tabelle.
+- Lokal testen: `/.claude/health-test.html?tage=900` füllt `hcc_daten_v3`, danach zeigt auch der Rahmen in
+  FitTrack diese Daten. Nachher `hcc_*`, `g_*` aus dem Speicher löschen.
 
 ### Sicherung
 - Drive (`driveSync`, `collectLocalData`/`driveApplyCloudData`, Format version 4). Token-Anfragen
@@ -657,3 +664,10 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   Mitternacht als „geplant“ (Umriss), erst danach rot „nicht trainiert“/„nicht gelaufen“ — wie in
   „Diese Woche“. GEMESSEN (Preset mobile): gestern verpasst, heute und morgen geplant, je Gym und
   Lauf; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v639 (23.12.2026, Leonard: „starte die nächste Etappe“, nutzt HCC nur über FitTrack):** Health-Welt ins
+  Projekt geholt (`health/`), gemeinsamer Service Worker und eine Version, Schutzregel, direkter Aufruf
+  von `/health/` leitet zu FitTrack. Entfernt: eigener Service Worker, Manifest, Symbole und
+  Google-Umleitung der Einzel-App. GEMESSEN (Preset mobile, Testdaten): alle Diagramme und Ziele im
+  Rahmen, eingeschleustes Skript blockiert, Import-Adresse erreichbar, fremde gesperrt, Update-Knopf lädt
+  beide Welten neu, Start ohne Netz, Transparenzmodus. NICHT gesehen: iPhone, echte Google-Anmeldung,
+  Wegräumen des alten Service Workers.

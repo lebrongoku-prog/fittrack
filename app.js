@@ -12157,7 +12157,7 @@ function updateJetzt() {
     'Die App lädt den neuesten Stand vom Server und startet neu. Deine Daten bleiben unberührt.',
     async () => {
       try {
-        // Nur das Eigene: Die Health-App teilt sich den Ursprung (v637, wie sw.js seit v631).
+        // Nur das Eigene (v637): andere Seiten desselben Ursprungs nicht anfassen.
         const reg = await navigator.serviceWorker.getRegistration();
         if (reg) await reg.unregister();
         const keys = await caches.keys();
@@ -12921,6 +12921,15 @@ async function driveInit() {
 // ═══════════════════════════════════════════════
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  // v639: Reste der frueheren eigenstaendigen Health-App (/health-dashboard/) wegraeumen. Ihre
+  // Daten (`hcc_*` im Speicher) bleiben — die Health-Welt nutzt sie weiter.
+  window.addEventListener('load', async () => {
+    try {
+      for (const r of await navigator.serviceWorker.getRegistrations())
+        if (new URL(r.scope).pathname === '/health-dashboard/') await r.unregister();
+      for (const k of await caches.keys()) if (/^hcc-v\d+$/.test(k)) await caches.delete(k);
+    } catch {}
+  });
 }
 
 // ═══════════════════════════════════════════════
@@ -14035,21 +14044,20 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
 
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ZWEI WELTEN (v626, Leonard-Wahl „Variante A", Etappe 1 der Fusion mit Health Command
-// Center). Der Weltschalter in der Übersicht blendet Health Command Center (HCC) als
+// ZWEI WELTEN (v626, Leonard-Wahl „Variante A"; seit v639 liegt Health Command Center im
+// Ordner `health/` dieses Projekts). Der Weltschalter in der Übersicht blendet Health Command Center (HCC) als
 // eingebettete Seite über die ganze App. Beide Apps liegen unter derselben Adresse
 // (lebrongoku-prog.github.io), also gleicher Ursprung: Nachrichten nur von dort und nur
-// vom eigenen Rahmen annehmen. Der Code von HCC bleibt getrennt (eigenes Repo); er
+// vom eigenen Rahmen annehmen. Der Code von HCC bleibt eine eigene Seite; er
 // erkennt die Einbettung an `?eingebettet=1`.
 // Nachrichten (Feld `fittrack`):
 //   HCC → FitTrack: 'bereit' (geladen), 'welt' {ziel:'fit'} (Schalter), 'token-anfrage'.
 //   FitTrack → HCC: 'safe' {t,r,b,l} (Ränder des Geräts — im Rahmen liefert iOS dafür 0),
 //                   'token' {token, gueltigBis} bzw. 'token-fehler' {meldung}.
-// Google-Anmeldung: HCC leitete dafür die ganze Seite zu Google um; im Rahmen verweigert
-// Google das. Deshalb holt FitTrack den Zugang über seinen Laufdaten-Zugang (`runRequestToken`,
+// Google-Anmeldung: Google verweigert sie im Rahmen. Deshalb holt FitTrack den Zugang über seinen Laufdaten-Zugang (`runRequestToken`,
 // dasselbe Recht „Tabellen lesen") und reicht ihn weiter.
 // ═══════════════════════════════════════════════════════════════════════════
-const HEALTH_PFAD = '/health-dashboard/?eingebettet=1';
+const HEALTH_PFAD = 'health/?eingebettet=1';
 let _welt = 'fit';
 function _healthRahmen() { return document.getElementById('health-rahmen'); }
 function healthRahmenLaden() {

@@ -1,5 +1,5 @@
 // FitTrack Service Worker — Offline-Support
-const CACHE = 'fittrack-v638';
+const CACHE = 'fittrack-v639';
 const ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,13 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'
+  'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
+  // Health-Welt (v639): eigener Ordner, eigene Chart.js-Fassung, gemeinsame Version
+  './health/',
+  './health/index.html',
+  './health/style.css',
+  './health/app.js',
+  'https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js'
 ];
 
 // Domains, die NIE gecacht werden dürfen (Auth/API — sonst stale OAuth-Antworten)
@@ -23,6 +29,9 @@ const NO_CACHE_HOSTS = [
   // NIE im Zwischenspeicher landen — weder aus Datenschutzgruenden noch, weil sonst
   // veraltete Laufdaten ausgeliefert wuerden.
   'sheets.googleapis.com',
+  // Import-Anstoss der Health-Welt (Apps Script)
+  'script.google.com',
+  'script.googleusercontent.com',
 ];
 
 // `cache: 'reload'` holt die Dateien am Browser-Zwischenspeicher vorbei — GitHub Pages erlaubt ihm
@@ -36,7 +45,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k.startsWith('fittrack-') && k !== CACHE).map(k => caches.delete(k)))  // nur eigene löschen: HCC teilt den Ursprung (v631)
+      Promise.all(keys.filter(k => k.startsWith('fittrack-') && k !== CACHE).map(k => caches.delete(k)))  // nur eigene löschen (v631)
     ).then(() => self.clients.claim())
   );
 });
@@ -50,7 +59,9 @@ self.addEventListener('fetch', e => {
   }
   // Standard cache-first für App-Assets
   e.respondWith(
-    caches.match(e.request).then(cached => {
+    // Seitenaufruf ohne Rücksicht auf Zusätze in der Adresse (`health/?eingebettet=1`), sonst
+    // bliebe die Health-Welt nach einem Update offline leer.
+    caches.match(e.request, { cacheName: CACHE, ignoreSearch: e.request.mode === 'navigate' }).then(cached => {
       if (cached) return cached;
       return fetch(e.request).then(res => {
         if (res && res.status === 200 && e.request.method === 'GET') {

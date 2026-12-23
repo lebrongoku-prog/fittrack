@@ -1,0 +1,1288 @@
+/* ═══════════════════════════════════════════════════════════
+   Health Command Center – iOS PWA Stylesheet
+   Pattern: FitTrack horizontal-swipe + bottom-nav.
+   Orientation: frei (Manifest "any") – Landscape via resize-Listener.
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  --nav-h: 60px;
+  /* Hoehe der Zeitleiste ueber der Tableiste – auch im .screen-Padding gebraucht,
+     damit die unterste Karte nicht darunter verschwindet. */
+  --zeit-h: 53px;   /* 20 % groesser auf Wunsch (08.09.2026), vorher 44 */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  /* Landscape-Safe-Areas für die Notch-Seite (links oder rechts, je nach Drehung) */
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  /* Abstand unter dem „Liquid Glass"-Schleier (19.09.2026, wie FitTrack). Seit iOS 26
+     legt das System in der installierten App einen hellen Schleier ueber den oberen
+     Rand, iOS 27 hat ihn verstaerkt; er macht die Titelzeile unscharf. Einen Schalter
+     dagegen gibt es nicht – nur eine deckende Statusleiste verhindert ihn, und die
+     wuerde den Tab-Verlauf unter der Uhr abschneiden (`black-translucent` bleibt).
+     Deshalb rueckt der Inhalt ein Stueck nach unten. Nur installiert und im
+     Hochformat: im Safari-Tab zeichnet die Seite nicht unter die Statusleiste, quer
+     gibt es den Schleier nicht. Gemessen klingt er ~125 px unter der Oberkante aus
+     (Titel ab 86 px, rechnerisch also ~38 px); 25 px ist bewusst weniger – ein
+     schwacher Rest ueber dem Titel ist in Ordnung (FitTrack: 20 px, hier auf Wunsch
+     5 px mehr). EINE Stelle zum Anpassen. */
+  --schleier-t: 0px;
+  /* SCHRIFTSTUFEN WIE FITTRACK (17.12.2026, Leonard-Wunsch). Fünf Stufen, als Grösse AUF DEM
+     BILDSCHIRM: 13 Etikett · 15 Nebentext · 18 Text · 19 Kartentitel · 21 Betont — genau die
+     Werte von FitTrack. FitTrack läuft auf 115 %; eingebettet wird diese Seite mitvergrössert,
+     deshalb teilt `--skala` (1, eingebettet 1.15) die Werte wieder, und auf dem Bildschirm
+     steht in beiden Fällen dieselbe ganze Zahl. Zuordnung der bisherigen Stufen:
+     Caption .72rem → Etikett · Label .83rem → Nebentext · Body .94rem → Text ·
+     Title 1.1rem → Kartentitel · Grundschrift 15.4px → Text.
+     Nicht umgestellt: Knöpfe mit Symbolen (.pg-act, Pfeile, .pi-icon, .info-i) und
+     die Zeitleiste (ihre Breiten sind auf die Schrift gerechnet), Chart.js-Schriften. */
+  --skala: 1;
+  --fs-etikett: calc(13px / var(--skala));
+  --fs-neben:   calc(15px / var(--skala));
+  --fs-text:    calc(18px / var(--skala));
+  --fs-titel:   calc(19px / var(--skala));
+  --fs-betont:  calc(21px / var(--skala));
+  --bg: #F1F5F9;
+  --card: #ffffff;
+  --border: #E2E8F0;
+  --txt: #0F172A;
+  --txt2: #64748B;
+  --txt3: #94A3B8;
+  --accent: #4F46E5;
+  --r: 14px;
+  /* Weicher Schatten ohne Haarlinie – die wirkte wie eine Umrandung. Alle Karten (chart-card, pi-card,
+     warn-card, rec-card, no-data, …) lesen diese eine Variable. */
+  --shadow: 0 1px 6px rgba(0,0,0,.18);
+  --sleep: #7C3AED;
+  --heart: #EF4444;
+  --hrv: #2563EB;
+  /* Per-Tab dominant color (swapped via body.theme-*) */
+  --tab-color: #0891B2;
+}
+@media (display-mode: standalone) and (orientation: portrait) {
+  :root { --schleier-t: 25px; }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  /* Doppeltipp-Zoom (und 300ms-Klick-Delay) deaktivieren; Scrollen + Pinch-Zoom bleiben. */
+  touch-action: manipulation;
+}
+html, body { height: 100%; overflow: hidden; }
+/* Solider Fallback-Hintergrund liegt auf <html>, damit der Body transparent sein
+   kann und die fixierten .bg-fade-layer (z-index:-1) durchscheinen. */
+html {
+  background: var(--bg);
+  /* WICHTIG fuer iOS. Ohne diese Angabe gilt `auto`, und WebKit vergroessert Text
+     dann EIGENMAECHTIG – blockweise, je nach Breite und Textmenge des Kastens.
+     Zwei Zeilen mit identischer CSS-Groesse werden dadurch auf dem iPhone
+     unterschiedlich gross gesetzt, waehrend jeder Desktop-Browser sie gleich zeigt.
+     Genau das war im Tagesdetail des Laufkalenders zu sehen: Die Zeilen in
+     Block-Kaesten (Datum, Planzeilen, „Kein Lauf an diesem Tag") wurden aufgeblasen,
+     die Plan-Zeile daneben – ein Flex-Kasten – nicht.
+     Mit 100 % gilt ueberall die Groesse, die im CSS steht. Die Textgroessen-Einstellung
+     des Nutzers bleibt davon unberuehrt, ebenso das Zoomen mit zwei Fingern. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  /* min-height: 100vh erzwingt volle Viewport-Höhe auf iOS PWA, falls height: 100%
+     auf bestimmten iOS-Versionen unzuverlässig wird. Body ist transparent – der
+     Tab-Gradient lebt auf den fixierten Crossfade-Layern dahinter (KEIN
+     background-attachment: fixed, das friert iOS ein). */
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  font-size: var(--fs-text);
+  background: transparent;
+  color: var(--txt);
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  /* Weicher Akzent-Übergang beim Tab-Wechsel (greift via @property --tab-color). */
+  transition: --tab-color 0.45s cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+/* --tab-color als <color> registrieren, damit der Wert beim Tab-Wechsel weich
+   interpoliert (statt hart umzuspringen). Safari 16.4+; ältere Browser schalten
+   hart um (sauberer Fallback). Treibt Nav-Icons + Topbar/Nav-Tönung. */
+@property --tab-color { syntax: '<color>'; inherits: true; initial-value: #0891B2; }
+
+/* Per-Tab Accent – setzt die CSS-Variable für Icons + Topbar/Bottom-Nav-Tönung.
+   Der vollflächige Tab-Gradient lebt auf den .bg-fade-layer-Schichten (Crossfade). */
+body.theme-overview   { --tab-color: #0891B2; }
+body.theme-herz       { --tab-color: #EF4444; }
+body.theme-schlaf     { --tab-color: #7C3AED; }
+body.theme-training   { --tab-color: #F97316; }
+
+/* Blätterpfeile – Grundform; Grösse und Fläche in der Zeitleiste siehe `#zeitleiste .nav-arrow`. */
+.nav-arrow {
+  width: 36px; height: 36px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--txt2); font-size: 17.6px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+  font-family: inherit;
+}
+.nav-arrow:hover:not(:disabled):not(.inaktiv) { background: #F8FAFC; color: var(--txt); }
+/* Am Rand des Datenbestands. `.inaktiv` statt `:disabled` – siehe updateNavUI: ein
+   deaktivierter Knopf reicht den Tipp in WebKit weiter und blendete damit die
+   Bottom-Nav ein. `:disabled` bleibt fuer den Fall, dass es doch jemand setzt. */
+.nav-arrow:disabled, .nav-arrow.inaktiv { opacity: 0.3; cursor: default; }
+/* Kein Druckpunkt, wenn nichts passiert – sonst sieht es aus, als haette es gewirkt. */
+.nav-arrow.inaktiv:active { opacity: 0.3; transform: none; }
+
+/* ── App container: horizontal snap-scroller ────────────── */
+#app {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  /* KEIN padding-top hier – die Topbar-Reserve sitzt auf .screen,
+     damit sie beim Scrollen mit nach oben rutscht und beim Auto-Hide
+     der Topbar kein leerer Balken zurückbleibt. */
+}
+#tab-container {
+  width: 100%; height: 100%;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: auto;
+  /* Wie FitTrack (17.12.2026, Leonard-Wunsch „Wischmechanik aus FitTrack"): OHNE Schwung.
+     `touch` liess iOS den Wisch nach dem Loslassen noch weitertragen; mit `auto` endet der
+     Zug mit dem Finger und es folgt nur das kurze Einrasten. Zurück: wieder `touch`. */
+  -webkit-overflow-scrolling: auto;
+  scrollbar-width: none;
+}
+#tab-container::-webkit-scrollbar { display: none; }
+
+.screen {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  /* Padding: Top = Safe-Area (Status-Bar), L/R = Safe-Area+12px (Landscape-Notch),
+     Bottom = Nav-Höhe + Safe-Area + Puffer. Topbar ist Teil des Inhalts und scrollt mit. */
+  padding: calc(var(--safe-t) + var(--schleier-t) + 8px) calc(var(--safe-r) + 12px) calc(var(--nav-h) + var(--zeit-h) + var(--safe-b) + 12px) calc(var(--safe-l) + 12px);
+  overscroll-behavior-y: auto;
+  overscroll-behavior-x: contain;
+  /* Der Platz fuer die Hinweisleiste waechst und schrumpft mit ihr (hinweisZeigen). */
+  transition: padding-top .28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Tab-Gradient: zwei vollflächige, fixierte Layer hinter dem App-Inhalt.
+   Der "von"-Layer (a) bleibt deckend, der "nach"-Layer (b) blendet beim Swipe
+   fingergebunden ein (Opacity per JS pro Frame gesetzt). Kein
+   transition: background-image (auf iOS unzuverlässig). */
+.bg-fade-layer { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; }
+.bg-fade-layer.no-anim { transition: none; }
+/* Startzustand = Übersicht, schon vor dem ersten JS-Frame sichtbar (kein Flash). */
+#bg-fade-a { background-image: linear-gradient(135deg, #0C4A6E, #0891B2); opacity: 1; }
+
+/* Page banner: transparent on top of tab's gradient */
+.pg-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Seitlich 2px (vorher 4): mit den 12px der `.screen` steht das Symbol links und der
+     letzte Knopf rechts 14px vom Rand — wie in FitTrack. */
+  padding: 6px 2px 18px;
+  background: transparent !important;
+}
+/* Tab-Symbol statt Tabname (auf Wunsch, 13.11.2026): das Symbol der Tableiste, 20 %
+   grösser (24 → 28.8 px), weiss auf dem Tab-Verlauf. */
+.pg-banner-symbol { margin: 0; display: flex; line-height: 0; }
+.pg-banner-symbol svg {
+  /* 38.4px wie FitTracks `.ph-tab-ic` (17.12.2026, Leonard-Wunsch; vorher 28.8). */
+  width: 38.4px; height: 38.4px;
+  stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  fill: none;
+}
+/* Zahnrad + Transparenz-Knopf (nur Übersicht): rechtsbündig auf der Titelzeile.
+   Sitzen auf dem farbigen Banner-Verlauf → halbtransparentes Weiß. */
+.pg-banner-txt { flex: 1 1 auto; min-width: 0; }
+.pg-banner-actions {
+  margin-left: auto; flex: 0 0 auto;
+  display: flex; gap: 8px; align-items: center;
+  /* Knopfhöhe auch ohne Knöpfe (Herz, Schlaf, Training seit 09.11.2026): sonst wäre
+     der Banner dort niedriger und die erste Karte stünde höher als in der Übersicht. */
+  min-height: 38px;
+}
+/* Seit 17.12.2026 (Leonard-Wunsch) 1:1 wie FitTracks `.ph-gear`: 38 × 38, Radius 12, 18-%-Weiss,
+   kein Rand, keine Unschärfe — beim Wechsel zwischen den Welten darf kein Unterschied sichtbar
+   sein. Vorher: 16-%-Weiss mit 30-%-Rand, Radius 11, `backdrop-filter`. */
+.pg-act {
+  width: 38px; height: 38px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18.7px; line-height: 1; font-family: inherit;
+  background: rgba(255,255,255,0.18);
+  border: none; padding: 0;
+  border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+/* Icon-Knoepfe druecken sich staerker als Flaechenknoepfe – so haelt es FitTrack
+   bei seinem runden `.ph-gear` ebenfalls. */
+.pg-act:active { transform: scale(0.94); }
+
+/* ── Tipp-Animation (aus FitTrack uebernommen) ──────────────
+   Jeder Knopf gibt beim Beruehren kurz nach – Werte 1:1 aus FitTracks `.btn`:
+   `opacity .15s, transform .1s` und `opacity:.75; scale(.97)` im gedrueckten
+   Zustand. Beides bewusst als ELEMENT-Regel (Spezifitaet 0,0,1): jede Klasse mit
+   eigenem Druckpunkt (`.pg-act`, s. o.) gewinnt weiterhin, ohne !important.
+   Das antippbare ⓘ ist zwar ein <span>, verhaelt sich aber wie ein Knopf und
+   bekommt dasselbe. */
+button,
+.info-i{
+  transition: opacity .15s, transform .1s;
+}
+button:active,
+.info-i:active{
+  opacity: .75;
+  transform: scale(.97);
+}
+
+/* ── Bottom-Nav (FitTrack pattern) ──────────────────────── */
+#bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: calc(var(--nav-h) + var(--safe-b));
+  background: color-mix(in srgb, var(--tab-color) 12%, var(--card) 88%);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: flex-start;
+  /* L/R-Padding fängt Notch im Landscape ab. */
+  padding: 8px var(--safe-r) var(--safe-b) var(--safe-l);
+  z-index: 100;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
+  will-change: transform;
+}
+#bottom-nav.nav-hidden { transform: translateY(110%); }
+
+/* ── Unterseite (Einstellungen) ─────────────────────────────
+   Eigene Seite statt Tab: schiebt sich von rechts ueber die App, zurueck ueber den
+   Pfeil oben links oder einen Wisch vom linken Rand (Vorbild FitTrack/iOS).
+   z-index 200 liegt ueber Bottom-Nav (100) und Zeitleiste (99), aber unter den
+   Overlays (9999) – ein Ladefehler oder der Login muessen weiterhin alles ueberdecken. */
+.unterseite {
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform .28s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+.unterseite.offen { transform: translateX(0); }
+/* PFLICHT wie bei jedem `hidden`-Element mit eigener display-Regel – siehe
+   `.zl-optionen[hidden]`. Ohne das bliebe die Seite dauerhaft im Weg. */
+.unterseite[hidden] { display: none; }
+
+/* Bottom-Nav und Zeitleiste gehoeren zu den Tabs, nicht hierher. Ausblenden ueber
+   eine eigene Klasse statt ueber `nav-hidden`: der Zustand der Tableiste soll
+   erhalten bleiben und beim Schliessen genau so zurueckkommen. */
+body.einst-offen #bottom-nav,
+body.einst-offen #zeitleiste { display: none; }
+
+.us-kopf {
+  display: flex; align-items: center; gap: .35rem;
+  /* Kopfzeile einer Vollbild-Ansicht: sie rueckt unter dem Schleier mit (--schleier-t),
+     ihre Flaeche reicht weiter bis zur Oberkante. */
+  padding: calc(var(--safe-t) + var(--schleier-t) + 10px) calc(var(--safe-r) + 12px) 10px calc(var(--safe-l) + 8px);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+.us-zurueck {
+  width: 40px; height: 40px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; border-radius: 10px;
+  color: var(--txt); cursor: pointer; font-family: inherit;
+}
+.us-zurueck svg {
+  width: 24px; height: 24px; fill: none;
+  stroke: currentColor; stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.us-titel { font-size:var(--fs-titel); font-weight: 700; color: var(--txt); }
+.us-inhalt {
+  flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 12px calc(var(--safe-r) + 12px) calc(var(--safe-b) + 24px) calc(var(--safe-l) + 12px);
+}
+
+/* ── Zeitleiste (Vorbild: FitTracks Pille bei laufender Einheit) ──────────
+   EIN Bedienelement fuer die ganze App statt einer Kopie in jeder Diagrammkarte:
+   Pille = gewaehlter Zeitraum, Pfeile = blaettern. Sitzt ueber der Tableiste, ist in
+   jedem Tab sichtbar und verschwindet weder beim Scrollen noch beim Tippen — nur
+   ihre Hoehe folgt der Tableiste.
+
+   WICHTIG: Die Leiste spannt sich ueber die volle Breite, nimmt aber KEINE Tipps an
+   (`pointer-events:none`); nur die Kinder tun das. Sonst faengt der freie Platz
+   links und rechts der Pille die Tipps ab, mit denen man die Tableiste einblendet. */
+#zeitleiste {
+  position: fixed; left: 0; right: 0;
+  bottom: calc(var(--nav-h) + var(--safe-b) + 6px);
+  z-index: 99;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 0 calc(var(--safe-r) + 12px) 0 calc(var(--safe-l) + 12px);
+  pointer-events: none;
+  transition: bottom .25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+body.nav-weg #zeitleiste { bottom: calc(var(--safe-b) + 8px); }
+
+.zl-reihe {
+  pointer-events: auto;
+  display: flex; align-items: center; gap: 10px;
+  /* Passiver Modus schrumpft die Reihe. Der Ursprung liegt an der UNTERKANTE, damit
+     sie dabei am unteren Bildschirmrand stehen bleibt und nicht nach oben wandert. */
+  transform-origin: bottom center;
+  transition: transform .2s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity   .2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* 30 % kleiner, sobald man scrollt oder daneben tippt. Bewusst ueber `transform`
+   statt ueber kleinere Masse: so schrumpfen Hoehe, Schrift, Abstaende und Rundungen
+   im selben Verhaeltnis, und es kann nichts umbrechen. Der Platzbedarf im Layout
+   aendert sich dadurch nicht — die Leiste liegt ohnehin `fixed` ueber dem Inhalt.
+   Bedienbar bleibt sie: 44 px werden zu 31 px, ein Tipp darauf macht sie wieder gross. */
+/* Dazu halb durchsichtig. Die Deckkraft sitzt an der REIHE, nicht an Pille und
+   Pfeilen einzeln: so verblassen Flaeche, Rand, Schatten und Schrift gleichmaessig,
+   und die beiden Elemente bleiben untereinander gleich stark. Auf die Tippflaeche
+   wirkt sich das nicht aus — durchsichtig heisst nicht durchlaessig. */
+#zeitleiste.passiv .zl-reihe { transform: scale(0.7); opacity: .5; }
+
+/* „Heute" links neben dem Pfeil ‹ (auf Wunsch, 18.09.2026; vorher in der Befehlszeile
+   der aufklappbaren Auswahl). ABSOLUT an der Reihe, rechts buendig 8 px vor ihrem
+   linken Rand: im Fluss haette er die zentrierte Reihe um die halbe Knopfbreite nach
+   links geschoben und rechts gegen den Ausklapp-Knopf gedrueckt – dort sind bei 375 px
+   nur 11 px Luft. Als Kind der Reihe macht er deren passiven Modus (scale .7, halbe
+   Deckkraft) und deren Weck-Tipp von selbst mit.
+   IN DER FORM DER PILLE (auf Wunsch, 18.09.2026): gleiche Schrift (1.14rem, fett,
+   .01em), gleiche Kapsel – so breit, wie das Geraet es hergibt. Vorher 50 px mit
+   .78rem, gerechnet fuer das schmalste iPhone; auf allen breiteren blieb Platz liegen.
+   Drei Groessen haengen an der Fensterbreite, alle in CSS:
+   - `--heute-b`: Breite. Die ganze Zeile braucht 6 (Rand) + Knopf + 8 + Reihe 232 +
+     8 + Ausklapp 53 + 8 (Rand) = Knopf + 315 px. Volle Pillenbreite (96 px = Text
+     52.6 + Polster 2 x 21) also ab 411 px; darunter so breit, wie Platz ist, aber
+     nie unter 50 px (dem alten Mass).
+   - Schrift: die der Pille, solange rund 7 px Polster je Seite bleiben; nur darunter
+     kleiner (Textbreite = 2.885 x Schriftgroesse bei „Heute", fett).
+   - `--zl-versatz`: die Reihe bleibt mittig, solange links genug Platz ist; sonst
+     rueckt sie gerade so weit nach rechts, dass der Knopf 6 px vom Rand bleibt. Die
+     Auswahl ueber der Reihe rueckt mit, sonst wuechse sie neben der Pille auf.
+   Gemessen: siehe CLAUDE.md (Zeitleiste, Punkt 6). Wer Pfeile, Pille oder
+   Ausklapp-Knopf breiter macht, muss die 315 und die 329 hier nachziehen. */
+#zeitleiste {
+  --heute-b: clamp(50px, calc(100vw - 315px - var(--safe-l) - var(--safe-r)), 96px);
+  --zl-versatz: max(0px, calc(var(--safe-l) + 14px + var(--heute-b) + 116px - 50vw));
+}
+.zl-reihe { position: relative; left: var(--zl-versatz); }
+.zl-optionen { position: relative; left: var(--zl-versatz); }
+.zl-heute {
+  position: absolute; bottom: 0; right: calc(100% + 8px);
+  width: var(--heute-b); height: var(--zeit-h);
+  padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  color: var(--txt);
+  font-family: inherit; font-weight: 700; letter-spacing: .01em;
+  font-size: clamp(.78rem, calc((100vw - 329px - var(--safe-l) - var(--safe-r)) / 2.885), 1.14rem);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Verblasst wie die Pfeile am Rand, wenn man schon am neuesten Tag steht. */
+#zeitleiste .zl-heute.inaktiv { opacity: .35; cursor: default; }
+#zeitleiste .zl-heute.inaktiv:active { opacity: .35; transform: none; }
+
+/* Ausklapp-Knopf der Tabs – seit 07.09.2026 hier statt in der Kopfzeile: unten rechts
+   (seit 08.09.2026, davor kurz links) auf der Hoehe der Pille. Er gehoert damit zur
+   Zeitleiste und macht deren aktiven und passiven Zustand mit: gleiche Flaeche,
+   gleiche Deckkraft, gleiche Skalierung. `bottom: 0` setzt ihn auf dieselbe Unterkante
+   wie `.zl-reihe` (die Leiste hat unten kein Padding). */
+.zl-ausklapp {
+  /* Der Knopf teilt sich die Zeile mit der zentrierten Pillenreihe. Seit die Reihe
+     20 % groesser ist (08.09.2026), bleibt neben ihr wenig Platz: bei 375 px endet
+     sie bei 304, bei 360 px schon bei 296. Mit 53 px Breite muss der Knopf deshalb
+     bis 8 px an den Rand. Seit 08.09.2026 steht er RECHTS (auf Wunsch) — die Reihe
+     ist zentriert, der Platz ist also auf beiden Seiten gleich knapp. */
+  position: absolute; bottom: 0; right: calc(var(--safe-r) + 8px);
+  pointer-events: auto;
+  width: var(--zeit-h); height: var(--zeit-h);
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  cursor: pointer; font-family: inherit;
+  /* Ursprung an der Ecke, an der er klebt — sonst wanderte er beim Schrumpfen
+     von seinem Platz am Rand weg. */
+  transform-origin: bottom right;
+  transition: transform .2s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity   .2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Strichfarbe folgt dem Tab – wie schon in der Kopfzeile. */
+.zl-ausklapp svg {
+  width: 24px; height: 24px; fill: none;
+  stroke: var(--tab-color, #0891B2); stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+/* PFLICHT, siehe `hidden`-Gotcha: die display-Regel oben schlaegt das Attribut sonst. */
+.zl-ausklapp[hidden] { display: none; }
+#zeitleiste.passiv .zl-ausklapp { transform: scale(0.7); opacity: .5; }
+/* FORM (17.12.2026, Leonard-Wunsch): Knöpfe der Leiste und die Auswahl als abgerundete
+   Rechtecke wie FitTracks Seitenschalter – 12px wie `.seg-toggle`, Chips der Auswahl 9px wie
+   `.seg-btn` (vorher Kapseln, 999px bzw. Auswahl 18px). */
+/* Pille und Pfeile teilen dieselbe durchscheinende Flaeche: sie liegen mal auf dem
+   farbigen Tab-Hintergrund, mal auf einer Karte — deckend wirkten sie wie ein
+   Fremdkoerper, ganz ohne Flaeche waeren sie auf hellen Karten unlesbar. */
+.zl-pille, #zeitleiste .nav-arrow {
+  height: var(--zeit-h);
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  color: var(--txt);
+  font-family: inherit;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.zl-pille {
+  min-width: 100px; padding: 0 1.32rem;
+  border-radius: 12px;
+  font-size: 1.14rem; font-weight: 700;
+  letter-spacing: .01em;
+}
+#zeitleiste .nav-arrow {
+  width: 56px; border-radius: 12px;
+  font-size: 1.62rem; color: var(--txt2);
+}
+/* Diese Regel macht das Verblassen in der Zeitleiste – sie schlaegt die allgemeine
+   `.nav-arrow.inaktiv` weiter oben (ID-Selektor). Beim Umstieg von `:disabled`
+   auf `.inaktiv` MUSS sie mit umgestellt werden, sonst blieben die Pfeile am Rand
+   des Datenbestands voll deckend und saehen bedienbar aus. */
+#zeitleiste .nav-arrow:disabled,
+#zeitleiste .nav-arrow.inaktiv { opacity: .35; cursor: default; }
+
+/* Auswahl ueber der Pille, seit 12.09.2026 in ZWEI Zeilen: oben die Befehle
+   („YoY" und die Jahres-Knoepfe), darunter die sieben Bereiche. Vorher stand alles in einer Zeile,
+   getrennt durch einen senkrechten Strich — die war bei 375 px mit 332 von 332 px
+   aber schon randvoll, und der zweite Befehl haette sie an beliebiger Stelle
+   umbrechen lassen. Die Trennung nach Zeilen trennt zugleich nach Bedeutung: oben
+   was etwas TUT, unten was den Zeitraum WAEHLT.
+   Die Auswahl waechst nach oben (die Leiste ist am unteren Rand verankert), die
+   Pille bleibt also stehen; die zweite Zeile verdeckt nur waehrend des Aufklappens
+   etwas mehr vom Inhalt. */
+.zl-optionen {
+  pointer-events: auto;
+  /* Waechst beim Aufklappen aus der Pille (zeitleisteAuswahl) – Ursprung unten. */
+  transform-origin: bottom center;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  max-width: 100%;
+  padding: 6px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.zl-opt {
+  height: 34px; padding: 0 .55rem;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--txt2);
+  font-family: inherit; font-size: .84rem; font-weight: 600;
+  cursor: pointer;
+}
+/* Eine Zeile der Auswahl. Die sechs Bereichs-Chips passen auf iPhone-Breite (375 px)
+   knapp nebeneinander — nachgemessen brauchen sie mit ihren fuenf Luecken 254 von
+   337 px. Dafuer sind `gap: 3px` und `.zl-opt{padding:0 .55rem}` noetig; mit den
+   Ausgangswerten (4 px / .6rem) waren es 265 px. Auf schmaleren Geraeten brechen sie
+   weiterhin um und bleiben zentriert, die Tipphoehe von 34 px bleibt unberuehrt. */
+.zl-zeile {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 3px;
+  max-width: 100%;
+}
+
+/* PFLICHT, nicht Kosmetik: `hidden` setzt display:none nur ueber das Browser-
+   Stylesheet, und JEDE eigene display-Regel schlaegt das. Ohne diese Zeile bleibt die
+   Auswahl dauerhaft sichtbar und laesst sich nicht zuklappen — das `hidden`-Attribut
+   wird zwar gesetzt, hat aber keine Wirkung. Dasselbe Muster steht bereits bei
+   `#hinweis-oben[hidden]` und `.weitere-inhalt[hidden]`. */
+.zl-optionen[hidden] { display: none; }
+
+/* „Heute" und „YoY" sind keine Zeitraeume, sondern Befehle: „Heute" springt ans Ende
+   des Datenbestands (der gewaehlte Bereich bleibt), „YoY" schaltet den
+   Jahresvergleich ein und aus. Deshalb sehen sie anders aus als die Bereichs-Chips
+   (Umrandung statt Fuellung) und stehen in einer eigenen Zeile darueber: als weitere
+   Chips in derselben Optik erwartete man von „Heute" eine Tagesansicht, und genau
+   die gibt es nicht mehr.
+   In ihrer eigenen Zeile ist Platz, deshalb duerfen sie breiter greifen als die
+   Chips (.75rem statt .55rem) — sie sind damit die groessten Tippflaechen der
+   Auswahl. Der frueher noetige senkrechte `.zl-trenner` ist mit der Zeile entfallen. */
+/* Die Jahres-Knoepfe (Einzeljahr, 28.09.2026) sehen aus wie „YoY": ebenfalls Befehle
+   mit Zustand in der Befehlszeile. Ihre Huelle `.zl-jahre` loest sich im Layout auf,
+   damit alle Knoepfe gleichberechtigt in der Zeile umbrechen und denselben Abstand
+   (`gap` von `.zl-zeile`) haben. */
+.zl-jahre { display: contents; }
+.zl-yoy, .zl-jahr {
+  height: 34px; padding: 0 .75rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--txt);
+  font-family: inherit; font-size: .84rem; font-weight: 700;
+  cursor: pointer; flex: 0 0 auto;
+}
+
+/* Der gewaehlte Zeitraum in der Tabfarbe – dieselbe Sprache wie sonst in der App.
+   „YoY" traegt sie ebenfalls, denn anders als „Heute" HAT es einen Zustand: der
+   Jahresvergleich bleibt an, bis man ihn wieder ausschaltet. „Heute" bekommt sie
+   nie — ein Sprung ist nach dem Landen vorbei. */
+.zl-opt.aktiv, .zl-yoy.aktiv, .zl-jahr.aktiv {
+  background: var(--tab-color);
+  border-color: var(--tab-color);
+  color: #fff;
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; gap: 3px;
+  padding: 4px 0;
+  background: none; border: none;
+  color: var(--txt3); cursor: pointer; user-select: none;
+  font-family: inherit;
+}
+.nav-btn svg {
+  width: 24px; height: 24px;
+  stroke: var(--txt3); stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+  fill: none;
+  transition: stroke 0.15s;
+}
+.nav-btn span {
+  font-size:var(--fs-etikett); font-weight: 500;
+  color: var(--txt3); letter-spacing: 0.1px;
+  transition: color 0.15s;
+}
+.nav-btn.active svg { stroke: var(--tab-color); }
+.nav-btn.active span { color: var(--tab-color); font-weight: 600; }
+
+/* ── Overlay screens (login, loading, error) ────────────── */
+.overlay-screen {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 9999;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px; padding: 24px; text-align: center;
+}
+.overlay-title { font-size:calc(25px / var(--skala)); font-weight: 700; color: var(--txt); }
+.overlay-sub { font-size:var(--fs-text); color: var(--txt2); }
+.btn-google {
+  margin-top: 8px;
+  padding: 12px 24px;
+  background: #4285F4; color: #fff;
+  border: none; border-radius: 8px;
+  font-size:var(--fs-text); font-weight: 600;
+  cursor: pointer; display: flex; align-items: center; gap: 8px;
+}
+.spin {
+  width: 38px; height: 38px;
+  border: 3px solid var(--border); border-top-color: var(--accent);
+  border-radius: 50%; animation: sp 1s linear infinite;
+}
+@keyframes sp { to { transform: rotate(360deg); } }
+.ld-txt { color: var(--txt2); font-size: var(--fs-text); }
+.err-msg { color: #EF4444; font-size: var(--fs-text); max-width: 480px; line-height: 1.5; }
+
+/* ═══════════════════════════════════════════════════════════
+   PRESERVED COMPONENT STYLES from previous version
+   (cards, charts, info-boxes, scores, etc.)
+   ═══════════════════════════════════════════════════════════ */
+
+/* Chart cards */
+.chart-card{background:var(--card);border-radius:var(--r);padding:.7rem .75rem;box-shadow:var(--shadow);margin-bottom:.7rem}
+.chart-card h3{font-size:var(--fs-titel);font-weight:700;margin-bottom:.4rem;display:flex;align-items:center;gap:.35rem;min-width:0;cursor:pointer}
+/* `min-height` = eine Legendenzeile (Schriftgroesse .72rem x Zeilenhoehe 1.4 aus dem
+   Type Scale). Sie haelt den Kopfbereich auch dort gleich hoch, wo ein Diagramm
+   keine Legende braucht (es traegt dann eine LEERE `.chart-legend`). */
+.chart-legend{display:flex;gap:.7rem;flex-wrap:wrap;margin-bottom:.45rem;min-height:calc(.72rem * 1.4)}
+
+/* Der angezeigte Zeitraum rechts in der Titelzeile. Der Titel selbst ist bereits ein
+   Flex-Container; min-width:0 lässt ihn schrumpfen, statt den Zeitraum hinauszudrücken. */
+.chart-card h3>.filter-titel{margin-left:auto;flex:0 0 auto}
+.filter-titel{display:flex;align-items:center;gap:.25rem;flex-wrap:nowrap}
+.filter-titel:empty{display:none}
+.cl-item{display:flex;align-items:center;gap:.28rem;font-size:var(--fs-etikett);color:var(--txt2)}
+.cl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.cl-line{width:14px;height:3px;border-radius:2px;flex-shrink:0}
+/* Gestrichelte Variante des Legendenstrichs – fuer Ø-Linien. Ihre Farbe kommt inline
+   als "color", der Verlauf zeichnet daraus die Striche. Muss NACH .cl-line stehen,
+   sonst gewinnt dessen background. */
+.cl-line.cl-strich{background:transparent;
+  background-image:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 6px)}
+/* Legendeneintrag, der die Ø-Linie eines Diagramms schaltet. Sieht aus wie ein
+   Eintrag, ist aber ein Knopf – ausgeschaltet tritt er zurueck, bleibt aber
+   lesbar. Uebernommen vom entfernten Vergleichsdiagramm (`.kombi-schalter`). */
+.hl-schalter{background:none;border:0;padding:0;margin:0;cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+.hl-schalter.aus{opacity:.38}
+/* Ausgeschaltet tritt auch der Marker zurueck – `background` fuer durchgezogene,
+   `color` fuer gestrichelte Linien (die lesen ihre Farbe ueber currentColor). */
+.hl-schalter.aus .cl-line{color:var(--txt3) !important;background:var(--txt3) !important}
+/* ── EINE Diagrammhoehe fuer alle Diagramme (auf Wunsch, 13.09.2026) ──────────
+   Vorher trug jedes Diagramm sein eigenes `--h` (210 bis 360 px). Dadurch begann
+   die Fusszeile in jeder Karte auf einer anderen Hoehe, und zwei Karten
+   nebeneinander (Desktop-Raster) liefen unten auseinander. Jetzt gilt:
+   Kopfbereich und Diagrammflaeche sind in JEDER Karte gleich hoch; die Karten
+   unterscheiden sich nur noch in der Zahl ihrer Fusszeilen.
+   Die beiden Referenzen hat Leonard festgelegt:
+   - Hochformat → die Hoehe von „Ruhepuls & HRV" (315 px Grundwert),
+   - Querformat → die Hoehe von „Laufstrecke" (210 px Grundwert).
+   Die Faktoren je Stufe bleiben wie gehabt. Ein neues Diagramm braucht deshalb
+   KEINE Hoehenangabe mehr — gibt es eine, bricht es die Gleichheit wieder auf. */
+:root{--diagramm-hoch:315px;--diagramm-quer:210px}
+/* `touch-action: pan-y` gibt der Diagrammflaeche nur die SENKRECHTE Bewegung frei.
+   Ohne sie verarbeitet der Tab-Scroller jede waagrechte Geste selbst und wechselt den
+   Tab, bevor `diagrammWischen()` ueberhaupt ein `touchmove` sieht (16.09.2026).
+   Scrollen in der Seite bleibt moeglich; ein Tabwechsel per Wisch beginnt seither
+   neben einem Diagramm. */
+.chart-wrap{position:relative;overflow:hidden;height:var(--diagramm-hoch);touch-action:pan-y}
+/* Im Hochformat ist die Karte nur etwa halb so breit wie im Querformat. Dieselbe
+   Hoehe laesst das Diagramm dort fast quadratisch wirken - es ist nicht zu hoch,
+   sondern zu hoch FUER SEINE BREITE. Deshalb hier knapp ein Drittel flacher; im
+   Querformat bleibt die volle Hoehe. Ein Faktor, eine Stelle: hier drehen.
+   `max-width: 767px` gehoert seit dem Wegfall des 600-px-Deckels (13.09.2026) dazu:
+   Die Begruendung ist die schmale KARTE, nicht das Hochformat an sich. Solange die
+   App am Desktop in einem 600-px-Kasten sass, war das dasselbe. Jetzt fuellt sie die
+   Breite — auf einem iPad im Hochformat ist die Karte 720 px breit, und die 70 %
+   machten daraus ein flaches Band (4.9:1 gemessen). Ohne die Bedingung waere der
+   Faktor dort schaedlich statt hilfreich. */
+@media (orientation: portrait) and (max-width: 767px) {
+  .chart-wrap{height:calc(var(--diagramm-hoch) * .7)}
+}
+/* Handy im Querformat: 20 % flacher (auf Wunsch, 13.09.2026). Dort ist nicht die
+   Breite knapp, sondern die HOEHE — ein iPhone quer hat 375 bis 440 px, und davon
+   gehen Banner, Kartentitel, Legende und Fusszeilen ab. Die volle Grundhoehe liess
+   vom naechsten Diagramm nichts mehr sehen.
+   Obergrenze 1023 px, damit die Regel nicht in den Desktop-Bereich hineinreicht: dort
+   gilt der Faktor 1.35, und die beiden wuerden sich sonst widersprechen. */
+@media (orientation: landscape) and (max-width: 1023px) {
+  .chart-wrap{height:calc(var(--diagramm-quer) * .8)}
+}
+
+/* Karten-Kopfzeile: Titel links, Bezugszeitraum-Etikett rechts – eine Zeile. Der
+   Titel darf umbrechen statt abgeschnitten zu werden. */
+.chart-head{display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin-bottom:.4rem}
+.chart-head > h3{display:block;margin-bottom:0;min-width:0;flex:1 1 auto}
+
+/* ── App-Version + Update (Einstellungen-Seite) ──────────
+   Bewusst unauffällig: eine Wartungsfunktion, die selten gebraucht wird und den
+   Blick nicht von den Gesundheitsdaten wegziehen soll. */
+.app-karte .stats-list{margin-bottom:.6rem}
+.update-btn{
+  width:100%;min-height:42px;padding:.55rem .9rem;
+  font-family:inherit;font-size:var(--fs-neben);font-weight:700;
+  color:#fff;background:var(--tab-color,#0891B2);
+  border:none;border-radius:10px;cursor:pointer;
+}
+.update-btn:disabled{opacity:.55;cursor:default}
+/* „Aktualisiert ✓" nach erfolgreichem Laden (refreshBestaetigen). Die Ueberblendung
+   fuehrt opacity/transform mit, sonst sprang der Druckpunkt aus der button-Regel. */
+.update-btn{transition:background-color .25s ease, opacity .15s, transform .1s}
+.update-btn.ok{background:#10B981}
+.app-hinweis{font-size:var(--fs-etikett);color:var(--txt3);line-height:1.45;margin-top:.4rem}
+
+/* Bezugszeitraum-Etikett: markiert Kacheln, deren Zahlen NICHT dem Zeitfilter folgen.
+   Bewusst zurückhaltend – es soll einordnen, nicht um Aufmerksamkeit konkurrieren. */
+.scope-badge{
+  display:inline-block;flex:0 0 auto;
+  font-size:var(--fs-etikett);font-weight:600;letter-spacing:.02em;text-transform:none;
+  color:var(--txt3);background:var(--bg);
+  border:1px solid var(--border);border-radius:999px;
+  padding:.14rem .45rem;white-space:nowrap;line-height:1.4;
+}
+.chart-head .scope-badge{margin-left:auto}
+
+/* ── ⓘ-Erklärungen ───────────────────────────────────────
+   Beantworten pro Kennzahl: Was ist das, und welche Richtung ist gut? Ohne die
+   zweite Angabe lässt sich weder Farbe noch Pfeil deuten. */
+.info-i{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:14px;height:14px;flex:0 0 auto;vertical-align:middle;
+  border-radius:50%;border:1px solid var(--txt3);color:var(--txt3);
+  font-size:.61rem;font-weight:700;font-style:italic;line-height:1;
+  cursor:help;position:relative;-webkit-tap-highlight-color:transparent;
+}
+/* Eigenes Element statt ::after, damit openTooltip den Kasten am Bildschirmrand
+   verschieben kann. position:fixed – die Koordinaten setzt _placeTooltip. */
+.info-tt{
+  position:fixed;width:220px;max-width:calc(100vw - 24px);
+  background:#1E293B;color:#fff;font-size:var(--fs-etikett);font-weight:500;font-style:normal;
+  line-height:1.45;padding:.5rem .65rem;border-radius:8px;
+  box-shadow:0 6px 24px rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.09);
+  opacity:0;pointer-events:none;transition:opacity .15s;z-index:9999;
+  white-space:normal;text-align:left;
+}
+/* Nur über .tt-open sichtbar – die Klasse setzt openTooltip gemeinsam mit der
+   Positionierung. Eine reine :hover-Regel könnte den Kasten kurz unplatziert zeigen. */
+.info-i.tt-open .info-tt{opacity:1}
+.info-i:focus-visible{outline:2px solid var(--tab-color,#0891B2);outline-offset:2px}
+
+/* Angezeigter Zeitraum im Kartentitel. Bleibt einzeilig – ein Umbruch zerreisst die
+   Titelzeile. */
+.filter-titel .zeitraum-text{font-size:var(--fs-etikett);font-weight:600;color:var(--txt2);white-space:nowrap;flex:0 0 auto}
+/* Zeitstrahl-Wisch bei Monatsbalken: waehrend des Ziehens steht hier der ZIELzeitraum,
+   in der Tabfarbe – die hereinkommenden Monate sind da noch nicht gezeichnet. */
+.filter-titel .zeitraum-text.vorschau{color:var(--tab-color)}
+
+/* Multi-column layouts */
+.two-col-eq{display:grid;grid-template-columns:1fr;gap:.7rem;margin-bottom:.7rem}
+/* Der Abstand kommt vom `gap` des Rasters, nicht von den Karten – sonst stuende er im
+   Querformat zusaetzlich zwischen den Spalten und verfaelschte die Zeilenhoehe.
+   Dieselbe Ueberlegung wie frueher bei `.ov-oben`. */
+.two-col-eq>*{min-width:0;overflow:visible;margin-bottom:0}
+
+/* Stats rows */
+.stats-list{display:flex;flex-direction:column;gap:.2rem}
+.stat-row{display:flex;justify-content:space-between;align-items:baseline;padding:.22rem 0;border-bottom:1px solid #F8FAFC}
+.stat-row:last-child{border:none}
+.stat-lbl{font-size:var(--fs-neben);color:var(--txt2)}
+.stat-val{font-size:var(--fs-neben);font-weight:700}
+/* Fusszeile unter einem Diagramm. Der Wert ist genauso gesetzt wie sein Label:
+   gleiches Grau, gleiche Schriftstaerke. Fett und Schwarz zogen den Blick staerker
+   auf sich als das Diagramm darueber. Ausgenommen sind Werte mit eigener Aussage
+   (gruen/rot/orange ueber statZeile): sie tragen ein style-Attribut und bleiben
+   deshalb farbig und fett – genau daran erkennt man sie. */
+.stats-list.diagramm-fuss{margin-top:.5rem;border-top:1px solid var(--border);padding-top:.4rem}
+/* Huelle der ausklappbaren Fusszeilen (Wochentag/Wochenende). Sie verhaelt sich wie
+   die Liste selbst – derselbe Zeilenabstand –, damit aufgeklappt nichts anders aussieht
+   als vorher, als die Zeilen direkt in der Liste standen. */
+.fuss-mehr{display:flex;flex-direction:column;gap:.2rem}
+.stats-list.diagramm-fuss .stat-val:not([style]){color:var(--txt2);font-weight:400}
+
+/* Goal rows (Athlet/Sehr gut/etc) */
+.goal-row{display:flex;gap:.5rem;margin:.35rem 0;align-items:center}
+.goal-bar-bg{flex:1;height:7px;background:#F1F5F9;border-radius:4px;overflow:hidden}
+.goal-bar-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.goal-lbl{font-size:var(--fs-neben);color:var(--txt2);flex:0 0 118px;overflow:hidden}
+.goal-val{font-size:var(--fs-neben);font-weight:700;display:inline-grid;grid-template-columns:2rem 3.8rem;align-items:center;white-space:nowrap;vertical-align:middle}
+.goal-num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* Einordnungs-/Verteilungs-Karten: Balken und Werte. Nebeneinander nur, wenn je Spalte
+   mindestens 260px Platz sind, sonst untereinander (23.12.2026) – auf dem Handy ragten
+   die Werte seit der groesseren Schrift rechts aus der Karte und die Balken hatten keinen
+   Platz mehr. h3 und Ø-Zeile spannen immer ueber die volle Breite. */
+.chart-card.split2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(260px / var(--skala))),1fr));column-gap:1.2rem;align-items:start}
+.chart-card.split2>h3,.chart-card.split2>p{grid-column:1 / -1}
+.chart-card.split2>.split2-sub{font-size:var(--fs-neben);color:var(--txt2);margin-bottom:.5rem}
+.chart-card.split2 .goal-lbl{flex:0 0 calc(84px / var(--skala));white-space:nowrap}
+.chart-card.split2 .goal-val{grid-template-columns:calc(28px / var(--skala)) calc(57px / var(--skala));column-gap:.3rem}
+
+/* Feste Zeilenhoehe, damit Balken- und Textzeilen nebeneinander auf derselben Hoehe
+   stehen – auch wenn eine Liste mehr Zeilen hat (Ruhepuls: fuenf Bereiche, vier Werte). */
+.chart-card.split2 .goal-list,
+.chart-card.split2 .stats-list{display:grid;grid-auto-rows:calc(var(--fs-neben) * 1.5);gap:0;margin:.4rem 0 0}
+.chart-card.split2 .goal-row,
+.chart-card.split2 .stat-row{margin:0;padding:0;gap:.4rem;align-items:center}
+/* Einordnungs-Karten: keine Trennlinien in der rechten Spalte. Sie machten die
+   Spalte hoeher als die linke mit den Balken und damit die ganze Karte hoeher,
+   ohne etwas zu gliedern - die Zeilen stehen ohnehin einzeln. */
+.chart-card.split2 .stat-row{border-bottom:none}
+/* Der Wert bleibt einzeilig, notfalls wird das Label gekuerzt. Ein Umbruch im Wert
+   (z.B. "81d (100%)") wuerde die Zeile zweizeilig machen und die Hoehengleichheit
+   mit der linken Spalte wieder aufheben. */
+.chart-card.split2 .stat-lbl{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart-card.split2 .stat-val{white-space:nowrap;flex:0 0 auto}
+
+/* No-data / hints */
+.no-data{background:var(--card);border-radius:var(--r);padding:1.5rem;box-shadow:var(--shadow);text-align:center;color:var(--txt3);font-size:var(--fs-text);line-height:1.7;margin-bottom:.7rem}
+.no-data strong{color:var(--txt2);display:block;margin-bottom:.4rem}
+.field-hint{font-size:var(--fs-etikett);background:#F8FAFC;border-radius:6px;padding:.5rem .7rem;margin-top:.6rem;text-align:left;color:var(--txt2);line-height:1.8}
+.field-hint code{font-family:monospace;font-size:var(--fs-etikett);color:var(--accent);background:#EEF2FF;padding:.05rem .25rem;border-radius:3px}
+
+/* ── Ziele der Übersicht: Wochenbilanz (30.09.2026, auf Wunsch) ─────
+   Normal- UND Transparenz-Modus wie jede andere Karte (auf Wunsch, 04.11.2026;
+   vorher immer durchscheinend mit fester weisser Schrift): Schrift über die Tokens
+   `--txt`/`--txt2`, die der Glas-Modus auf den Karten umsetzt (`.ziel-woche` steht
+   dort in der Liste). Was es nur hier gibt, hängt an eigenen Variablen, die der
+   Glas-Modus ebenfalls umsetzt (siehe `html.glas .screen .ziel-woche`):
+   `--zw-gut`/`--zw-offen` (erreicht/offen – auf Weiss die kräftigen Töne der übrigen
+   Karten, auf dem Verlauf die hellen), `--zw-aus` (Fläche verfehlter Punkte),
+   `--zw-leer` (Punkt ohne Wert), `--zw-wahl` (gewählte Tagesspalte), `--zw-detail`
+   (Fläche des Tagesdetails).
+   EIN Abstand für die ganze Karte (auf Wunsch, 04.11.2026): `--zw-abstand` ist der
+   Innenrand UND die Lücke zwischen den Teilen (Woche, Tagesdetail).
+   Kein Teil trägt eigene Aussenabstände – die Lücken kommen allein aus `gap`.
+   Die Höhe des Rasters hängt an zwei Grössen: `--zw-kopf-h` (Zeile mit Titel,
+   Wochentagen und KW-Symbol) und `--zw-zeile-h` (eine Zielzeile). */
+.ziel-woche{--zw-abstand:1rem;--zw-kopf-h:1.6rem;--zw-zeile-h:2.1rem;
+  --zw-gut:#10B981;--zw-offen:#D97706;--zw-aus:#DCE2EA;--zw-leer:#F1F4F8;
+  --zw-wahl:rgba(15,23,42,.06);--zw-detail:var(--bg);
+  display:flex;flex-direction:column;gap:var(--zw-abstand);
+  background:var(--card);box-shadow:var(--shadow);border-radius:var(--r);
+  padding:var(--zw-abstand);margin-bottom:.7rem;color:var(--txt)}
+/* Kopfzeile = Wochentag-Zeile (auf Wunsch, 04.11.2026): Titel in der Namensspalte,
+   KW-Symbol in der Zahlenspalte – vorher stand beides in einer eigenen Zeile darüber,
+   mit leerem Platz dazwischen. `--zw-kopf-h` ist dafür so hoch wie der Titel. */
+.zw-titel{margin:0;font-size:var(--fs-betont);font-weight:700;color:var(--txt);white-space:nowrap}
+.zw-kw{justify-self:end;white-space:nowrap}
+.ziel-woche .scope-badge{padding:.14rem .35rem}
+/* EIN Raster für Kopf und alle Zeilen: Name | 7 Tage | Zahl. Die Zeilenhöhen stehen
+   im Raster, nicht als Innenabstand der Zellen. Die Zahlenspalte (3.8rem) trägt in der
+   Kopfzeile das KW-Symbol – breit genug für „vor 10 W" (61 px); die Namensspalte
+   (4.9rem) ist so breit wie „Ruhepuls" samt Abstand. */
+.zw-raster{--zw-spalten:4.9rem repeat(var(--zw-n,7),minmax(0,1fr)) 3.8rem;display:grid;grid-template-columns:var(--zw-spalten);
+  align-items:center;font-size:var(--fs-text);position:relative}
+.zw-woche{grid-template-rows:var(--zw-kopf-h) repeat(4,var(--zw-zeile-h))}
+/* Hinter dem Raster dieselben Spalten noch einmal (`.zw-spalten`): je Tag eine Fläche
+   über alle Zeilen – Tippfläche (auch zwischen den Punkten) und Hervorhebung des
+   gewählten Tags. Im selben Raster verdrängten die Flächen die übrigen Zellen. */
+.zw-spalten{position:absolute;inset:0;display:grid;grid-template-columns:var(--zw-spalten)}
+.zw-raster>:not(.zw-spalten){position:relative;pointer-events:none}
+.zw-name{font-weight:600;padding-right:.5rem}
+.zw-zahl{text-align:right;font-weight:700}
+.zw-punkt{display:flex;justify-content:center}
+.zw-punkt i{display:block;width:min(20px,calc(100% - 2px));aspect-ratio:1;border-radius:50%;box-sizing:border-box}
+/* Ohne Konturen (auf Wunsch, 04.11.2026): verfehlt = graue Fläche, ohne Wert = noch
+   blassere. Füllkreis ab 1M: Kreisausschnitt in der Kategoriefarbe auf dem Grau. */
+.zw-punkt i.teil{
+  background:conic-gradient(var(--zw-an) calc(var(--anteil) * 1%), var(--zw-aus) 0)}
+.zw-punkt i.an{background:var(--zw-an,var(--zw-gut))}   /* Kategoriefarbe der Zeile */
+.zw-punkt i.aus{background:var(--zw-aus)}
+.zw-punkt i.leer{background:var(--zw-leer)}
+.zw-tag{text-align:center;font-size:var(--fs-etikett);font-weight:600;color:var(--txt2);white-space:nowrap;overflow:hidden}
+.zw-tag.gewaehlt{color:var(--txt);font-weight:800}
+/* Rückmeldung nur über Deckkraft – ein transform während :active bricht auf iOS die
+   laufende Wischgeste ab (die Karte liegt im waagrecht scrollenden Tab-Bereich). */
+.zw-spalte{grid-row:1;margin:0 1px;border-radius:12px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:background .15s,opacity .15s}
+.zw-spalte:active{opacity:.6}
+.zw-spalte.zukunft{cursor:default}
+.zw-spalte.gewaehlt{background:var(--zw-wahl)}
+.zw-spalte:focus-visible{outline:2px solid var(--txt2);outline-offset:-2px}
+/* Tagesdetail unter der Wochenbilanz (Tipp auf einen Tag). */
+.zt{padding:var(--zw-abstand);border-radius:12px;background:var(--zw-detail)}
+.zt-kopf{font-size:var(--fs-text);font-weight:700;margin-bottom:.5rem}
+.zt-raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem var(--zw-abstand)}
+.zt-zelle{display:flex;flex-direction:column;min-width:0}
+.zt-name{font-size:var(--fs-etikett);font-weight:600;color:var(--txt2);white-space:nowrap}
+.zt-wert{font-size:var(--fs-text);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zt-wert small{font-size:var(--fs-etikett);font-weight:600;opacity:.7;margin-left:.15rem}
+.zt-status.gut{color:var(--zw-gut)}
+.zt-status.offen{color:var(--zw-offen)}
+
+
+/* Recommendation Card */
+.rec-card{background:var(--card);border-radius:var(--r);padding:.9rem 1rem;box-shadow:var(--shadow);border-left:4px solid var(--rec-color,#0891B2);display:flex;flex-direction:column}
+.rec-status{display:inline-flex;align-items:center;gap:.4rem;padding:.22rem .65rem;border-radius:999px;font-size:var(--fs-etikett);font-weight:700;margin-bottom:.5rem}
+.rec-title{font-size:var(--fs-titel);font-weight:800;margin-bottom:.3rem}
+.rec-text{font-size:var(--fs-neben);color:var(--txt2);line-height:1.6;margin-bottom:.4rem}
+
+/* Warning Card */
+.warn-card{background:var(--card);border-radius:var(--r);padding:.8rem 1rem;box-shadow:var(--shadow);margin-bottom:.7rem;border-left:4px solid #F97316;display:flex;gap:.7rem;align-items:flex-start}
+.warn-title{font-size:var(--fs-titel);font-weight:700;margin-bottom:.2rem}
+.warn-text{font-size:var(--fs-text);color:var(--txt2);line-height:1.55}
+.warn-signals{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}
+.warn-sig{font-size:var(--fs-etikett);padding:.1rem .4rem;border-radius:999px;background:#FFF7ED;color:#C2410C;font-weight:600}
+
+/* Sleep Debt */
+.debt-bar-wrap{margin:.5rem 0}
+.debt-bar-bg{height:10px;border-radius:5px;background:#F1F5F9;overflow:hidden}
+.debt-bar-fill{height:100%;border-radius:5px;transition:width .5s ease}
+.debt-tt-wrap{position:relative;cursor:help}
+.debt-tt{position:fixed;background:#1E293B;color:#F1F5F9;border-radius:10px;padding:.7rem .9rem;font-size:var(--fs-etikett);line-height:1.5;min-width:270px;box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:9999;opacity:0;pointer-events:none;transition:opacity .15s;border:1px solid rgba(255,255,255,.09)}
+.debt-tt.visible{opacity:1}
+.debt-tt::after{content:'';position:absolute;top:100%;left:var(--arrow-left,50%);transform:translateX(-50%);border:6px solid transparent;border-top-color:#1E293B}
+.debt-tt-title{font-size:var(--fs-etikett);font-weight:700;margin-bottom:.45rem;border-bottom:1px solid rgba(255,255,255,.13);padding-bottom:.3rem;opacity:.9}
+.debt-tt-hd{display:grid;grid-template-columns:5.2rem 3.8rem 5rem;gap:.2rem;font-size:var(--fs-etikett);opacity:.5;padding-bottom:.2rem;margin-bottom:.1rem}
+.debt-tt-row{display:grid;grid-template-columns:5.2rem 3.8rem 5rem;gap:.2rem;align-items:center;padding:.1rem 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.debt-tt-row:last-child{border:none}
+.debt-tt-date{color:rgba(241,245,249,.6)}
+.debt-tt-slept{font-weight:600}
+.debt-tt-d{text-align:right;font-weight:700}
+.debt-tt-d.pos{color:#10B981}.debt-tt-d.neg{color:#EF4444}
+.debt-tt-wrap:focus-visible{outline:2px solid var(--tab-color,#0891B2);outline-offset:3px;border-radius:6px}
+
+/* Pattern Insights */
+.pi-grid{display:grid;grid-template-columns:1fr;gap:.6rem;margin-bottom:.7rem}
+.pi-grid>*{min-width:0;overflow:hidden}
+.pi-card{background:var(--card);border-radius:var(--r);padding:.75rem .85rem;box-shadow:var(--shadow);border-top:3px solid #E2E8F0}
+.pi-head{display:flex;align-items:center;gap:.4rem;margin-bottom:.35rem}
+.pi-icon{font-size:1.13rem;flex-shrink:0}
+.pi-conf{font-size:var(--fs-etikett);font-weight:700;color:var(--txt2)}
+.pi-text{font-size:var(--fs-text);color:var(--txt2);line-height:1.55}
+/* Einblicke in Training (18.09.2026), Herz und Schlaf (19.09.2026): dieselben Karten
+   wie „Muster & Zusammenhaenge". Seit 17.12.2026 ohne Zwischentitel (nur Kartentitel). */
+.einblicke{margin-top:.9rem}
+
+
+/* ═══════════════════════════════════════════════════════════
+   Type Scale
+   Klare Hierarchie statt einer einheitlichen Größe:
+   • Display M  (1.2rem)  – Mini-Werte, Banner-Titel, Score-Kategorie
+   • Title      (1rem)    – Card-Titel, Empfehlungs-Titel
+   • Body       (.85rem)  – Beschreibungstexte, Insights, Info-Boxen
+   • Label      (.75rem)  – Stat-Zeilen, Komponenten-Rows
+   • Caption    (.65rem)  – Uppercase-Mini-Labels, Einheiten, Hints
+   Bottom-Nav (10px) und Chart.js (Canvas) sind separat.
+   ═══════════════════════════════════════════════════════════ */
+.screen, .screen *,
+.overlay-screen, .overlay-screen * {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif !important;
+  letter-spacing: 0;
+}
+
+/* Display M – Banner-Titel, Score-Kategorie */
+/* Title – Card-Titel und H3 in den Sections */
+h1,
+h2,
+h3,
+h4,
+h5,
+.chart-card h3,
+.rec-title,
+.warn-title,
+.pi-head{
+  font-size: var(--fs-titel) !important;
+  line-height: 1.3;
+}
+
+/* Body – Beschreibungstexte, Insight-Rows */
+.pi-text,
+.warn-text,
+.no-data{
+  font-size:var(--fs-text);
+  line-height: 1.5;
+}
+
+/* Label – Stat-Zeilen, Komponenten-Rows, Sub-Werte */
+.stat-lbl,
+.stat-val,
+.goal-lbl,
+.goal-val,
+.goal-num,
+.debt-tt-row{
+  font-size:var(--fs-neben);
+  line-height: 1.4;
+}
+
+/* Caption – Uppercase Mini-Labels, Einheiten, Tiny Hints */
+.pi-conf,
+.cl-item,
+.field-hint,
+.debt-tt-title,
+.debt-tt-hd,
+.rec-status,
+.warn-sig,
+.warn-signals{
+  font-size: var(--fs-etikett) !important;
+  line-height: 1.4;
+}
+
+/* Bottom-Nav Tab-Labels bleiben klein – iOS-Tab-Konvention */
+#bottom-nav .nav-btn,
+#bottom-nav .nav-btn span {
+  font-size: var(--fs-etikett) !important;
+}
+
+/* Chart.js Tooltips und Legenden rendern auf Canvas – CSS hat dort keinen Einfluss */
+
+/* ═══════════════════════════════════════════════════════════
+   Querformat: zwei Spalten, wo im Hochformat eine steht.
+   ═══════════════════════════════════════════════════════════ */
+@media (orientation: landscape) {
+  /* Zwei Spalten, wo im Hochformat eine steht (auf Wunsch, 08.09.2026). Die Abstaende
+     kommen aus dem `gap` des jeweiligen Rasters, die Polster aus den Karten selbst –
+     an beidem ist nichts zu aendern, nur an der Spaltenzahl.
+     Betrifft: alle Karten unter „Muster & Zusammenhaenge" (.pi-grid) sowie die beiden
+     Paare „Ruhepuls-/HRV-Einordnung" und „Schlafqualitaet/Schlafschuld" (.two-col-eq,
+     beide tragen denselben Rahmen). */
+  .pi-grid,
+  .two-col-eq { grid-template-columns: 1fr 1fr; }
+  /* Schlaf-Tab: Schlafqualitaet und Schlafschuld stehen UNTEREINANDER links, der
+     Schlafphasen-Verlauf rechts daneben (auf Wunsch, 14.09.2026). Reihenfolge aus dem
+     Markup, also wie im Hochformat erst die Karten, dann das Diagramm.
+     Das Paar ist hier einspaltig – die allgemeine Regel darueber machte es zweispaltig;
+     `.schlaf-block.mit-phasen > .two-col-eq` gewinnt ueber die Spezifitaet.
+     `align-items:start`: die beiden Spalten sind verschieden hoch und sollen es bleiben,
+     sonst zoege das Raster die kuerzere Seite in die Laenge. */
+  .schlaf-block.mit-phasen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .7rem; align-items: start; margin-bottom: .7rem; }
+  .schlaf-block.mit-phasen > * { margin-bottom: 0; }
+  .schlaf-block.mit-phasen > .two-col-eq { grid-template-columns: minmax(0, 1fr); }
+
+  /* Zielkarte: das Tagesdetail zeigt seine vier Werte in einer Zeile. */
+  .ziel-woche .zt-raster{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Desktop ab 1024 px: die App fuellt die Flaeche (auf Wunsch, 13.09.2026)
+   ═══════════════════════════════════════════════════════════
+   Bis dahin stand hier das Gegenteil: ein Block, der `#app` auf 600 px kappte und
+   mittig stellte, mit Rahmen links und rechts — die beiden senkrechten Linien, die
+   am Desktop eine Handy-Ansicht andeuteten. Tableiste, Zeitleiste und die
+   Einstellungen-Seite waren an denselben Kasten geheftet. Ersatzlos entfallen; alle
+   vier tragen von Haus aus `left:0; right:0` bzw. `inset:0` und fuellen damit wieder
+   die volle Breite.
+
+   Der Deckel hatte aber einen Grund, und der gilt weiter: eine Diagrammkarte ueber
+   1416 px ergibt einen Canvas von 1392 x 210 px — ein Verhaeltnis von 6.6:1, in dem
+   zwei Balken verloren stehen. Statt die Breite zu begrenzen, wird sie jetzt
+   AUFGETEILT, wie es FitTrack ab 1024 px macht: zweispaltige Raster je Tab. Gemessen
+   bei 1440 px: Canvas 678 x 284 statt 1392 x 210.
+
+   `minmax(0, 1fr)` statt `1fr` ist dabei PFLICHT. `.screen` ist ein Flex-Element im
+   Tab-Scroller; mit `1fr` bemessen sich die Spalten an ihrem Inhalt statt am
+   Container, und beide wurden 1416 px breit — zusammen 2844 px, die seitlich aus dem
+   Bild liefen.
+
+   Die 1024 px sind bewusst nicht dieselbe Schwelle wie beim alten Deckel (768 px):
+   ein iPad im Hochformat (768 px) bekommt eine Spalte ueber die volle Breite, zwei
+   waeren dort zu schmal. Eine `min-height`-Bedingung braucht es nicht mehr — kein
+   Handy im Querformat ist 1024 px breit, und die Regel richtet ohne Deckel ohnehin
+   keinen Schaden an. */
+@media (min-width: 1024px) {
+  #screen-training, #screen-herz, #screen-schlaf {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: .7rem;
+    /* Ohne `align-content:start` verteilt das Raster die uebrige Bildschirmhoehe auf
+       die Zeilen und reisst Luecken zwischen die Karten; ohne `align-items:start`
+       zieht es die kuerzere Karte einer Zeile auf die Hoehe der laengeren. */
+    align-content: start;
+    align-items: start;
+  }
+  #screen-training > .pg-banner,
+  #screen-herz > .pg-banner,
+  #screen-schlaf > .pg-banner { grid-column: 1 / -1; }
+  /* Die Einblicke spannen ueber beide Spalten – ihr eigenes Raster (.pi-grid)
+     teilt sie darin wieder in zwei. In Herz und Schlaf stehen sie in
+     .weitere-inhalt (siehe dort). */
+  #screen-training > .einblicke { grid-column: 1 / -1; }
+  /* Herz und Schlaf haben ueber dem Aufklapp-Bereich nur ihr Hauptdiagramm (beim
+     Schlaf zusaetzlich die Score-Kachel). Allein in einer Spalte liesse es die zweite
+     leer stehen — es spannt deshalb ueber beide und traegt die Seite als Kopfzeile,
+     darunter das Raster. Training hat vier gleichrangige Diagramme und braucht das
+     nicht: die stehen als 2x2. */
+  #screen-herz > .chart-card,
+  #screen-schlaf > .chart-card,
+  #screen-herz > .hcc-abschnitt,
+  #screen-schlaf > .hcc-abschnitt { grid-column: 1 / -1; }
+  .weitere-inhalt {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: .7rem;
+    align-content: start;
+    align-items: start;
+  }
+  /* Diese beiden bringen ihre eigene Aufteilung mit bzw. sind Fliesstext — sie
+     wuerden sonst ein zweites Mal geteilt (vier Spalten) oder liessen die Nachbar-
+     spalte leer. */
+  .weitere-inhalt > .schlaf-block,
+  .weitere-inhalt > .two-col-eq,
+  .weitere-inhalt > .rec-card,
+  .weitere-inhalt > .hcc-abschnitt:has(> .rec-card),
+  .weitere-inhalt > .einblicke { grid-column: 1 / -1; }
+  /* Auf halber Fensterbreite ist die Karte rund doppelt so breit wie am Handy — mit
+     der Hoehe des Handys waere das Diagramm ein flaches Band. Ein Faktor, eine
+     Stelle, wie schon beim Hochformat-Faktor weiter oben; diese Regel steht spaeter
+     im Stylesheet und gewinnt deshalb gegen ihn. */
+  .chart-wrap { height: calc(var(--diagramm-quer) * 1.35); }
+}
+
+/* Zahnrad der Übersicht (zur Einstellungen-Seite). */
+.pg-act.einst-act svg{
+  width:19px;height:19px;fill:none;
+  stroke:#fff;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+/* Transparenz-Knopf: zwei ueberlappende Karten in derselben Linienoptik wie das
+   Zahnrad (Symbol aus FitTrack). Eingeschaltet traegt der Knopf eine hellere Flaeche,
+   wie `#glas-btn[aria-pressed="true"]` dort. */
+.pg-act.glas-toggle svg{
+  width:19px;height:19px;fill:none;
+  stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+}
+/* Halb transparent: leicht aufgehellt, ganz transparent: deutlich. */
+.pg-act.glas-toggle[aria-pressed="mixed"]{background:rgba(255,255,255,.28)}
+.pg-act.glas-toggle[aria-pressed="true"]{background:rgba(255,255,255,.48)}
+
+/* ═══════════════════════════════════════════════════════════
+   Transparenz-Modus (02.10.2026, auf Wunsch, aus FitTracks Glas-Modus)
+   Alle Karten der vier Tabs bekommen denselben 12-%-Weiss-Schleier wie dort. Die
+   Farbtoken werden AUF DEN KARTEN neu gesetzt, nicht auf :root – so erben nur deren
+   Inhalte die hellen Farben. Die Einstellungen-Seite liegt ausserhalb von `.screen`
+   und bleibt weiss (wie FitTracks „Mehr"). Datenfarben und Inline-Farben hellt das JS
+   auf (`_glasDiagramm`, `glasHtmlAnpassen`).
+   ═══════════════════════════════════════════════════════════ */
+/* Zwei Stufen (auf Wunsch, 13.11.2026): `html.glas` = halb transparent, 12-%-Weiss mit
+   Schatten; `html.glas.glas-voll` = ganz transparent, ohne Fläche, Schatten und Kante
+   (Regel weiter unten). Farben und Schrift sind in beiden Stufen dieselben. */
+html.glas .screen :is(.chart-card, .pi-card, .rec-card, .warn-card, .no-data, .ziel-woche){
+  background:rgba(255,255,255,.12);
+  box-shadow:0 1px 6px rgba(0,0,0,.18);
+  --txt:#fff;
+  --txt2:rgba(255,255,255,.85);
+  --txt3:rgba(255,255,255,.65);
+  --card:rgba(255,255,255,.10);
+  --border:rgba(255,255,255,.24);
+  --bg:rgba(255,255,255,.10);
+  --accent:#fff;
+  color:var(--txt);
+}
+/* Ganz transparent: die Inhalte stehen direkt auf dem Tab-Verlauf, Innenabstände
+   bleiben. !important an der Kante: die farbige Oberkante der Muster-Karten steht
+   inline (`style`). */
+html.glas.glas-voll .screen :is(.chart-card, .pi-card, .rec-card, .warn-card, .no-data, .ziel-woche){
+  background:transparent;
+  box-shadow:none;
+  border-color:transparent !important;
+}
+/* Fest gesetzte helle Flaechen und Kanten in den Karten. */
+html.glas .screen .pi-card{border-top-color:rgba(255,255,255,.24)}
+html.glas .screen .stat-row{border-bottom-color:rgba(255,255,255,.1)}
+html.glas .screen .goal-bar-bg,
+html.glas .screen .debt-bar-bg{background:rgba(255,255,255,.18)}
+html.glas .screen .warn-sig{background:rgba(251,146,60,.28);color:#FED7AA}
+/* Hinweiskasten der „Keine Daten"-Karten: seine helle Flaeche traegt im Glas-Modus
+   weisse Schrift (--txt2, --accent) – weiss auf fast weiss. */
+html.glas .screen .field-hint{background:rgba(255,255,255,.12)}
+html.glas .screen .field-hint code{background:rgba(255,255,255,.18)}
+/* Zielkarte: helle Töne für erreicht/offen und weisse Flächen – bis 04.11.2026 fest. */
+html.glas .screen .ziel-woche{--zw-gut:#34D399;--zw-offen:#FBBF24;--zw-aus:rgba(255,255,255,.3);
+  --zw-leer:rgba(255,255,255,.12);--zw-wahl:rgba(255,255,255,.2);--zw-detail:rgba(255,255,255,.12)}
+
+.weitere-inhalt[hidden]{display:none}
+
+/* ── Hinweisleiste oben ────────────────────────────────────
+   Ein Fall: "Neue Daten geladen" (im Hintergrund geholt, noch nicht eingezeichnet).
+   Dunkel statt in der Tabfarbe, damit sie ueber jedem der vier Tab-Hintergruende
+   gleich gut lesbar bleibt und nicht wie ein Teil des jeweiligen Tabs wirkt.
+   Liegt ueber der Bottom-Nav-Ebene (z-index 100), aber unter den Tooltips (9999). */
+#hinweis-oben{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;gap:.6rem;
+  padding:calc(var(--safe-t) + 8px) calc(var(--safe-r) + 12px) 8px calc(var(--safe-l) + 12px);
+  background:#1E293B;color:#F1F5F9;
+  font-size:var(--fs-neben);line-height:1.35;
+  box-shadow:0 2px 10px rgba(0,0,0,.22);
+}
+#hinweis-oben[hidden]{display:none}
+.hinweis-txt{flex:1 1 auto;min-width:0}
+.hinweis-akt{
+  flex:0 0 auto;border:0;border-radius:999px;padding:.34rem .72rem;
+  background:#F1F5F9;color:#0F172A;font:inherit;font-size:var(--fs-etikett);font-weight:700;
+  cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;
+}
+/* Platz schaffen: die Leiste ist fixiert und wuerde sonst den Tab-Titel verdecken.
+   --hinweis-h misst hinweisZeigen() am Element, weil die Hoehe von der Safe-Area
+   und einem eventuellen Zeilenumbruch abhaengt. */
+body.hinweis-an .screen{
+  /* --hinweis-h ist die GEMESSENE Gesamthoehe der Leiste – die Safe-Area steckt
+     bereits darin. Sie hier noch einmal zu addieren, ergaebe einen doppelten Rand. */
+  padding-top:calc(var(--hinweis-h, 60px) + 8px);
+}
+
+/* ── Ueberblendung beim Transparenz-Modus (seit 18.09.2026, damals Hell/Dunkel) ──
+   Der Tipp auf den Transparenz-Knopf laeuft ueber `document.startViewTransition`
+   (Safari ab iOS 18): alter und neuer Zustand blenden als Ganzes ineinander. Ohne die
+   API schaltet die App in einem Bild um. */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: .28s; }
+
+
+/* ═══ EINGEBETTET IN FITTRACK (17.12.2026) ═══
+   Siehe app.js „EINGEBETTET IN FITTRACK". FitTrack vergrössert den Rahmen auf 115 % →
+   Schriftstufen teilen durch 1.15; den Schleier-Abstand hat FitTrack seit v623 nicht mehr. */
+html.eingebettet { --skala: 1.15; --schleier-t: 0px; }
+/* Titelzeile 12px tiefer (oben 18 statt 6): Knöpfe und Weltschalter stehen damit genau dort, wo
+   sie in FitTrack stehen (26px unter dem Geräterand + Statusleiste) — beim Weltwechsel springt
+   nichts. Gemessen 17.12.2026: vorher 14 gegen 26. */
+html.eingebettet .pg-banner { padding-top: 18px; }
+html.eingebettet .welt-schalter { top: 18px; }
+/* Weltschalter mittig auf der Titelzeile der Übersicht — dieselben Masse wie in FitTrack
+   (Pille 18-%-Weiss, Radius 12, Höhe 38, Hälften 48 breit, Symbol 26). */
+.pg-banner { position: relative; }
+.welt-schalter {
+  position: absolute; left: 0; right: 0; top: 6px; margin: 0 auto; width: max-content;
+  display: flex; gap: 2px; padding: 2px; height: 38px; box-sizing: border-box;
+  border-radius: 12px; background: rgba(255,255,255,0.18); z-index: 1;
+}
+.welt-seg {
+  width: 48px; height: 100%; padding: 0; border: none; border-radius: 10px;
+  background: transparent; color: #fff; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+}
+.welt-seg.an { background: #fff; color: #0C4A6E; cursor: default; }
+.welt-seg svg { width: 26px; height: 26px; display: block; }
+.welt-seg:not(.an):active { opacity: .6; }
+/* Auf Anmelde- und Fehlerseite (heller Grund) oben mittig, dunkel getönt statt weiss. */
+.overlay-screen .welt-schalter { position: absolute; top: calc(var(--safe-t) + 18px); background: rgba(15,23,42,.08); }
+.overlay-screen .welt-seg { color: #0C4A6E; }
+.overlay-screen .welt-seg.an { background: #0C4A6E; color: #fff; }
+
+/* ═══ KARTENTITEL ÜBER DER KARTE (17.12.2026, Leonard-Wunsch, wie FitTrack) ═══
+   Siehe app.js `_kartenTitelAussen`. Werte 1:1 aus FitTracks Abschnittskopf: Titel in
+   Etikett-Grösse, fett, Grossbuchstaben, 0.8px Sperrung, weiss; Kopf 2px eingerückt, 8px über
+   der Karte; Zeitraum/Bezug rechts in 75-%-Weiss. Den Abstand nach unten trägt jetzt der
+   Abschnitt (vorher die Karte). Steht am Ende, weil die Typografie oben `!important` setzt. */
+.hcc-abschnitt { min-width: 0; }
+.hcc-abschnitt:has(> .chart-card), .hcc-abschnitt:has(> .ziel-woche) { margin-bottom: .7rem; }
+.two-col-eq > .hcc-abschnitt, .pi-grid > .hcc-abschnitt { margin-bottom: 0; }
+.hcc-abschnitt > :is(.chart-card, .rec-card, .pi-card, .ziel-woche) { margin: 0; }
+.hcc-abschnitt-kopf {
+  display: flex; align-items: center; flex-wrap: nowrap;
+  gap: 8px; min-height: 15px; margin: 0 2px 8px;
+}
+/* Titel behält seine Länge; Legende füllt den Platz dahinter und kürzt sich; Zeitraum rechts. */
+.hcc-abschnitt-kopf > :is(h3, .chart-head, .rec-title, .pi-head) {
+  flex: 0 0 auto; max-width: 100%; margin: 0; padding: 0; display: flex; align-items: center;
+  gap: .35rem; flex-wrap: wrap; background: none; border: none;
+}
+.hcc-abschnitt-kopf > :is(.filter-titel, .scope-badge) { flex: 0 0 auto; margin-left: auto; }
+.hcc-abschnitt-kopf > .chart-legend {
+  flex: 1 1 0; min-width: 0; display: flex; flex-wrap: nowrap; gap: 5px; margin: 0; min-height: 0;
+}
+.hcc-abschnitt-kopf > .chart-legend:empty { display: none; }
+.hcc-abschnitt-kopf > .chart-legend:not(:empty) + :is(.filter-titel, .scope-badge) { margin-left: 0; }
+/* Ohne Legende (Einordnung, Schlafschuld …) darf ein langer Bezug in eine zweite Zeile rutschen. */
+.hcc-abschnitt-kopf:not(:has(> .chart-legend:not(:empty))) { flex-wrap: wrap; row-gap: 4px; }
+.hcc-abschnitt-kopf .cl-item {
+  display: block; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; min-width: 8px; font-size: var(--fs-etikett) !important; font-weight: 600;
+  line-height: 1.3; color: rgba(255,255,255,.85) !important; text-transform: none; letter-spacing: 0;
+}
+.hcc-abschnitt-kopf .cl-item.kurz { flex-shrink: 0; }
+.hcc-abschnitt-kopf .cl-item > :is(.cl-dot, .cl-line) { display: inline-block; vertical-align: middle; margin: -2px 4px 0 0; }
+.hcc-abschnitt-kopf .hl-schalter.aus .cl-line { background: rgba(255,255,255,.5) !important; color: rgba(255,255,255,.5) !important; }
+.hcc-abschnitt-kopf :is(h3, .rec-title, .pi-head, .pi-conf) {
+  font-size: var(--fs-etikett) !important; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .8px; line-height: 1.3 !important; color: #fff;
+}
+.hcc-abschnitt-kopf .pi-icon { font-size: var(--fs-etikett); line-height: 1; }
+.hcc-abschnitt-kopf :is(.zeitraum-text, .scope-badge) {
+  font-size: var(--fs-etikett) !important; font-weight: 700; color: rgba(255,255,255,.75) !important;
+  text-transform: none; letter-spacing: 0; background: none !important; border: none !important;
+  padding: 0 !important; box-shadow: none !important;
+}
+.hcc-abschnitt-kopf .info-i { background: rgba(255,255,255,.22); color: #fff; border: none; text-transform: none; letter-spacing: 0; }
+.hcc-abschnitt-kopf .info-tt { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.zw-titel.titel-aussen, .zw-kw.titel-aussen { visibility: hidden; }
+/* Tableiste im Transparenzmodus durchsichtig — 1:1 wie FitTrack (17.12.2026, Leonard-Wunsch). */
+html.glas #bottom-nav {
+  background: rgba(255,255,255,.12);
+  border-top-color: rgba(255,255,255,.22);
+  box-shadow: 0 4px 0 rgba(255,255,255,.12);
+}
+html.glas .nav-btn svg  { stroke: rgba(255,255,255,.7); color: rgba(255,255,255,.7); }
+html.glas .nav-btn span { color: rgba(255,255,255,.7); }
+html.glas .nav-btn.active svg  { stroke: #fff; color: #fff; }
+html.glas .nav-btn.active span { color: #fff; }
