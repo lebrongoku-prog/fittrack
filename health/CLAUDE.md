@@ -75,7 +75,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **Zustand:** `timeRange` (`7d`,`1m`,`3m`,`6m`,`12m`,`24m`,`1y` = „Y“, `yoy`, `jahr`) und
   `referenceDate`. `filtered()` liefert die Zeilen, `timeDim()` die Achse (Tag/Woche/Monat/Jahr),
   `moWindow()` das Fenster (im YoY null), `_navZiel()` die EINE Quelle für mögliche Schritte.
-- **„Stats“ hat einen eigenen Zeitfilter** (v643, startet immer mit „Y“). `timeRange`/`referenceDate` usw.
+- **„Stats“ hat einen eigenen Zeitfilter** (v643) und zeigt bei jedem Öffnen „Y“ (v644, `statsZuruecksetzen` beim Verlassen). `timeRange`/`referenceDate` usw.
   gehören stets dem SICHTBAREN Tab, der andere Stand liegt in `_zeitStand`. Umschalten: `zeitStandWaehlen`
   (in `_applyTabState`); wer einen Tab im Hintergrund baut: `mitZeitstand(tab, fn)`.
 - **Rendern:** `_renderTab(name)` → `pgOverview`/`pgHerz`/`pgSchlaf`/`pgTraining` (Letztere asynchron)

@@ -774,11 +774,12 @@ function yoyZeilen(reihen, summe) {
 let _yoyVorher = '1m';
 
 // ── Eigener Zeitfilter fuer „Stats" (v643, Leonard-Wunsch) ─────────────────────
-// Der Tab „Stats" (intern `training`) startet immer mit „Y" und haengt nicht am Zeitraum der
+// Der Tab „Stats" (intern `training`) oeffnet immer mit „Y" und haengt nicht am Zeitraum der
 // uebrigen Tabs. Die Angaben `timeRange`, `referenceDate`, … gehoeren stets dem SICHTBAREN Tab;
 // der Stand der anderen Gruppe liegt solange in `_zeitStand`. Wer einen Tab im Hintergrund
 // aufbaut, tut das in `mitZeitstand(tab, fn)`.
-const _zeitStand = { stats: { range: '1y', ref: '', selbst: false, jahr: null, yoy: '1y' } };
+const _statsStart = () => ({ range: '1y', ref: '', selbst: false, jahr: null, yoy: '1y' });
+const _zeitStand = { stats: _statsStart() };
 let _zeitGruppe = 'rest';
 function zeitStandWaehlen(tab) {
   const g = tab === 'training' ? 'stats' : 'rest';
@@ -790,6 +791,15 @@ function zeitStandWaehlen(tab) {
   // Nicht selbst gewaehlt = neuester Tag; inzwischen koennen neue Daten da sein.
   if ((!s.selbst || !s.ref) && allData.length) referenceDate = allData[allData.length - 1].date;
   return true;
+}
+// „Stats" zeigt bei JEDEM Oeffnen „Y" (v644, Leonard-Wunsch). Zurueckgesetzt wird beim VERLASSEN und
+// der Tab gleich im Hintergrund neu gebaut – beim naechsten Hinwischen steht „Y" schon da.
+function statsZuruecksetzen() {
+  const neuBauen = _zeitStand.stats.range !== '1y';
+  _zeitStand.stats = _statsStart();
+  if (!neuBauen) return;
+  _renderedTabs.delete('training');
+  _prerenderTabs(['training']);
 }
 function mitZeitstand(tab, fn) {
   const vorher = _zeitGruppe === 'stats' ? 'training' : 'overview';
@@ -5661,7 +5671,10 @@ function tableisteMarkieren(name) {
 function _applyTabState(name) {
   tableisteMarkieren(name);
   themaSetzen(name);
-  if (zeitStandWaehlen(name)) updateNavUI();   // „Stats" hat einen eigenen Zeitfilter
+  if (zeitStandWaehlen(name)) {   // „Stats" hat einen eigenen Zeitfilter
+    if (name !== 'training') statsZuruecksetzen();
+    updateNavUI();
+  }
   // Beim Tabwechsel hat eine offene Auswahl ausgedient.
   zeitleisteAuswahl(false);
   // Der Ausklapp-Knopf gehoert zum Tab – bei einem bereits gerenderten Tab laeuft

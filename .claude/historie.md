@@ -5212,3 +5212,12 @@ grep -n "fittrack-v" sw.js
   „Speichern“. Alte Sessions unverändert. GEMESSEN (Preset mobile, 3 Übungen à 3 Sätze): 3 + 2 Sätze
   abgehakt, eine Übung übersprungen → „4 Sätze …“, gespeichert 3/2 Sätze, 2000 kg, Gymtag bleibt
   3/3/3, nächste Session wieder mit allen Vorwerten; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v634 (23.12.2026, Leonard-Wunsch „vergangene Sessions anpassen“):** Einstellungen → Daten &
+  Sicherheit → „Übersprungene Übungen entfernen“ (`uebersprungeneBereinigen`, Zeile nur sichtbar,
+  solange es etwas gibt). Entfernt nach Vorschau die offenen Sätze von Übungen mit `skipped` und
+  bestimmt deren Bestleistungen neu; Originale bleiben in `w.uebersprungen`. Offene Sätze NICHT
+  übersprungener Übungen bleiben (könnten vergessene Haken sein), ebenso Sessions, in denen alles
+  übersprungen wurde. Lange Bestätigungstexte scrollen (45vh). GEMESSEN (Preset mobile, 29
+  Testsessions): 1760 → 800 kg, abgehakter Satz einer übersprungenen Übung bleibt, falsche
+  Bestleistung weg und echte ergänzt, Rückgängig stellt bytegleich her; keine neuen Konsolenfehler.
+  NICHT gesehen: iPhone, Leonards echte Daten.

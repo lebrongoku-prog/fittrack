@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1060 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4620 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~13960 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v643**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v644**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v633 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v634 |
 | `health/` (`index.html`, `app.js`, `style.css`) | Health-Welt (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -620,18 +620,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v633) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v634) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v634 (23.12.2026, Leonard-Wunsch „vergangene Sessions anpassen“):** Einstellungen → Daten &
-  Sicherheit → „Übersprungene Übungen entfernen“ (`uebersprungeneBereinigen`, Zeile nur sichtbar,
-  solange es etwas gibt). Entfernt nach Vorschau die offenen Sätze von Übungen mit `skipped` und
-  bestimmt deren Bestleistungen neu; Originale bleiben in `w.uebersprungen`. Offene Sätze NICHT
-  übersprungener Übungen bleiben (könnten vergessene Haken sein), ebenso Sessions, in denen alles
-  übersprungen wurde. Lange Bestätigungstexte scrollen (45vh). GEMESSEN (Preset mobile, 29
-  Testsessions): 1760 → 800 kg, abgehakter Satz einer übersprungenen Übung bleibt, falsche
-  Bestleistung weg und echte ergänzt, Rückgängig stellt bytegleich her; keine neuen Konsolenfehler.
-  NICHT gesehen: iPhone, Leonards echte Daten.
 - **v635 (23.12.2026, Leonard-Wunsch):** Dieselbe Übung kann nicht mehr doppelt in eine laufende Gym
   Session (`addExToWorkout`); in „Übung hinzufügen“ steht sie blass mit Haken und „Schon in der Gym
   Session“ (`.schon-drin`), ein Tipp zeigt nur eine Meldung. Gymtage waren schon gesperrt. GEMESSEN
@@ -688,3 +679,7 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   mobile und 957px): Schalter in beiden Welten auf den Pixel gleich, mit und ohne Tableiste; Filter,
   Blättern und YoY in „Stats“ ändern die anderen Tabs nicht und umgekehrt; Einstellungen hin und zurück,
   Anmeldeseite; keine neuen Konsolenfehler. NICHT gesehen: iPhone, Wischen.
+- **v644 (23.12.2026, Leonard-Wunsch):** „Stats“ springt bei JEDEM Öffnen auf „Y“ (vorher nur beim
+  App-Start). Zurückgesetzt wird beim Verlassen des Tabs, neu gebaut im Hintergrund
+  (`statsZuruecksetzen`). GEMESSEN (Preset mobile): nach 1M + Blättern, YoY und Einzeljahr jeweils wieder
+  „Y“, die anderen Tabs behalten ihren Zeitraum; keine Fehler. NICHT gesehen: iPhone, Wischen.
