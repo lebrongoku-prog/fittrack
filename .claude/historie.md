@@ -5226,3 +5226,9 @@ grep -n "fittrack-v" sw.js
   Session“ (`.schon-drin`), ein Tipp zeigt nur eine Meldung. Gymtage waren schon gesperrt. GEMESSEN
   (Preset mobile): zweiter Tipp → weiter 1 Übung, Liste bleibt offen, andere Übung → 2; keine neuen
   Konsolenfehler. NICHT gesehen: iPhone.
+- **v636 (23.12.2026, Leonard-Wunsch):** „+ Zu Gymtag“ im Übungskatalog bietet zwei Abschnitte: „Im
+  laufenden Gymplan“ (Plan-Kopien) und „Vorlagen“ (`_exZuTagListen`; ohne archivierte und ohne Tage
+  anderer Pläne). Hinzufügen/Entfernen arbeitet jetzt über die Id (`addExerciseToDay`,
+  `removeExerciseFromDay`), Vorlage und Plan-Kopie bleiben unabhängig. GEMESSEN (Preset mobile):
+  Vorlage ergänzt → Kopie unverändert und umgekehrt; laufende Session übernimmt nur Änderungen am
+  Plantag; ohne Plan nur „Vorlagen“; keine neuen Konsolenfehler. NICHT gesehen: iPhone.

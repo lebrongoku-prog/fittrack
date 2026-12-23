@@ -828,8 +828,9 @@ let currentScreen = 'overview';
 // Seit v512 (04.11.2026, Leonard-Wunsch) ist auch „Übungen" kein Tab mehr: Katalog und Stats sind
 // Vollbildseiten hinter zwei Knoepfen auf der Seite „Gymplan" (`OVERLAY_SCREENS`).
 // Seit v645 folgen auf die gemeinsame Übersicht je nach Schalter andere Tabs (`weltWechseln`): im Bereich
-// Health ist es EINE Seite mit dem Rahmen `health/`, der Herz, Schlaf und Stats selbst nebeneinander hält.
-const TABS_FIT = ['overview', 'workouts', 'plans'], TABS_HEALTH = ['overview', 'health'];
+// Health Herz, Schlaf und Stats. Sie liegen zu dritt in EINEM Rahmen (`#screen-health`, drei Seiten breit),
+// gewischt wird aber nur hier im Tab-Scroller (v646).
+const TABS_FIT = ['overview', 'workouts', 'plans'], TABS_HEALTH = ['overview', 'herz', 'schlaf', 'training'];
 let TAB_ORDER = TABS_FIT;
 
 // Wenn JS gerade einen Scroll programmatisch ausloest, soll der Scroll-Listener
@@ -863,7 +864,9 @@ const THEME_GRADIENTS = {
   // Bis v630 wurde der Training-Tab grau, wenn heute nichts anstand — seit v631 auf
   // Leonard-Wunsch immer gruen (`workouts-grau`, `trainingHeuteGeplant`, `themeBgKey` entfernt).
   plans:     'linear-gradient(135deg, #172554, #2563EB)',   // v630 Kobaltblau (vorher Amber)
-  health:    'linear-gradient(135deg, #7F1D1D, #EF4444)',   // Verlauf von „Herz" in health/app.js
+  herz:      'linear-gradient(135deg, #7F1D1D, #EF4444)',   // die drei Tabs des Bereichs Health
+  schlaf:    'linear-gradient(135deg, #1E3A8A, #7C3AED)',
+  training:  'linear-gradient(135deg, #7C2D12, #F97316)',
   mehr:      'linear-gradient(135deg, #DBEAFE, #DBEAFE)',   // solid hellblau, kein sichtbarer Verlauf
 };
 
@@ -1075,7 +1078,7 @@ function onNavTap(name) {
   const planDetailEl = document.getElementById('screen-plan-detail');
   const planDetailOpen = planDetailEl && planDetailEl.classList.contains('active');
   if (!planDetailOpen && name === currentScreen) {
-    const screenEl = document.getElementById('screen-' + name);
+    const screenEl = document.getElementById('screen-' + name) || _hcc()?.seite(name);
     if (screenEl) screenEl.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
@@ -14069,7 +14072,7 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
 //               „Zielerreichung", Muster und Zeitleiste selbst in unsere Übersicht (`#ov-warnung`, `#ov-mehr`)
 //               und ruft `renderZiele()`, sobald sich Zeitraum oder Werte ändern.
 //   Nachrichten (Feld `fittrack`), nur von eigenem Ursprung und Rahmen:
-//     HCC → FitTrack: 'bereit', 'uebersicht' {wisch}, 'uebersicht-bereit', 'token-anfrage', 'stand',
+//     HCC → FitTrack: 'bereit', 'uebersicht', 'uebersicht-bereit', 'token-anfrage', 'stand',
 //                     'lade-ergebnis' (siehe `healthLaden`), 'trainingstabelle' {werte, gelesen} (beide Richtungen).
 //     FitTrack → HCC: 'safe' {t,r,b,l} (Ränder des Geräts — im Rahmen liefert iOS dafür 0), 'glas' {stufe},
 //                     'token' {token, gueltigBis} (null = abgemeldet) bzw. 'token-fehler' {meldung},
@@ -14149,19 +14152,20 @@ function weltWechseln(ziel, ohneNav) {
 // Wer einen Tab des anderen Bereichs öffnet (z. B. die Pille der laufenden Session), wechselt mit.
 function _weltFuer(name) {
   if (TAB_ORDER.includes(name)) return;
-  if (TABS_FIT.includes(name)) weltWechseln('fit', true); else if (name === 'health') weltWechseln('health', true);
+  if (TABS_FIT.includes(name)) weltWechseln('fit', true); else if (TABS_HEALTH.includes(name)) weltWechseln('health', true);
 }
-// Tableiste im Bereich Health: Tab im Rahmen wählen, dann den Rahmen zeigen.
-function onHealthNavTap(tab) {
-  const h = _hcc();
-  if (h) h.zeigen(tab);
-  showScreen('health');
+// Aus dem Rahmen: die Tableiste aus- oder einblenden (`aus` leer = umschalten).
+function healthTableiste(aus) {
+  _navVerstecken(aus === undefined ? !document.documentElement.classList.contains('nav-weg') : aus);
 }
-// Der Rahmen erfährt, ob er zu sehen ist (`_applyTabState`).
+// Der Rahmen erfährt, welcher seiner Tabs zu sehen ist (`_applyTabState`).
 function _healthSeiteMelden(name) {
+  // Auch ohne Daten (Anmeldebild) – `hccUebersicht` gibt es dann noch nicht.
+  const wurzel = _healthRahmen()?.contentDocument?.documentElement;
+  if (wurzel) wurzel.style.setProperty('--tab-i', Math.max(0, TABS_HEALTH.indexOf(name) - 1));
   const h = _hcc();
   if (!h) return;
-  try { if (name === 'health') h.zeigen(); else h.verlassen(); } catch (e) { console.warn('[Health]', e); }
+  try { if (name !== 'overview' && TABS_HEALTH.includes(name)) h.zeigen(name); else h.verlassen(); } catch (e) { console.warn('[Health]', e); }
 }
 window.addEventListener('message', async (e) => {
   if (e.origin !== location.origin) return;
@@ -14171,8 +14175,9 @@ window.addEventListener('message', async (e) => {
   if (d.fittrack === 'bereit') {
     _healthRaenderSenden();
     _healthNachricht({ fittrack: 'glas', stufe: glasStufe() });
+    _healthSeiteMelden(currentScreen);
   } else if (d.fittrack === 'uebersicht') {
-    if (currentScreen === 'health') { if (d.wisch) wischeZuTab('overview'); else showScreen('overview'); }
+    if (currentScreen !== 'overview' && TABS_HEALTH.includes(currentScreen)) showScreen('overview');
   } else if (d.fittrack === 'uebersicht-bereit') {
     _healthSeiteMelden(currentScreen);
   } else if (d.fittrack === 'stand') {

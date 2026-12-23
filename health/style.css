@@ -571,10 +571,20 @@ body.hinweis-an .screen{
    Siehe app.js „EINGEBETTET IN FITTRACK". FitTrack vergrössert den Rahmen auf 115 % →
    Schriftstufen teilen durch 1.15; den Schleier-Abstand hat FitTrack seit v623 nicht mehr. */
 html.eingebettet { --skala: 1.15; --schleier-t: 0px; background: transparent; }
-html.eingebettet #bg-fade-a { opacity: 0; }
+html.eingebettet :is(.bg-fade-layer, #bottom-nav) { display: none; }   /* beides stellt FitTrack */
 /* Seit v645 ist der Rahmen eine Seite in FitTracks Tab-Scroller: Hintergrund durchsichtig, und das
    Wischen über das linke Ende hinaus geht an FitTrack weiter (zurück zur Übersicht). */
-html.eingebettet #tab-container, html.eingebettet .screen { overscroll-behavior-x: auto; }
+/* v646: Herz, Schlaf und Stats stehen fest nebeneinander, der Rahmen ist drei Seiten breit. Hier darf es
+   KEINEN seitlichen Scrollbereich geben – zwei ineinander stritten sich auf dem iPhone um die Geste. */
+html.eingebettet :is(#app, #tab-container) { overflow: visible; }
+html.eingebettet .screen { flex-basis: calc(100% / 3); width: calc(100% / 3); overscroll-behavior-x: auto; }
+html.eingebettet { --tab-i: 0; --seite-l: calc(var(--tab-i) * 100% / 3); }
+html.eingebettet .overlay-screen {
+  padding-left: calc(24px + var(--seite-l)); padding-right: calc(24px + (2 - var(--tab-i)) * 100% / 3);
+}
+html.eingebettet #hinweis-oben { left: var(--seite-l); right: auto; width: calc(100% / 3); }
+/* Die Tabfarbe hängt an der Seite selbst: Beim Wischen sind zwei zugleich zu sehen. */
+#screen-herz { --tab-color: #EF4444; } #screen-schlaf { --tab-color: #7C3AED; } #screen-training { --tab-color: #F97316; }
 /* Titelzeile 12px tiefer (oben 18 statt 6): Die Knöpfe stehen damit genau dort, wo
    sie in FitTrack stehen (26px unter dem Geräterand + Statusleiste) — beim Weltwechsel springt
    nichts. Gemessen 17.12.2026: vorher 14 gegen 26. */
@@ -591,3 +601,5 @@ html.glas .nav-btn svg  { stroke: rgba(255,255,255,.7); color: rgba(255,255,255,
 html.glas .nav-btn span { color: rgba(255,255,255,.7); }
 html.glas .nav-btn.active svg  { stroke: #fff; color: #fff; }
 html.glas .nav-btn.active span { color: #fff; }
+/* Hinweisfenster nie breiter als EINE der drei Seiten. */
+html.eingebettet :is(.debt-tt, .info-tt) { max-width: calc(100vw / 3 - 24px); }

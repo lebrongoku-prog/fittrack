@@ -32,9 +32,12 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
   'overview' ist ein GEDACHTER Tab (`ALLE_TABS`, aktiv, solange der Rahmen nicht zu sehen ist). Elemente über
   `tabScreen(name)`/`_beideIds(id)` holen, Klick- und Touch-Listener über `lauschen()` (hört auch auf
   `.hcc-teil` und `#zeitleiste` in FitTracks Seite; hängt an `OV_SIGNAL`). Schnittstelle:
-  `window.hccUebersicht`, zurück über `zieleMelden()`. Die Zeitleiste gibt es zweimal (`zlAlle`, `zlAktiv`).
-- **Zurückwischen** aus „Herz“: Der Browser reicht die Geste an FitTrack weiter (`overscroll-behavior-x:
-  auto`); bewegt sich dort nichts, schickt der Rahmen 'uebersicht' {wisch}.
+  `window.hccUebersicht`, zurück über `zieleMelden()`. Die Zeitleiste steht in
+  FitTracks Seite und gilt für alle vier Tabs.
+- **Wischen (v646):** nur in FitTracks Tab-Scroller. Der Rahmen ist drei Seiten breit, `#tab-container` hier
+  KEIN Scrollbereich (nur im Prüfstand). Deshalb: `100vw`/`innerWidth` sind die DREIFACHE Breite; `@media` auf
+  Breite/Ausrichtung wertet `medienAngleichen` am FitTrack-Fenster aus; fest stehende Elemente richten sich
+  nach `--tab-i`. `showScreen`/`navAusblenden` rufen FitTrack, das meldet sich über `hccUebersicht.zeigen`.
 - **Nachrichten** (`postMessage`, Feld `fittrack`, nur gleicher Ursprung und Elternfenster): an
   FitTrack 'bereit' / 'uebersicht' / 'uebersicht-bereit' / 'token-anfrage'; von FitTrack 'safe' (Geräteränder, im Rahmen
   liefert iOS 0) / 'token' / 'token-fehler' / 'glas'.

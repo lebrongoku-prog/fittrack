@@ -160,7 +160,7 @@
 
   <!-- ══ BEREICH HEALTH (v645) ══ Herz, Schlaf, Stats aus dem Ordner health/. Nur im Bereich Health im
        Tab-Scroller (html.welt-health); im DOM nie verschieben, sonst lädt der Rahmen neu. -->
-  <div id="screen-health" class="screen"><iframe id="health-rahmen" title="Gesundheit"></iframe></div>
+  <div id="screen-health" class="screen"><i class="h-rast"></i><i class="h-rast"></i><i class="h-rast"></i><iframe id="health-rahmen" title="Gesundheit"></iframe></div>
 
   </div><!-- /tab-container -->
 
@@ -625,13 +625,13 @@
     <span>Plan</span>
   </div>
   <!-- Bereich Health (v645), sichtbar bei html.welt-health -->
-  <div class="nav-btn nav-h" onclick="onHealthNavTap('herz')">
+  <div class="nav-btn nav-h" id="nav-herz" onclick="onNavTap('herz')">
     <svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9C1 9 2.5 5 6.5 5c2 0 3.5 1 5.5 3.5C14 6 15.5 5 17.5 5c4 0 5.5 4 4 7-2.5 4.5-9.5 9-9.5 9Z"/></svg><span>Herz</span>
   </div>
-  <div class="nav-btn nav-h" onclick="onHealthNavTap('schlaf')">
+  <div class="nav-btn nav-h" id="nav-schlaf" onclick="onNavTap('schlaf')">
     <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4c0 5.5 4.5 10 10.5 10.5Z"/></svg><span>Schlaf</span>
   </div>
-  <div class="nav-btn nav-h" onclick="onHealthNavTap('training')">
+  <div class="nav-btn nav-h" id="nav-training" onclick="onNavTap('training')">
     <svg viewBox="0 0 24 24"><path d="M3 13c2-4 5-4 7 0s5 4 7 0 4-2 4-2"/></svg><span>Stats</span>
   </div>
 </nav>

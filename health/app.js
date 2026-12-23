@@ -32,24 +32,27 @@ function lauschen(typ, fn, opt = {}) {
   document.addEventListener(typ, fn, opt);
   if (EINGEBETTET) OV_DOC.addEventListener(typ, e => { if (e.target.closest && e.target.closest(OV_TEILE)) fn(e); }, { ...opt, signal: OV_SIGNAL.signal });
 }
-// ZURÜCK ZUR ÜBERSICHT WISCHEN: Das macht der Browser selbst – am linken Ende gibt er die Geste an
-// FitTracks Tab-Scroller weiter. Nur wenn sich dort nichts bewegt hat, fährt FitTrack selbst hin.
+// WISCHEN (v646): Gewischt wird nur in FitTracks Tab-Scroller. Dieser Rahmen ist drei Seiten breit, hat selbst
+// keinen seitlichen Scrollbereich und liegt dort als Ganzes. Zwei Folgen:
+//  • Bedingungen auf Breite, Höhe und Ausrichtung sähen hier die dreifache Breite. `medienAngleichen` wertet
+//    sie deshalb am Fenster von FitTrack aus und schaltet die Regeln fest ein oder aus.
+//  • Fest stehende Elemente (Hinweis, Anmelde- und Ladebild) lägen über allen drei Seiten. `--tab-i` (0–2,
+//    gesetzt von FitTracks `_healthSeiteMelden`) sagt dem CSS, welche Seite zu sehen ist.
 if (EINGEBETTET) {
-  let g = null;
-  const lage = () => OV_DOC.getElementById('tab-container')?.scrollLeft || 0;
-  document.addEventListener('touchstart', e => {
-    const c = document.getElementById('tab-container');
-    g = e.touches.length === 1 && (!c || c.scrollLeft < 2) && !(e.target.closest && e.target.closest('.chart-wrap, #zeitleiste'))
-      ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, dy: 0, start: lage() } : null;
-  }, { passive: true });
-  document.addEventListener('touchmove', e => {
-    if (g) { g.dx = e.touches[0].clientX - g.x; g.dy = e.touches[0].clientY - g.y; }
-  }, { passive: true });
-  document.addEventListener('touchend', () => {
-    const z = g; g = null;
-    if (!z || z.dx < 70 || z.dx < Math.abs(z.dy) * 1.5) return;
-    setTimeout(() => { if (Math.abs(lage() - z.start) < 2) anFitTrack({ fittrack: 'uebersicht', wisch: true }); }, 120);
-  }, { passive: true });
+  const regeln = [];
+  (function sammeln(liste) {
+    [...liste].forEach(r => {
+      if (r.media && /width|height|orientation|display-mode/.test(r.media.mediaText)) regeln.push({ r, q: r.media.mediaText });
+      if (r.cssRules) sammeln(r.cssRules);
+    });
+  })([...document.styleSheets].flatMap(s => [...s.cssRules]));
+  const medienAngleichen = () => regeln.forEach(({ r, q }) => {
+    const soll = window.parent.matchMedia(q).matches ? 'all' : 'not all';
+    if (r.media.mediaText !== soll) r.media.mediaText = soll;
+  });
+  medienAngleichen();
+  window.addEventListener('resize', medienAngleichen);
+  window.parent.addEventListener('resize', medienAngleichen, { signal: OV_SIGNAL.signal });
 }
 if (EINGEBETTET) {
   window.addEventListener('message', (e) => {
@@ -2178,11 +2181,15 @@ const TT_TAP_SELECTOR = '.debt-tt-wrap, .info-i';
 // Positioniert ein frei schwebendes Tooltip-Element über (oder unter) seinem Anker.
 function _placeTooltip(tt, rect, fallbackW, fallbackH) {
   const PAD = 12;
+  tt.style.left = '0px';                          // sonst misst man die am Rand gestauchte Breite
   const ttW = tt.offsetWidth  || fallbackW;
   const ttH = tt.offsetHeight || fallbackH;
   let top  = rect.top - ttH - 10;
   let left = rect.left + rect.width / 2 - ttW / 2;
-  left = Math.max(PAD, Math.min(left, window.innerWidth - ttW - PAD));
+  // Eingebettet liegen drei Seiten nebeneinander: am Rand der eigenen Seite einklemmen.
+  const seite = EINGEBETTET ? window.innerWidth / 3 : window.innerWidth;
+  const rand = Math.floor((rect.left + rect.width / 2) / seite) * seite;
+  left = Math.max(rand + PAD, Math.min(left, rand + seite - ttW - PAD));
   if (top < PAD) top = rect.bottom + 10;          // kein Platz oben → darunter
   tt.style.top  = top + 'px';
   tt.style.left = left + 'px';
@@ -5107,9 +5114,9 @@ function aufHeuteSpringen() {
 // Kopien desselben Bedienelements für einen einzigen globalen Zustand. In den Karten
 // bleibt nur der angezeigte Zeitraum (filterTitelTeil).
 let _zlOffen = false;
-// Die Übersicht hat ihre eigene Leiste in FitTracks Seite; Zustand und Aufbau sind dieselben.
-function zlAlle() { return (EINGEBETTET ? [document, OV_DOC] : [document]).map(d => d.getElementById('zeitleiste')).filter(Boolean); }
-function zlAktiv() { return (EINGEBETTET && currentScreen === 'overview' ? OV_DOC : document).getElementById('zeitleiste'); }
+// Eingebettet steht sie in FitTracks Seite und gilt für die Übersicht und alle drei Tabs (v646).
+function zlAlle() { return [zlAktiv()].filter(Boolean); }
+function zlAktiv() { return OV_DOC.getElementById('zeitleiste'); }
 
 function zeitleisteBauen(doc = document) {
   doc.getElementById('zeitleiste')?.remove();
@@ -5460,9 +5467,7 @@ const THEME_GRADIENTS = {
   schlaf:     'linear-gradient(135deg, #1E3A8A, #7C3AED)',
   training:   'linear-gradient(135deg, #7C2D12, #F97316)'
 };
-// Eingebettet malt FitTrack den Verlauf von „Herz" hinter dem Rahmen – so blendet er beim Wischen aus
-// der Übersicht mit. Hier bleibt diese Ebene durchsichtig.
-function _bgDeckkraft(name) { return EINGEBETTET && name === 'herz' ? '0' : '1'; }
+// Eingebettet malt FitTrack die Verläufe hinter dem Rahmen (style.css blendet die Ebenen hier aus).
 // Pro Wisch-Frame aufrufen. progress = container.scrollLeft / clientWidth
 // (z.B. 2.37 = zwischen Tab 2 und 3). Layer a ("von") bleibt deckend, Layer b
 // ("nach") blendet fingergebunden ein → sauberer Crossfade ohne html-Durchscheinen.
@@ -5479,8 +5484,8 @@ function updateBackgroundForSwipe(progress) {
   // backgroundImage nur neu setzen, wenn sich das Theme des Layers ändert (Performance)
   if (a.dataset.theme !== fromName) { a.style.backgroundImage = THEME_GRADIENTS[fromName] || ''; a.dataset.theme = fromName; }
   if (b.dataset.theme !== toName)   { b.style.backgroundImage = THEME_GRADIENTS[toName]   || ''; b.dataset.theme = toName;   }
-  a.style.opacity = _bgDeckkraft(fromName);
-  b.style.opacity = _bgDeckkraft(toName) === '0' ? '0' : String(t);
+  a.style.opacity = '1';
+  b.style.opacity = String(t);
 }
 // Sofort-Variante für nicht-gewischte Wechsel (Tableisten-Klick, App-Start, Resize).
 function setTabBackgroundInstant(name) {
@@ -5490,7 +5495,7 @@ function setTabBackgroundInstant(name) {
   a.classList.add('no-anim'); b.classList.add('no-anim');
   a.style.backgroundImage = THEME_GRADIENTS[name] || '';
   a.dataset.theme = name;
-  a.style.opacity = THEME_GRADIENTS[name] ? _bgDeckkraft(name) : '0';
+  a.style.opacity = THEME_GRADIENTS[name] ? '1' : '0';
   b.style.backgroundImage = ''; b.style.opacity = '0'; b.dataset.theme = '';
   void a.offsetWidth; // Reflow erzwingen, damit der Sofort-Wechsel sicher greift
 }
@@ -5547,6 +5552,7 @@ function _applyTabState(name) {
 function showScreen(name) {
   if (name === 'overview') { anFitTrack({ fittrack: 'uebersicht' }); return; }
   if (!TAB_ORDER.includes(name)) return;
+  if (EINGEBETTET) { window.parent.showScreen(name); return; }   // meldet sich über `hccUebersicht.zeigen` zurück
   // Wie FitTrack: ein Tabwechsel (hier per Tableiste) blendet die Tableiste aus.
   if (name !== currentScreen) navAusblenden(document.getElementById('bottom-nav'), true);
   currentScreen = name;
@@ -5599,8 +5605,6 @@ function initTabScrollSync() {
   let ausrichtenBis = 0;
   let ausrichtenTimer = null;
   function tabAusrichten() {
-    // Übersicht: der Rahmen ist nicht zu sehen und steht immer auf dem ersten Tab.
-    if (!TAB_ORDER.includes(currentScreen)) { breite = container.clientWidth; container.scrollLeft = 0; lastReported = TAB_ORDER[0]; return; }
     breite = container.clientWidth;
     if (breite <= 0) return;
     const ziel = TAB_ORDER.indexOf(currentScreen) * breite;
@@ -5621,7 +5625,6 @@ function initTabScrollSync() {
   }
   container.addEventListener('scroll', () => {
     if (_suppressScrollSync) return;
-    if (currentScreen === 'overview') return;
     if (Date.now() < ausrichtenBis) return;
     if (ticking) return;
     ticking = true;
@@ -5684,6 +5687,7 @@ function initTabScrollSync() {
 // ausgeblendet wird — sie selbst bleibt immer sichtbar. Beides an EINER Stelle
 // umgeschaltet, sonst laufen Leiste und Tableiste auseinander.
 function navAusblenden(nav, aus) {
+  if (EINGEBETTET) { window.parent.healthTableiste(aus); return; }   // die Tableiste steht in FitTrack
   nav.classList.toggle('nav-hidden', aus);
   document.body.classList.toggle('nav-weg', aus);
 }
@@ -5726,7 +5730,7 @@ function initScrollHideNav() {
     // Alles, was selbst etwas auslöst, ausnehmen: Bedienelemente, Diagramme (Markierung),
     // Kartentitel (Datenbeschriftung) und Tooltip-Anker.
     if (e.target.closest('button, a, input, select, textarea, label, canvas, .chart-card h3, .hcc-abschnitt-kopf h3, [data-tag], ' + TT_TAP_SELECTOR)) return;
-    navAusblenden(nav, !nav.classList.contains('nav-hidden'));
+    navAusblenden(nav, EINGEBETTET ? undefined : !nav.classList.contains('nav-hidden'));
   });
 }
 
@@ -6303,36 +6307,37 @@ document.getElementById('loading').style.display = 'none';
 updateNavUI();
 
 // Tab-Snap-Sync + Auto-Hide-Bottom-Nav initialisieren
-initTabScrollSync();
-zeitleisteBauen();
-if (EINGEBETTET) zeitleisteBauen(OV_DOC);
+if (!EINGEBETTET) initTabScrollSync();   // eingebettet wischt FitTrack
+zeitleisteBauen(OV_DOC);
 // Die Tableiste startet eingeklappt (auf Wunsch, 07.09.2026). Zurueck kommt sie wie
 // sonst auch: durch einen Tipp auf den freien Kartenhintergrund. Muss VOR dem ersten
 // showScreen stehen, damit die Zeitleiste gleich auf der richtigen Hoehe sitzt.
-navAusblenden(document.getElementById('bottom-nav'), true);
+if (!EINGEBETTET) navAusblenden(document.getElementById('bottom-nav'), true);
 diagrammWischen();
 initScrollHideNav();
 // Erster Aufbau. Eingebettet ist zuerst die Übersicht zu sehen, der Rahmen wartet auf „Herz".
 if (EINGEBETTET) {
-  setTabBackgroundInstant('herz'); themaSetzen('herz'); tableisteMarkieren('herz');
+  themaSetzen('herz');
   _renderTab('overview'); _renderedTabs.add('overview');
   // FitTrack zeigt oder verlässt die Seite mit dem Rahmen.
   window.hccUebersicht = {
     ziele: () => mitZeitstand('overview', zieleModell),
     detail: key => mitZeitstand('overview', () => zieleDetail(key)),
     passiv: zeitleistePassiv,
-    // Rahmen ist zu sehen → der Tab, auf dem er steht (oder `name`), ist wieder der aktive.
-    zeigen: name => { if (name) { currentScreen = name; showScreen(name); } else if (currentScreen === 'overview') { currentScreen = 'herz'; _applyTabState('herz'); } },
-    // Zurück in der Übersicht → Rahmen wieder auf „Herz", damit der nächste Wisch dort ankommt.
+    seite: name => document.getElementById('screen-' + name),
+    // Einer der drei Tabs ist zu sehen (FitTrack hat dorthin gewischt oder gewechselt).
+    zeigen: name => {
+      if (name === currentScreen || !TAB_ORDER.includes(name)) return;
+      currentScreen = name;
+      zeitleistePassiv(true);
+      _applyTabState(name);
+    },
+    // Zurück in der Übersicht.
     verlassen: () => {
       if (currentScreen === 'overview') return;
       zeitleisteAuswahl(false);
       if (zeitStandWaehlen('overview')) { statsZuruecksetzen(); updateNavUI(); }
       currentScreen = 'overview';
-      const c = document.getElementById('tab-container');
-      _suppressScrollSync = true; c.scrollTo({ left: 0, behavior: 'auto' });
-      requestAnimationFrame(() => requestAnimationFrame(() => { _suppressScrollSync = false; }));
-      setTabBackgroundInstant('herz'); themaSetzen('herz'); tableisteMarkieren('herz');
       zeitleistePassiv(true);
       if (!_renderedTabs.has('overview')) { _renderTab('overview'); _renderedTabs.add('overview'); }
       zeitleisteAktualisieren();

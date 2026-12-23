@@ -120,12 +120,26 @@ body.theme-workouts {
   --accent-dark:        #059669;
   --gradient-from:      #064E3B;
 }
-body.theme-health {   /* Rahmen mit Herz, Schlaf, Stats (v645) */
+body.theme-herz {   /* Bereich Health: Herz, Schlaf, Stats */
   --accent:             #EF4444;
   --accent-bg:          rgba(239, 68, 68, 0.12);
   --accent-soft:        #FEE2E2;
   --accent-dark:        #7F1D1D;
   --gradient-from:      #7F1D1D;
+}
+body.theme-schlaf {
+  --accent:             #7C3AED;
+  --accent-bg:          rgba(124, 58, 237, 0.12);
+  --accent-soft:        #EDE9FE;
+  --accent-dark:        #1E3A8A;
+  --gradient-from:      #1E3A8A;
+}
+body.theme-training {
+  --accent:             #F97316;
+  --accent-bg:          rgba(249, 115, 22, 0.12);
+  --accent-soft:        #FFEDD5;
+  --accent-dark:        #7C2D12;
+  --gradient-from:      #7C2D12;
 }
 body.theme-plans {
   --accent:             #2563EB;       /* v630: Kobaltblau (Leonard-Wahl „Variante B“), vorher Amber */
@@ -4529,12 +4543,20 @@ html:not(.welt-health) #screen-health,
 html.welt-health :is(#screen-workouts, #screen-plans) {
   position: absolute; inset: 0; visibility: hidden; pointer-events: none;
 }
-#screen-health { padding: 0; overflow: hidden; }
-#health-rahmen { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+/* v646: Der Rahmen ist DREI Seiten breit (Herz, Schlaf, Stats) und scrollt selbst nicht seitlich – gewischt
+   wird nur im Tab-Scroller. Die Rastpunkte dafür sind die drei `.h-rast` darunter; `#screen-health` darf
+   weder selbst rasten noch ein Scrollbereich sein (`overflow: visible`), sonst gelten sie nicht. */
+#screen-health, html:not(.welt-health) #screen-health {
+  display: flex; flex: 0 0 300vw; width: 300vw; right: auto; padding: 0;
+  overflow: visible; scroll-snap-align: none; scroll-snap-stop: normal;
+}
+html.welt-health #screen-health { position: relative; }
+.h-rast { flex: 0 0 100vw; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+#health-rahmen { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; border: 0; background: transparent; }
 html:not(.welt-health) #bottom-nav .nav-h,
 html.welt-health :is(#nav-workouts, #nav-plans) { display: none; }
-/* Der Rahmen hat eine eigene Tableiste und Zeitleiste. */
-body.theme-health :is(#bottom-nav, #workout-active-bar, #rest-bar) { visibility: hidden; }
+/* Herz, Schlaf, Stats: dort steht unten die Zeitleiste. */
+body:is(.theme-herz, .theme-schlaf, .theme-training) :is(#workout-active-bar, #rest-bar) { visibility: hidden; }
 /* Teile der Gesundheitsauswertung in der Übersicht: Variablen für `health/karten.css`. */
 .hcc-teil, #zeitleiste, #ov-ziele {
   --txt: var(--text); --txt2: var(--text2); --txt3: var(--text3);
@@ -4542,31 +4564,32 @@ body.theme-health :is(#bottom-nav, #workout-active-bar, #rest-bar) { visibility:
 }
 .hcc-teil { margin: 0 12px; }
 .hcc-teil .hcc-abschnitt, .hcc-teil .hcc-abschnitt:has(> .chart-card), .hcc-teil > .warn-card { margin-bottom: 14px; }
-/* Die Zeitleiste gehört nur zur Übersicht und steht über dem Seitenschalter. */
+/* EINE Zeitleiste für Übersicht (über dem Seitenschalter), Herz, Schlaf und Stats. */
 #zeitleiste { --zl-off: calc(var(--sl-h) + 6px); transition: bottom .25s cubic-bezier(0.4, 0, 0.2, 1), opacity .2s ease, visibility 0s; }
-body:not(.theme-overview) #zeitleiste { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
-body:not(.theme-overview) #zeitleiste * { pointer-events: none; }
+body:is(.theme-herz, .theme-schlaf, .theme-training) #zeitleiste { --zl-off: 0px !important; }
+body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
+body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste * { pointer-events: none; }
 #rest-bar.show ~ #zeitleiste { --zl-off: calc(var(--sl-h) + 6px + var(--nav-h)); }
 html.sl-an body.theme-overview { --sl-off: calc(var(--sl-h) + var(--zl-h) + 12px); }
 
-/* Karte „Ziele": Symbol | sieben Tage (bzw. Abschnitte des Zeitraums). Kreise und Quadrate 36px wie bis
-   v644 in der „Trainingswoche"; seitlich nur 8px Polster, damit sie auf 326px Breite hineinpassen. */
+/* Karte „Ziele": Symbol | sieben Tage (bzw. Abschnitte des Zeitraums). Kreise und Quadrate 30px (v646,
+   Leonard-Wunsch: kleiner, mehr Abstand; vorher 36px). */
 .zi-karte.abschnitt-karte { padding: 14px 8px; }
 .zi-raster {
   --zi-aus: #DCE2EA; --zi-leer: #F1F4F8;
-  position: relative; display: grid; align-items: center; row-gap: 8px;
+  position: relative; display: grid; align-items: center; row-gap: 10px;
   grid-template-columns: 28px repeat(var(--zi-n, 7), minmax(0, 1fr));
-  grid-template-rows: auto repeat(4, minmax(36px, auto));
+  grid-template-rows: auto repeat(4, minmax(30px, auto));
 }
 .zi-tag { text-align: center; font-size: var(--fs-text); font-weight: 600; color: var(--text3); white-space: nowrap; }
 .zi-tag.eng { font-size: var(--fs-etikett); }
 .zi-ic { font-size: calc(21px / var(--skala)); line-height: 1; text-align: center; }
-.zi-filter { border: none; background: none; padding: 0; margin: 0; height: 36px; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zi-filter { border: none; background: none; padding: 0; margin: 0; height: 30px; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .zi-filter:active { opacity: .6; }
 .zi-zelle { display: flex; justify-content: center; min-width: 0; }
-.zi-kreis, .zi-zelle .ppv-k-dot { width: min(36px, 100%); height: auto; aspect-ratio: 1; }
+.zi-kreis, .zi-zelle .ppv-k-dot { width: min(30px, 100%); height: auto; aspect-ratio: 1; }
 .zi-zelle .ppv-k-dot { overflow: hidden; }
-.zi-zelle .ppv-k-dot.hat { border-radius: 6px; }
+.zi-zelle .ppv-k-dot.hat { border-radius: 5px; }
 .zi-kreis { display: block; border-radius: 50%; background: var(--zi-leer); }
 .zi-kreis.aus { background: var(--zi-aus); }
 .zi-kreis.an { background: var(--zi-f); }

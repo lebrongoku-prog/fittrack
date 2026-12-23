@@ -20,12 +20,12 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | Datei | Zweck |
 |---|---|
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
-| `style.css` (~4590 Z.) | gesamtes Styling, Theme-Variablen |
+| `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v645**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v646**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v635 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v636 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -312,17 +312,20 @@ grep -n "fittrack-v" sw.js
 ### Zwei Bereiche, eine Übersicht (v645, Leonard-Wahl „Variante C“)
 - Es gibt nur noch EINE Übersicht (`#screen-overview`, FitTrack). Der Seitenschalter darin (Hantel | EKG,
   `weltWechseln`, `_welt`) bestimmt, welche Tabs folgen: `TAB_ORDER` = `TABS_FIT` oder `TABS_HEALTH`
-  (`overview`, `health`); er blendet die Tableiste ein, damit man den Wechsel sieht. Wer einen Tab des
+  (`overview`, `herz`, `schlaf`, `training`); er blendet die Tableiste ein, damit man den Wechsel sieht. Wer einen Tab des
   anderen Bereichs öffnet, wechselt von selbst mit (`_weltFuer`).
-- `#screen-health` ist eine Tab-Seite mit dem Rahmen `health/?eingebettet=1` (Herz, Schlaf, Stats mit eigenem
-  Tab-Scroller, eigener Tableiste und Zeitleiste). **Rahmen nie im DOM verschieben** (lädt neu). Die Tabs des
+- `#screen-health` enthält EINEN Rahmen (`health/?eingebettet=1`), der DREI Seiten breit ist (Herz, Schlaf,
+  Stats nebeneinander). **Gewischt wird nur in FitTracks `#tab-container` (v646)**; Rastpunkte sind die drei
+  `.h-rast`, `#screen-health` selbst rastet nicht und ist kein Scrollbereich. Im Rahmen darf es KEINEN
+  seitlichen Scrollbereich geben: zwei ineinander blockierten auf dem iPhone das Wischen (v645). Tableiste,
+  Verläufe und Zeitleiste stellt FitTrack. **Rahmen nie im DOM verschieben** (lädt neu). Die Tabs des
   anderen Bereichs liegen `position: absolute` und unsichtbar dahinter (`html.welt-health`).
-- Direkter Zugriff (gleicher Ursprung): `hccUebersicht` im Rahmen (`ziele`, `detail`, `passiv`, `zeigen`,
-  `verlassen`); HCC ruft `renderZiele()` und zeichnet Warnung (`#ov-warnung`), „Zielerreichung“ und Muster
-  (`#ov-mehr`) sowie die Zeitleiste (`#zeitleiste`, nur bei `body.theme-overview`) selbst in die Übersicht.
+- Direkter Zugriff (gleicher Ursprung): `hccUebersicht` im Rahmen (`ziele`, `detail`, `passiv`, `seite`,
+  `zeigen`, `verlassen`); HCC ruft `renderZiele()` und zeichnet Warnung (`#ov-warnung`), „Zielerreichung“ und Muster
+  (`#ov-mehr`) sowie die Zeitleiste (`#zeitleiste`, für Übersicht und alle drei Tabs) selbst in FitTracks Seite.
   Gemeinsames CSS: `health/karten.css` (lädt FitTrack VOR `style.css`), Variablen dafür an `.hcc-teil`.
 - `health/takt.js` leitet den Bildtakt an FitTrack um: Safari drosselt rAF in Rahmen ausserhalb des Bildes.
-- **Karte „Ziele“** (`renderZiele`): ❤️ Ruhepuls · 💙 HRV · 🌙 Schlaf · 💪🏼 Training, Kreise 36px, seitlich
+- **Karte „Ziele“** (`renderZiele`): ❤️ Ruhepuls · 💙 HRV · 🌙 Schlaf · 💪🏼 Training, Kreise 30px (v646), seitlich
   8px Polster. Trainingszeile der laufenden Woche aus `_kombiTage` (Plan und Sessions), vergangene Wochen nur
   Absolviertes, ab 1M Füllkreise. 💪🏼 = Filter Trainings-/Gym-/Laufwoche (gilt auch für „Heute“). Tipp auf
   einen Tag: „Heute“ zeigt diesen Tag UND seine Werte klappen auf (künftige Tage nur „Heute“). Ohne
@@ -624,15 +627,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v635) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v636) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v636 (23.12.2026, Leonard-Wunsch):** „+ Zu Gymtag“ im Übungskatalog bietet zwei Abschnitte: „Im
-  laufenden Gymplan“ (Plan-Kopien) und „Vorlagen“ (`_exZuTagListen`; ohne archivierte und ohne Tage
-  anderer Pläne). Hinzufügen/Entfernen arbeitet jetzt über die Id (`addExerciseToDay`,
-  `removeExerciseFromDay`), Vorlage und Plan-Kopie bleiben unabhängig. GEMESSEN (Preset mobile):
-  Vorlage ergänzt → Kopie unverändert und umgekehrt; laufende Session übernimmt nur Änderungen am
-  Plantag; ohne Plan nur „Vorlagen“; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
 - **v637 (23.12.2026, Leonard: „alle umsetzen außer Querformat“):** (1) „Rückgängig“ nimmt nur die
   Aktion selbst zurück (`_umkehren`: Stand vor/nach der Aktion gegen jetzt), spätere Änderungen
   bleiben. (2) Google-Anmeldung ohne erzwungene Zustimmung. (3) „Jetzt aktualisieren“ löscht nur
@@ -690,5 +687,11 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   Transparenzstufen, ohne Daten/Anmeldung, laufende Session; keine Konsolenfehler. NICHT gesehen: iPhone,
   Wischen (v. a. Herz → Übersicht), echte Daten. Offen: Zeitleisten-Knöpfe „›“ und Ausklappen überlappen auf
   schmalen iPhones (375 Punkte: 30px), schon seit v626.
+- **v646 (24.12.2026, Leonard-Meldung und -Wunsch):** Wischen im Bereich Health stockte und blieb hängen: eine
+  einzige Wischfläche statt zwei ineinander (siehe „Zwei Bereiche“). Kreise der „Ziele“ 30 statt 36px.
+  GEMESSEN (Preset mobile und 957px, Testdaten): Scrollen über dem Rahmen führt durch alle vier Tabs hin und
+  zurück, Zeitleiste, Ausklappen, Tableiste, Hinweisfenster, Drehen, Transparenzstufen, ohne Daten; keine neuen
+  Konsolenfehler. Im Test blieb die Seite nach dem Mausrad zweimal ~20px neben dem Rastpunkt (Einrasten und
+  Feinkorrektur zugleich; Ursache nicht abschliessend geklärt). NICHT gesehen: iPhone, Fingerwisch.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.
