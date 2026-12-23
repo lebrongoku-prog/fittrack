@@ -4572,6 +4572,7 @@ input, select, textarea { font-size: calc(19px / var(--skala)) !important; }
 /* Listen (Vorschau, Rueckblick, Uebung hinzufuegen, PRs, Zusammenfassung): Figur links vor dem Namen */
 .liste-fig { width: 40px; height: 40px; border-radius: 9px; }
 .sheet-item.mit-fig { justify-content: flex-start; gap: 12px; }
+.sheet-item.schon-drin { opacity: .5; cursor: default; }
 .pr-v2-row.mit-fig { grid-template-columns: 22px 40px 1fr auto auto; }
 .sum-pr-row { align-items: center; }
 .figur-sub { font-size: var(--fs-neben); color: var(--text3); margin: -4px 0 10px; }

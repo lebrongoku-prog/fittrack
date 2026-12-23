@@ -22,7 +22,7 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1060 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4620 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~13960 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v634**) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v635**) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
 | `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) |
@@ -1139,3 +1139,8 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
   Testsessions): 1760 → 800 kg, abgehakter Satz einer übersprungenen Übung bleibt, falsche
   Bestleistung weg und echte ergänzt, Rückgängig stellt bytegleich her; keine neuen Konsolenfehler.
   NICHT gesehen: iPhone, Leonards echte Daten.
+- **v635 (23.12.2026, Leonard-Wunsch):** Dieselbe Übung kann nicht mehr doppelt in eine laufende Gym
+  Session (`addExToWorkout`); in „Übung hinzufügen“ steht sie blass mit Haken und „Schon in der Gym
+  Session“ (`.schon-drin`), ein Tipp zeigt nur eine Meldung. Gymtage waren schon gesperrt. GEMESSEN
+  (Preset mobile): zweiter Tipp → weiter 1 Übung, Liste bleibt offen, andere Übung → 2; keine neuen
+  Konsolenfehler. NICHT gesehen: iPhone.

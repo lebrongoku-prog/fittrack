@@ -3983,6 +3983,7 @@ function toggleAddExGroup(muscleKey) {
 
 function renderAddExList(q) {
   const exs = DB.getExercises();
+  const inSession = new Set((DB.getActive()?.exercises || []).map(e => e.exId || e.id));   // v635
   const query = (q || '').trim().toLowerCase();
   // Dann optional nach Suchtext filtern
   const filtered = query
@@ -4012,10 +4013,11 @@ function renderAddExList(q) {
     const isCollapsed = !query && collapsedAddExGroups.has(m);
     const itemsHTML = items.map(e => {
       const col = muscleColor(e.muscle);
-      return `<div class="sheet-item mit-fig" style="--c:${col}" onclick="addExToWorkout('${e.id}')">
+      const drin = inSession.has(e.id);
+      return `<div class="sheet-item mit-fig${drin ? ' schon-drin' : ''}" style="--c:${col}" onclick="addExToWorkout('${e.id}')">
         ${figKleinHTML(e.id, 'liste-fig')}
-        <div style="flex:1;min-width:0"><div class="sheet-item-name">${escapeHtml(e.name)}</div><div class="sheet-item-sub">${muscleName(e.muscle)}</div></div>
-        <span style="color:var(--accent);font-size:calc(23px / var(--skala))">+</span>
+        <div style="flex:1;min-width:0"><div class="sheet-item-name">${escapeHtml(e.name)}</div><div class="sheet-item-sub">${muscleName(e.muscle)}${drin ? ' · Schon in der Gym Session' : ''}</div></div>
+        <span style="color:var(--accent);font-size:calc(23px / var(--skala))">${drin ? '✓' : '+'}</span>
       </div>`;
     }).join('');
     return `<div class="sheet-ex-group${isCollapsed ? ' collapsed' : ''}" style="--mc:${meta.color}">
@@ -4040,6 +4042,12 @@ function addExToWorkout(exId) {
     // Defensive: openAddExModal() ohne laufendes Workout — abbrechen
     closeModal('modal-add-ex');
     showToast('Keine laufende Gym Session');
+    return;
+  }
+  // Jede Uebung nur einmal (v635, Leonard-Wunsch): Zwei Karten derselben Uebung teilten sich
+  // Auf-/Zuklappen und Diagramm. Fuer mehr Saetze gibt es „+ Satz" in der Karte.
+  if (wo.exercises.some(e => (e.exId || e.id) === exId)) {
+    showToast(`${ex.name} ist schon in dieser Gym Session`);
     return;
   }
   // 1) Übung dem aktiven Workout hinzufügen
