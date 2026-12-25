@@ -142,7 +142,8 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **Einordnungs-Karten** (`.split2`): zwei Spalten nur ab 260px je Spalte, sonst untereinander (v266).
 - **Transparenzmodus** (deckend / halb / ganz): Farben über die Tokens `--txt…`, `--zw-…`; neue Karten
   oder feste Farben in den `html.glas`-Regeln ergänzen. Datenfarben hellt `hellerFarbe()` auf.
-- Ab 1024px zweispaltig mit `minmax(0, 1fr)` (nie `1fr`).
+- Ab 1024px zweispaltig mit `minmax(0, 1fr)` (nie `1fr`). Im Hochformat IMMER eine Karte pro Zeile (v659, Regel `max-aspect-ratio: 3/1`,
+  weil der Rahmen drei Seiten breit ist); neue mehrspaltige Raster dort eintragen.
 - Keine IDs in wiederholten Bausteinen. Emojis nur in den Einblick-Karten. `button` hat eine
   Tipp-Animation; eigene `transition` muss `opacity`/`transform` mitführen.
 - Animationen brauchen einen Zeitgeber als Rückfall (`finish()`), weil verdeckte Seiten nicht zeichnen;

@@ -5304,3 +5304,8 @@ grep -n "fittrack-v" sw.js
 - **v648 (24.12.2026, Leonard-Wunsch):** Muster- und Einblick-Karten (Übersicht, Herz, Schlaf, Stats) ohne
   Titel, das Emoji steht am Anfang des Texts (`insightKarte`). GEMESSEN (Preset mobile, 957px, Testdaten): alle
   vier Tabs ausgeklappt, jede Karte beginnt mit Emoji; keine Konsolenfehler. NICHT gesehen: iPhone.
+- **v649 (25.12.2026, Leonard-Wunsch):** Bereichsschalter wieder in der Titelzeile, zwei Übersichten: Health mit
+  „Ziele“ (Zeitleiste ausgeblendet), FitTrack mit „Heute“ und Trainingskalender. „Heute“ zeigt immer heute;
+  Farbblende der Knöpfe beim Tagwechsel entfernt (kein Tagwechsel mehr). GEMESSEN (Preset mobile und 957px,
+  Testdaten): beide Übersichten, Zeitleiste, Ausklappen, Tagestipp, Wechsel hin und zurück, Einstellungen,
+  Transparenz, Start mit laufender Session und ohne Daten; keine neuen Konsolenfehler. NICHT gesehen: iPhone.

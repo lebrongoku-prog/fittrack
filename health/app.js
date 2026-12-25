@@ -53,6 +53,11 @@ if (EINGEBETTET) {
   medienAngleichen();
   window.addEventListener('resize', medienAngleichen);
   window.parent.addEventListener('resize', medienAngleichen, { signal: OV_SIGNAL.signal });
+  // Beim Drehen kann 'resize' kommen, BEVOR die Bedingung umschlaegt; dann bliebe der alte Stand stehen
+  // (v659). 'change' meldet genau den Umschlag. Die Listen festhalten, sonst raeumt der Browser sie weg.
+  const listen = [...new Set(regeln.map(x => x.q))].map(q => window.parent.matchMedia(q));
+  listen.forEach(l => l.addEventListener('change', medienAngleichen, { signal: OV_SIGNAL.signal }));
+  document.addEventListener('visibilitychange', medienAngleichen);
 }
 if (EINGEBETTET) {
   window.addEventListener('message', (e) => {

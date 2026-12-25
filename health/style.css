@@ -525,6 +525,15 @@ h5,
   .chart-wrap { height: calc(var(--diagramm-quer) * 1.35); }
 }
 
+/* Hochformat: jede Karte auf einer eigenen Zeile (v659, Leonard-Wunsch). Der Rahmen ist drei Seiten breit,
+   Hochformat heisst hier also Breite : Hoehe unter 3 : 1. Das wertet der Browser selbst aus; bewusst OHNE
+   width/height/orientation im Text, damit `medienAngleichen` (app.js) die Regel nicht anfasst. */
+@media (max-aspect-ratio: 3/1) {
+  html.eingebettet :is(.weitere-inhalt, .two-col-eq, .pi-grid, .schlaf-block.mit-phasen, .schlaf-block.mit-phasen > .two-col-eq) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .weitere-inhalt[hidden]{display:none}
 
 /* ── Hinweisleiste oben ────────────────────────────────────
