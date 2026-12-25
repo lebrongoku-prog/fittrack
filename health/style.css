@@ -493,12 +493,11 @@ h5,
   /* Die Einblicke spannen ueber beide Spalten – ihr eigenes Raster (.pi-grid)
      teilt sie darin wieder in zwei. In Herz und Schlaf stehen sie in
      .weitere-inhalt (siehe dort). */
-  #screen-training > .einblicke { grid-column: 1 / -1; }
+  #screen-training > * { grid-column: 1 / -1; }
   /* Herz und Schlaf haben ueber dem Aufklapp-Bereich nur ihr Hauptdiagramm (beim
      Schlaf zusaetzlich die Score-Kachel). Allein in einer Spalte liesse es die zweite
      leer stehen — es spannt deshalb ueber beide und traegt die Seite als Kopfzeile,
-     darunter das Raster. Training hat vier gleichrangige Diagramme und braucht das
-     nicht: die stehen als 2x2. */
+     darunter das Raster. Stats ebenso: ein Diagramm pro Zeile (v651, Leonard-Wunsch, vorher 2x2). */
   #screen-herz > .chart-card,
   #screen-schlaf > .chart-card,
   #screen-herz > .hcc-abschnitt,

@@ -2555,7 +2555,7 @@ function zielTagHTML(tag, byDate) {
     ['Ruhepuls', mess('restHR', ' bpm', v => _ztWert(v, ZIELE.restHR.ziel), v => `${_ztAbstand(v - ZIELE.restHR.ziel)} zu hoch`)],
     ['HRV', mess('hrv', ' ms', v => _ztWert(v, ZIELE.hrv.ziel), v => `${_ztAbstand(ZIELE.hrv.ziel - v)} zu tief`)],
     ['Schlaf', mess('sleepTotal', '', v => alsStdMin(v), v => `${alsStdMin(ZIELE.sleepTotal.ziel - v).replace(/^0h 0?/, '').replace(/^0m$/, '<1m')} zu kurz`)],
-    ['Training', `${dauer ? dauer + ' · ' : ''}Woche ${_ztFarbe(`${nWoche}/${ZIELE.trainDays.ziel}`, wocheOk)}`],
+    ['Sport', `${dauer ? dauer + ' · ' : ''}Woche ${_ztFarbe(`${nWoche}/${ZIELE.trainDays.ziel}`, wocheOk)}`],
   ]);
 }
 
@@ -2645,7 +2645,7 @@ function zielAbschnittHTML(spalte, w) {
     ['Ruhepuls', mess('restHR', ' bpm', v => Math.round(v))],
     ['HRV', mess('hrv', ' ms', v => Math.round(v))],
     ['Schlaf', mess('sleepTotal', '', v => alsStdMin(v))],
-    ['Training', tr.proWoche == null ? '—' : `Ø ${zahl(tr.proWoche, 1)} pro Woche · ${_ztFarbe(`${tr.wochenOk}/${tr.wochen}`, trGut)} Wo.`],
+    ['Sport', tr.proWoche == null ? '—' : `Ø ${zahl(tr.proWoche, 1)} pro Woche · ${_ztFarbe(`${tr.wochenOk}/${tr.wochen}`, trGut)} Wo.`],
   ]);
 }
 
@@ -3114,7 +3114,7 @@ const ZIEL_REIHEN = [
   { name: 'Ruhepuls', feld: '_zPuls',     farbe: '#EF4444' },
   { name: 'HRV',      feld: '_zHrv',      farbe: '#2563EB' },
   { name: 'Schlaf',   feld: '_zSchlaf',   farbe: '#7C3AED' },
-  { name: 'Training', feld: '_zTraining', farbe: '#F97316' }
+  { name: 'Sport', feld: '_zTraining', farbe: '#F97316' }
 ];
 
 // ── Bausteine der Einordnungs-Karten (Herz, Schlaf) ────

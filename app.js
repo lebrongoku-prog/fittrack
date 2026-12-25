@@ -1307,7 +1307,7 @@ function renderOvWoche() {
     const p = getActivePlan();
     el.innerHTML = p ? buildPlanCard(p, false, false, true, true)
       : `<div class="plan-card-v2" onclick="setPlansView('plans');wischeZuTab('plans')" style="cursor:pointer">
-          <div class="ppv-name" style="color:var(--text2)">Kein aktiver Gymplan</div>
+          <div class="ppv-name leer">Kein aktiver Gymplan</div>
           <div class="ppv-meta">Tippe, um einen Plan anzulegen oder zu aktivieren.</div>
         </div>`;
   } else if (_ovWochenFilter === 'lauf') {
@@ -1895,7 +1895,7 @@ function buildRunPlanCard(onTap, plan, opts) {
     // auf das Standardziel zurueck). Sie ist eine Aufforderung („Tippe, um …"); stumm gestellt
     // stuende der Nutzer ohne Weg zum Anlegen da.
     return `<div class="plan-card-v2 run-plan" onclick="${onTap || "setPlansView('runplans');wischeZuTab('plans')"}" style="cursor:pointer">
-      <div class="ppv-name" style="color:var(--text2)">Kein aktiver Laufplan</div>
+      <div class="ppv-name leer">Kein aktiver Laufplan</div>
       <div class="ppv-meta">Tippe, um einen Laufplan anzulegen.</div>
     </div>`;
   }

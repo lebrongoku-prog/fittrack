@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v650**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v651**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v640 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v641 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -333,17 +333,17 @@ grep -n "fittrack-v" sw.js
 - `health/takt.js` leitet den Bildtakt an FitTrack um: Safari drosselt rAF in Rahmen ausserhalb des Bildes.
 - **Tab „Stats“ (v650):** zwei Seiten über den Seitenschalter: Gym (Trainingsvolumen · Volumen pro Muskelgruppe · PRs &
   Bestleistungen · Letzte Gym Sessions) und Laufen (Laufstrecke · Pace · VO₂max · Einblicke, nur dort der
-  Ausklapp-Knopf). Die frühere Vollbildseite „Stats“ im Plan-Tab ist entfernt. HCC zeichnet, der Inhalt der drei Gym-Karten
+  Ausklapp-Knopf), in jeder Breite ein Diagramm pro Zeile (v651). Die frühere Vollbildseite „Stats“ im Plan-Tab ist entfernt. HCC zeichnet, der Inhalt der drei Gym-Karten
   kommt aus FitTrack (`statsGymTeile`, `muskelKarteHTML`, `prHTML`); Tipps laufen über `data-ft` →
   `statsTipp`. Nur Muskelgruppen und Trainingsvolumen folgen dem Zeitraum. Die Gym-Seite geht auch ohne Anmeldung
   (`statsOhneDaten`; was dort gebraucht wird, muss in `health/app.js` VOR der großen IIFE stehen). Figuren im Rahmen laufen nur
   bei offenem Tab (`figurenEinrichten`). Der Schalter liegt über der Zeitleiste (`.ueber-zl`) und wird mit ihr passiv.
-- **Karte „Ziele“** (`renderZiele`): Zeilen Puls · HRV · Schlaf · Sport (v650, vorher Emojis), Kreise 30px (v646), seitlich
+- **Karte „Ziele“** (`renderZiele`): Zeilen Puls · HRV · Schlaf · Sport (v650, vorher Emojis; rechtsbündig seit v651), Kreise 30px (v646), seitlich
   8px Polster. Trainingszeile der laufenden Woche aus `_kombiTage` (Plan und Sessions), vergangene Wochen nur
   Absolviertes, ab 1M Füllkreise. „Sport“ = Filter Trainings-/Gym-/Laufwoche (seit v649 nur für diese Karte). Tipp auf
   einen Tag klappt seine Werte auf (künftige Tage reagieren nicht), „Heute“ folgt ihm seit v649 nicht mehr. Ohne
   Gesundheitsdaten bleibt die Karte bedienbar; `ft_ziele_cache` überbrückt das Laden (nicht in der Sicherung).
-- **Trainingsziel (v645):** 3 Tage mit Gym und/oder Lauf je Woche Mo–So. Ab dem 3. Trainingstag gilt es für
+- **Trainingsziel (v645, heisst in „Ziele“ und „Zielerreichung“ seit v651 „Sport“; „Training“ bleibt überall sonst):** 3 Tage mit Gym und/oder Lauf je Woche Mo–So. Ab dem 3. Trainingstag gilt es für
   ALLE Tage der Woche als erreicht. Nicht mehr „letzte sieben Tage“.
 - Nachrichten (`postMessage`, Feld `fittrack`): Liste im Kopf des Blocks „ZWEI BEREICHE“ in app.js.
 - Google verweigert die Anmeldung im Rahmen — FitTrack meldet an und schickt den Zugang als 'token'.
@@ -456,7 +456,7 @@ iOS ab) und das unsichtbare sticky Kind `.cal-sticky-anchor`.
 `renderZiele`) · ausgeklappt über den Pfeil der Zeitleiste „Zielerreichung" und Muster (`#ov-mehr`).
 **Übersicht FitTrack** (`.ov-fit`): Rückblick „Letzte Woche" (`renderRueckblick`, ab Montag)
 · „Diese Woche“ (v650, `#ov-woche`, `renderOvWoche`: Wochentage mit Wochenzeichen; Tipp auf den Titel wechselt beide →
-Gymplan → Laufplan, `_ovWochenFilter`, nicht gespeichert)
+Gymplan → Laufplan, `_ovWochenFilter`, nicht gespeichert; immer so hoch wie „Heute“, 91.6px, v651)
 · „Heute" (`#ov-diese-woche`, `renderUebersichtWoche`: Startblock mit Gym- und Laufknopf für
 heute, Titel klappt die Tageszeilen auf) · Trainingskalender (v571;
 `#ov-cal-card` in `#ov-cal-abschnitt`, einklappbar über den Titel — eingeklappt ist die Karte
@@ -641,15 +641,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v640) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v641) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v641 (23.12.2026, Leonard: „starte Etappe 4“ + eine Karte für Gesundheits- und Laufdaten):**
-  Trainingstabelle wird nach Knopfdruck gemeinsam genutzt; Einstellungen: eine Karte, erst Gesundheits-,
-  dann Laufdaten. GEMESSEN (Preset mobile, Google nachgestellt): „Aktualisieren“ bei Gesundheitsdaten füllt
-  auch die Läufe (0 → 482), auch bei „Schon aktuell“; neuer Lauf über „Laufdaten“ steht sofort in der
-  Health-Welt, je Knopfdruck ein Abruf der Werte; bei Netzfehler bleiben beide Stände; keine
-  Konsolenfehler. NICHT gesehen: iPhone, echte Google-Daten.
 - **v642 (23.12.2026, Leonard-Wahl „Ja, automatisch“):** Läufe kommen auch beim App-Start in FitTrack an,
   sobald die Health-Welt von selbst lädt (nur mit gültiger Anmeldung, kein zusätzlicher Abruf). GEMESSEN
   (Preset mobile, Google nachgestellt): 0 → 154 Läufe ohne Knopfdruck, Übersicht einmal neu gezeichnet,
@@ -698,5 +692,9 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   und 957px, Testdaten): drei Ansichten der Karte, beide Stats-Seiten, Zeitraum 2026 und 1M, Tipps auf PR, Session, Figur
   und ⓘ, Ausklappen, Transparenz, ohne Gym Sessions, ohne Anmeldung; keine neuen Konsolenfehler. NICHT gesehen: iPhone,
   Wischen, echte Daten.
+- **v651 (25.12.2026, Leonard-Wunsch):** „Diese Woche“ so hoch wie „Heute“; „Stats“ auf breiten Bildschirmen (ab
+  1024px) einspaltig statt 2x2; Beschriftungen in „Ziele“ rechtsbündig; Wochenziel „Training“ heisst „Sport“ (nur Gruppe A der
+  Liste). GEMESSEN (375, 402, 957 und 1300px, Testdaten): beide Karten 91.6px in allen drei Ansichten und ohne Plan, Stats
+  Gym/Laufen je volle Breite, Transparenz; keine neuen Konsolenfehler. NICHT gesehen: iPhone, iPad, echte Daten.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

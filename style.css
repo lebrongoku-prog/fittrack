@@ -924,8 +924,14 @@ body .abschnitt-kopf .rb-zu { color: #fff; }
 body .plan-card-v2 > * { margin-top: 0; padding-top: 0; }
 body .plan-card-v2 > * + * { margin-top: 10px; }
 body .plan-card-v2 > .ppv-head + .ppv-meta { margin-top: 4.4px; }
-/* „Diese Woche" der Übersicht: Beide / Gym / Laufen gleich hoch, damit beim Umschalten nichts springt. */
-#ov-woche .plan-card-v2 { min-height: 112.6px; }
+/* „Diese Woche" der Übersicht: in allen drei Ansichten so hoch wie „Heute" darunter (v651, Leonard-Wunsch):
+   63.6px Knopfhöhe + 2 × 14px Polster. Dafür sind Tageszeichen und Heute-Feld hier flacher als im Plan-Tab. */
+#ov-woche .plan-card-v2 { min-height: 91.6px; justify-content: space-between; }
+#ov-woche .plan-card-v2 > .ppv-k-reihe, #ov-woche .plan-card-v2 > .ppv-strip { margin-top: 0; }
+#ov-woche .ppv-k-col, #ov-woche .ppv-col { padding: 4px 0; }
+#ov-woche .ppv-k-col .ppv-k-dot { width: 32px; height: 32px; }
+#ov-woche .ppv-wd { height: 32px; }
+#ov-woche .plan-card-v2:has(> .ppv-meta) { justify-content: center; }   /* kein laufender Plan: zwei Textzeilen */
 /* Tipp-Rueckmeldung fuer ALLE Karten (Leonard-Wunsch 28.08.2026) — dieselbe dezente
    Stauchung wie bei der Wochenplan-Karte. `transition` NUR auf transform, damit die
    Farbwechsel der Karten (z. B. erledigte Uebung) unveraendert bleiben. */
@@ -985,7 +991,7 @@ body .plan-card-v2 > .ppv-head + .ppv-meta { margin-top: 4.4px; }
    bindet es an die 16px des Namens. Es darf nicht schrumpfen, wenn der Name lang wird. */
 /* Das Symbol folgt der TITELFARBE statt der Sportartfarbe (Leonard-Wunsch 06.09.2026) —
    `inherit` heisst hier automatisch auch: im Transparenz-Modus weiss wie der Titel. */
-.plan-status-past .ppv-name, .plan-status-archived .ppv-name { color: var(--text2); }
+.plan-status-past .ppv-name, .plan-status-archived .ppv-name, .ppv-name.leer { color: var(--text2); }
 .ppv-meta { font-size: var(--fs-neben); color: var(--text3); margin-top: 4.4px; }
 /* BESCHREIBUNGSZEILE MIT QUOTE (beendete Plaene, 18.09.2026, `planMetaZeile`): Laufzeit und
    Quote sind zwei eigene Teile. Passt die Quote nicht mehr in die Zeile — auf 375px ist das
@@ -4471,13 +4477,13 @@ html.zl-an body.theme-overview { --sl-off: calc(var(--zl-h) + 6px); }
 .zi-raster {
   --zi-aus: #DCE2EA; --zi-leer: #F1F4F8;
   position: relative; display: grid; align-items: center; row-gap: 10px;
-  grid-template-columns: 44px repeat(var(--zi-n, 7), minmax(0, 1fr));
+  grid-template-columns: 48px repeat(var(--zi-n, 7), minmax(0, 1fr));
   grid-template-rows: auto repeat(4, minmax(30px, auto));
 }
 .zi-tag { text-align: center; font-size: var(--fs-text); font-weight: 600; color: var(--text3); white-space: nowrap; }
 .zi-tag.eng { font-size: var(--fs-etikett); }
-.zi-name { font-size: var(--fs-neben); font-weight: 600; color: var(--text2); text-align: left; white-space: nowrap; }
-.zi-filter { border: none; background: none; padding: 0; margin: 0; height: 30px; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zi-name { font-size: var(--fs-neben); font-weight: 600; color: var(--text2); text-align: right; white-space: nowrap; padding-right: 4px; }
+.zi-filter { border: none; background: none; padding: 0 4px 0 0; margin: 0; height: 30px; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .zi-filter:active { opacity: .6; }
 .zi-zelle { display: flex; justify-content: center; min-width: 0; }
 .zi-kreis, .zi-zelle .ppv-k-dot { width: min(30px, 100%); height: auto; aspect-ratio: 1; }
