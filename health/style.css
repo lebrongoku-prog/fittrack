@@ -617,18 +617,15 @@ html.glas .ft-karte > * { --card2: rgba(255,255,255,.14); }
    Volumenentwicklung, statt durch die untenliegende Legende deutlich hoeher zu werden
    (Leonard-Wunsch 01.09.2026). */
 .mmap-body { display: flex; align-items: center; gap: 14px; width: 100%; }
-/* Die Figuren sind eingerueckt (`padding-left`): Das nimmt der Legende Breite weg, wodurch
-   Muskelname und Wert enger zusammenruecken (Leonard-Wunsch 01.09.2026). */
-/* Einzug links 2px statt 10px (21.09.2026): Mit 10px wurde „Schultern" in der Legende um 5px
-   abgeschnitten. Die Legende rueckt dadurch 8px nach links; Name und Wert stehen weiter nah
-   beieinander. */
-.mmap-figures { display: flex; justify-content: center; gap: 10px; padding: 6px 0 2px 2px; flex-shrink: 0; }
+/* v653 (Leonard-Wunsch): Die Legende ist nur so breit wie ihre längste Zeile, damit Name und Wert nah beieinander
+   stehen; die Figuren teilen sich den übrigen Platz und rücken dadurch weiter auseinander. */
+.mmap-figures { flex: 1; min-width: 0; display: flex; justify-content: center; gap: clamp(8px, 14%, 90px); padding: 6px 0 2px; }
 .mmap-fig { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 /* 62px (v650, vorher 84): Seit der 115-%-Anzeige kürzte die Legende sonst jeden Namen. */
 .mmap-svg { width: 62px; height: auto; }
 .mmap-cap { font-size: var(--fs-etikett); font-weight: 600; color: var(--text3); letter-spacing: .3px; }
 /* Eine Spalte neben den Figuren statt eines mehrspaltigen Rasters darunter. */
-.mmap-legend { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mmap-legend { flex: none; display: flex; flex-direction: column; }
 .mmap-legend-row { display: flex; align-items: center; gap: 7px; padding: 3px 0; }
 .mmap-legend-row.mmap-legend-off { opacity: .45; }
 .mmap-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
@@ -653,10 +650,10 @@ html.glas .ft-karte > * { --card2: rgba(255,255,255,.14); }
    setzt: Eine Farbe wird als FERTIGER Wert vererbt. Ohne eigene Angabe erbt der Name die
    am <body> ausgerechnete dunkle Farbe, und das Umdefinieren von --text auf der Karte
    erreicht ihn gar nicht. */
-.pr-v2-name { font-size: var(--fs-text); font-weight: 600; color: var(--text); }
+.pr-v2-name { min-width: 0; font-size: var(--fs-text); font-weight: 600; color: var(--text); -webkit-hyphens: auto; hyphens: auto; }
 /* Steigerung gegenüber der vorherigen Bestleistung — bewusst zurückgenommen, die
    Bestleistung selbst steht hervorgehoben rechts. */
-.pr-v2-val { font-size: var(--fs-text); font-weight: 700; color: var(--green); }
+.pr-v2-val { font-size: var(--fs-text); font-weight: 700; color: var(--green); white-space: nowrap; }
 .pr-v2-arrow { color: var(--text3); font-size: var(--fs-betont); line-height: 1; }
 .sess-v2-row {
   display: flex; align-items: center; gap: 12px; padding: 12px 0;

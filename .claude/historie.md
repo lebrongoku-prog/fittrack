@@ -5271,3 +5271,9 @@ grep -n "fittrack-v" sw.js
   sobald die Health-Welt von selbst lädt (nur mit gültiger Anmeldung, kein zusätzlicher Abruf). GEMESSEN
   (Preset mobile, Google nachgestellt): 0 → 154 Läufe ohne Knopfdruck, Übersicht einmal neu gezeichnet,
   ohne Neues gar nicht, Seite „Gym“ nie; keine Konsolenfehler. NICHT gesehen: iPhone.
+- **v643 (23.12.2026, Leonard-Wunsch):** Weltschalter aus der Kopfzeile nach unten als Seitenschalter mit
+  Symbolen; Plan-Schalter „Gym“/„Laufen“; Health-Tab „Training“ heißt „Stats“ und hat einen eigenen
+  Zeitfilter, der bei jedem App-Start auf „Y“ steht (`_zeitStand`, `mitZeitstand`). GEMESSEN (Preset
+  mobile und 957px): Schalter in beiden Welten auf den Pixel gleich, mit und ohne Tableiste; Filter,
+  Blättern und YoY in „Stats“ ändern die anderen Tabs nicht und umgekehrt; Einstellungen hin und zurück,
+  Anmeldeseite; keine neuen Konsolenfehler. NICHT gesehen: iPhone, Wischen.

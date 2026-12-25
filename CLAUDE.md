@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v652**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v653**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v642 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v643 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -641,15 +641,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v642) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v643) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v643 (23.12.2026, Leonard-Wunsch):** Weltschalter aus der Kopfzeile nach unten als Seitenschalter mit
-  Symbolen; Plan-Schalter „Gym“/„Laufen“; Health-Tab „Training“ heißt „Stats“ und hat einen eigenen
-  Zeitfilter, der bei jedem App-Start auf „Y“ steht (`_zeitStand`, `mitZeitstand`). GEMESSEN (Preset
-  mobile und 957px): Schalter in beiden Welten auf den Pixel gleich, mit und ohne Tableiste; Filter,
-  Blättern und YoY in „Stats“ ändern die anderen Tabs nicht und umgekehrt; Einstellungen hin und zurück,
-  Anmeldeseite; keine neuen Konsolenfehler. NICHT gesehen: iPhone, Wischen.
 - **v644 (23.12.2026, Leonard-Wunsch):** „Stats“ springt bei JEDEM Öffnen auf „Y“ (vorher nur beim
   App-Start). Zurückgesetzt wird beim Verlassen des Tabs, neu gebaut im Hintergrund
   (`statsZuruecksetzen`). GEMESSEN (Preset mobile): nach 1M + Blättern, YoY und Einzeljahr jeweils wieder
@@ -696,5 +690,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   Seitenschalter bleibt eckig); VO₂max ohne Ziellinie und Legende „Ziel“; Fusszeile „Schlafziel erreicht (7.5h)“, Wert aus
   `ZIELE.sleepTotal.ziel`. GEMESSEN (Preset mobile und 957px, Testdaten): Zeile auch bei 24M einzeilig; keine neuen
   Konsolenfehler. NICHT gesehen: iPhone.
+- **v653 (25.12.2026, Leonard-Wunsch):** „Volumen pro Muskelgruppe“: Legende nur so breit wie nötig (Name nah am Wert),
+  Figuren teilen sich den Rest; PR-Werte brechen nicht mehr um. GEMESSEN (375, 430, 1300px, Testdaten): nichts gekürzt,
+  auch mit „140.4 t“; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.
