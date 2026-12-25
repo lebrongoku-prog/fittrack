@@ -5979,21 +5979,10 @@ function renderLaufKalenderSeite() {
 function renderRunSourceCard() {
   const el = document.getElementById('run-source-card');
   if (!el) return;
-  const laeufe = DB.getRuns();
-  const stand = DB.getRunsStand();
-  const standTxt = stand
-    ? `Zuletzt gelesen: ${new Date(stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
-    : 'Noch nie gelesen';
-  el.innerHTML = `<div class="lauf-quelle">
-      <div class="lauf-quelle-txt">
-        <strong>Laufdaten</strong><br>
-        ${laeufe.length} ${laeufe.length === 1 ? 'Lauf' : 'Läufe'}<br>
-        <span class="lauf-dim">${escapeHtml(standTxt)}</span>
-        ${runFehler ? `<div class="lauf-fehler">${escapeHtml(runFehler)}</div>` : ''}
-      </div>
-      <button class="btn btn-ghost btn-sm" onclick="runLaeufeLaden({interactive:true})" ${runLaden ? 'disabled' : ''}>
-        ${runLaden ? 'Lese …' : 'Aktualisieren'}</button>
-    </div>`;
+  const n = DB.getRuns().length, stand = DB.getRunsStand();
+  el.innerHTML = _mehrDatenZeile('Laufdaten',
+    `${n} ${n === 1 ? 'Lauf' : 'Läufe'}`, stand ? `gelesen ${_standText(stand)}` : 'noch nie gelesen',
+    runFehler ? { ok: false, text: runFehler } : null, runLaden, 'runLaeufeLaden({interactive:true})');
 }
 
 // ── Seite 2: Laufplanverwaltung ────────────────────────────────────
@@ -8065,6 +8054,54 @@ function renderMehr() {
   if (!_healthLaedt) _healthMeldung = null;
   renderHealthDaten();
   renderTrash();
+  // „noch N min" beim Google-Konto laeuft mit, solange die Seite offen ist.
+  clearInterval(_kontoTakt);
+  _kontoTakt = setInterval(() => {
+    if (currentScreen !== 'mehr') { clearInterval(_kontoTakt); return; }
+    renderGoogleKonto();
+  }, 30000);
+}
+let _kontoTakt = null;
+const _NEU_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>';
+// „heute, 09:14" · „gestern, 21:40" · „12.12.2026, 08:05"
+function _standText(ms) {
+  const d = new Date(ms), gestern = new Date(); gestern.setDate(gestern.getDate() - 1);
+  const zeit = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const tag = _dayKeyOf(ms) === _dayKeyOf(Date.now()) ? 'heute' : _dayKeyOf(ms) === _dayKeyOf(gestern.getTime()) ? 'gestern'
+    : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return `${tag}, ${zeit}`;
+}
+// Zeile „Gesundheitsdaten" bzw. „Laufdaten": Stand, Meldung, Symbol zum Aktualisieren (dreht beim Lesen).
+function _mehrDatenZeile(name, wert, gelesen, meldung, laedt, aktion, trenner = ' · ') {
+  return `<span class="mehr-row-text">
+      <span class="mehr-row-label">${name}</span>
+      <span class="mehr-row-sub">${laedt ? 'Wird gelesen …' : [wert, gelesen].filter(Boolean).join(trenner)}</span>
+      ${meldung && !laedt ? `<span class="mehr-row-sub ${meldung.ok ? 'ok' : 'fehler'}">${escapeHtml(meldung.text)}</span>` : ''}
+    </span>
+    <button class="mehr-knopf${laedt ? ' dreht' : ''}" onclick="${aktion}" aria-label="${name} aktualisieren" ${laedt ? 'disabled' : ''}>${_NEU_SVG}</button>`;
+}
+// Fach unter einer Zeile auf- und zuklappen (v655). Hoehen ueber `offsetHeight`: Die Seite steht unter
+// `zoom`, `getBoundingClientRect` misst dort in anderen Pixeln, als `height` sie versteht.
+function mehrFach(knopf) {
+  const fach = document.getElementById(knopf.getAttribute('aria-controls'));
+  const auf = knopf.getAttribute('aria-expanded') !== 'true';
+  if (auf && fach.id === 'drive-debug') renderDriveDebug();
+  const von = fach.offsetHeight, nr = fach._klappNr = (fach._klappNr || 0) + 1;
+  knopf.setAttribute('aria-expanded', String(auf));
+  if (fach.getAnimations) fach.getAnimations().forEach(a => a.cancel());
+  fach.hidden = false;
+  if (_bewegungReduziert() || !fach.animate) { fach.hidden = !auf; return; }
+  fach.style.overflow = 'hidden';
+  _boxFahren(fach, von, auf ? fach.offsetHeight : 0, () => {
+    if (nr !== fach._klappNr) return;
+    fach.style.overflow = ''; fach.hidden = !auf;
+  });
+}
+function _mehrFachZu(knopf) {
+  const fach = document.getElementById(knopf.getAttribute('aria-controls'));
+  fach._klappNr = (fach._klappNr || 0) + 1;
+  knopf.setAttribute('aria-expanded', 'false');
+  fach.style.overflow = ''; fach.hidden = true;
 }
 
 // ═══════════════════════════════════════════════
@@ -12079,15 +12116,14 @@ function updateJetzt() {
 // Liste im Einstellungen-Overlay.
 function renderTrash() {
   const wrap = document.getElementById('trash-card');
-  const head = document.getElementById('trash-head-action');
-  if (!wrap) return;
+  const info = document.getElementById('trash-info');
+  if (!wrap || !info) return;
   const trash = DB.getTrash();
-  if (head) head.innerHTML = trash.length
-    ? `<a onclick="emptyTrash()" style="font-size:var(--fs-neben);color:var(--red);cursor:pointer">Leeren</a>` : '';
-  if (!trash.length) {
-    wrap.innerHTML = `<div class="trash-empty">Nichts gelöscht. Was du löschst, liegt hier ${TRASH_KEEP_DAYS} Tage lang und lässt sich zurückholen.</div>`;
-    return;
-  }
+  info.disabled = !trash.length;
+  document.getElementById('trash-sub').textContent = trash.length
+    ? `${trash.length} ${trash.length === 1 ? 'Eintrag' : 'Einträge'}`
+    : `Leer, Gelöschtes bleibt ${TRASH_KEEP_DAYS} Tage hier`;
+  if (!trash.length) { _mehrFachZu(info); wrap.innerHTML = ''; return; }
   wrap.innerHTML = trash.map(t => {
     const daysLeft = Math.max(0, TRASH_KEEP_DAYS - Math.floor((Date.now() - t.deletedAt) / TAG_MS));
     return `<div class="trash-row" data-trash="${t.id}">
@@ -12098,7 +12134,7 @@ function renderTrash() {
       <button class="trash-btn" onclick="trashRestore('${t.id}')">Zurückholen</button>
       <button class="trash-btn trash-btn-del" onclick="trashDeleteForever('${t.id}')" aria-label="Endgültig löschen">✕</button>
     </div>`;
-  }).join('');
+  }).join('') + '<button class="mehr-row mehr-row-info rot" onclick="emptyTrash()"><span class="mehr-row-label">Papierkorb leeren</span></button>';
 }
 
 // Löschen mit Sicherheitsnetz: Der Stand aller Datenspeicher wird VOR und NACH der Aktion festgehalten.
@@ -12265,17 +12301,13 @@ function renderGoogleKonto() {
   const el = document.getElementById('google-card');
   if (!el) return;
   const an = !!(googleToken(RUN_SCOPE) || googleToken(DRIVE_SCOPE));
-  const bis = an ? new Date(Number(localStorage.getItem('g_expiry'))).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
-  el.innerHTML = `<div class="drive-status${an ? ' drive-status-on' : ''}">
-      <div class="drive-status-dot"></div>
-      <div class="drive-status-text">
-        <div class="drive-status-label">${an ? 'Angemeldet' : 'Nicht angemeldet'}</div>
-        <div class="drive-status-sub">${an ? `Gilt bis ${bis} Uhr für Sicherung, Lauf- und Gesundheitsdaten`
-          : 'Eine Anmeldung für Sicherung, Lauf- und Gesundheitsdaten. Google beendet sie nach etwa einer Stunde.'}</div>
-      </div>
-    </div>
-    ${an ? '' : '<button class="btn btn-primary btn-full" style="margin-top:14px" onclick="googleKnopf()">Mit Google anmelden</button>'}
-    ${an || driveIsEnabled() ? '<button class="btn btn-ghost btn-full" style="margin-top:8px;color:var(--red)" onclick="driveDisconnect()">Verbindung trennen</button>' : ''}`;
+  const min = Math.max(1, Math.ceil((Number(localStorage.getItem('g_expiry')) - Date.now()) / 60000));
+  el.innerHTML = `<span class="mehr-row-text">
+      <span class="mehr-row-label"><i class="konto-punkt${an ? ' an' : ''}"></i>${an ? 'Angemeldet' : 'Nicht angemeldet'}</span>
+      <span class="mehr-row-sub">${an ? `Google, noch ${min} min` : 'Google, gilt jeweils eine Stunde'}</span>
+    </span>
+    ${an ? '<button class="mehr-textknopf leise" onclick="driveDisconnect()">Trennen</button>'
+         : '<button class="mehr-textknopf" onclick="googleKnopf()">Anmelden</button>'}`;
 }
 
 // ═══════════════════════════════════════════════
@@ -12765,59 +12797,28 @@ async function driveManualSync() {
   catch (err) { driveLog('error', err.message || String(err)); showToast(String(err.message || err)); return; }
   await driveSync('manuell');
 }
-function toggleDriveDebug() {
-  const el = document.getElementById('drive-debug');
-  const open = el.style.display !== 'none';
-  el.style.display = open ? 'none' : 'block';
-  // Der Pfeil ist dasselbe SVG wie ueberall; gedreht wird ueber `aria-expanded` am Zeilenknopf.
-  // ACHTUNG: `open` haelt den Zustand VOR dem Umschalten fest — der neue ist also `!open`.
-  const zeile = document.getElementById('drive-debug-state').closest('.drive-row');
-  if (zeile) zeile.setAttribute('aria-expanded', open ? 'false' : 'true');
-  if (!open) renderDriveDebug();
-}
-
-// v595 (Leonard-Wunsch): Sync-Log ein-/ausklappen wie die Debug-Info; startet eingeklappt
-// (nicht gespeichert). Der Inhalt wird weiter laufend in `#drive-log` geschrieben.
-function toggleDriveLog() {
-  const el = document.getElementById('drive-log-wrap');
-  if (!el) return;
-  const open = el.style.display !== 'none';
-  el.style.display = open ? 'none' : 'block';
-  const zeile = document.getElementById('drive-log-state').closest('.drive-row');
-  if (zeile) zeile.setAttribute('aria-expanded', open ? 'false' : 'true');
-}
-
 // ─── UI Rendering ────────────────────────────────────
 function renderDriveStatus() {
-  const offEl = document.getElementById('drive-disconnected');
-  const onEl = document.getElementById('drive-connected');
-  if (!offEl || !onEl) return;
-  if (driveIsEnabled()) {
-    offEl.style.display = 'none';
-    onEl.style.display = 'block';
-    const sub = document.getElementById('drive-status-sub');
-    if (sub) {
-      const last = driveGetLastPushed();
-      if (driveReauthNeeded()) {
-        // Ohne diesen Hinweis sähe man nur einen alten Zeitstempel und wüsste nicht,
-        // dass die Sicherung seitdem nicht mehr läuft.
-        sub.innerHTML = `<span style="color:var(--red);font-weight:600">Anmeldung abgelaufen — tippe auf „Jetzt synchronisieren", um dich neu anzumelden.</span>`
-          + (last ? `<br>Letzte Sicherung: ${new Date(last).toLocaleString('de-DE')}` : '');
-      } else {
-        sub.textContent = last ? `Letzter Sync: ${new Date(last).toLocaleString('de-DE')}` : 'Letzter Sync: noch nie';
-      }
-    }
-    renderDriveDebug();
-    renderDriveLog();
-  } else {
-    offEl.style.display = 'block';
-    onEl.style.display = 'none';
-  }
+  const info = document.getElementById('drive-info');
+  if (!info) return;
+  const an = driveIsEnabled(), last = driveGetLastPushed();
+  const sub = document.getElementById('drive-status-sub');
+  info.disabled = !an;
+  document.getElementById('drive-sync-btn').hidden = !an;
+  document.getElementById('drive-an-btn').hidden = an;
+  // Ohne den Hinweis auf die abgelaufene Anmeldung sähe man nur einen alten Zeitstempel und wüsste
+  // nicht, dass die Sicherung seitdem nicht mehr läuft.
+  const abgelaufen = an && driveReauthNeeded();
+  sub.classList.toggle('fehler', abgelaufen);
+  sub.textContent = !an ? 'Ausgeschaltet'
+    : (abgelaufen ? 'Anmeldung abgelaufen, zuletzt ' : 'Zuletzt ') + (last ? _standText(last) : 'noch nie');
+  if (!an) _mehrFachZu(info);
+  renderDriveDebug();
+  renderDriveLog();
 }
 function driveSetSyncIndicator(active) {
-  const el = document.getElementById('drive-sync-indicator');
-  if (!el) return;
-  el.classList.toggle('active', active);
+  const el = document.getElementById('drive-sync-btn');
+  if (el) el.classList.toggle('dreht', active);
 }
 function renderDriveLog() {
   const el = document.getElementById('drive-log');
@@ -12860,7 +12861,7 @@ async function driveInit() {
     driveLog('info', 'Anmeldung in Ordnung');
     await driveSync('App-Start');
   } catch (err) {
-    driveLog('warn', `Anmeldung nicht möglich — bitte in den Einstellungen „Mit Google anmelden“ antippen. (${err.message || err})`);
+    driveLog('warn', `Anmeldung nicht möglich — bitte in den Einstellungen „Anmelden“ antippen. (${err.message || err})`);
     renderDriveStatus();
   }
 }
@@ -14073,15 +14074,10 @@ function renderHealthDaten() {
   const el = document.getElementById('health-daten-card');
   if (!el) return;
   const st = _healthStand;
-  el.innerHTML = `<div class="lauf-quelle">
-      <div class="lauf-quelle-txt">
-        <strong>Gesundheitsdaten</strong><br>
-        ${st ? `<span${st.alt ? ' style="color:#B45309"' : ''}>Bis ${escapeHtml(st.bis)}</span><br>
-        <span class="lauf-dim">Zuletzt gelesen: ${escapeHtml(st.geladen)}</span>` : '<span class="lauf-dim">Noch nie gelesen</span>'}
-        ${_healthMeldung ? `<div class="${_healthMeldung.ok ? 'lauf-ok' : 'lauf-fehler'}">${escapeHtml(_healthMeldung.text)}</div>` : ''}
-      </div>
-      <button class="btn btn-ghost btn-sm" onclick="healthLaden()" ${_healthLaedt ? 'disabled' : ''}>${_healthLaedt ? 'Lese …' : 'Aktualisieren'}</button>
-    </div>`;
+  el.innerHTML = _mehrDatenZeile('Gesundheitsdaten',
+    st ? `<span${st.alt ? ' class="alt"' : ''}>Bis ${escapeHtml(st.bis)}</span>` : '',
+    st ? `Gelesen: ${escapeHtml(st.geladen)}` : 'Noch nie gelesen',
+    _healthMeldung, _healthLaedt, 'healthLaden()', '<br>');
 }
 function weltWechseln(ziel, ohneNav) {
   ziel = ziel === 'health' ? 'health' : 'fit';

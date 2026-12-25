@@ -5281,3 +5281,11 @@ grep -n "fittrack-v" sw.js
   App-Start). Zurückgesetzt wird beim Verlassen des Tabs, neu gebaut im Hintergrund
   (`statsZuruecksetzen`). GEMESSEN (Preset mobile): nach 1M + Blättern, YoY und Einzeljahr jeweils wieder
   „Y“, die anderen Tabs behalten ihren Zeitraum; keine Fehler. NICHT gesehen: iPhone, Wischen.
+- **v645 (23.12.2026, Leonard-Wahl „Variante C“ mit eigenen Vorgaben):** Eine gemeinsame Übersicht: Ziele ·
+  Heute · Trainingskalender, ausklappbar Zielerreichung und Muster, Zeitleiste immer sichtbar; Trainingsziel je
+  Kalenderwoche; Schalter wechselt nur noch die folgenden Tabs. Entfallen: Karte „Trainingswoche“, eigene
+  Übersicht, Zahnrad und Transparenz-Knopf der Health-Welt. GEMESSEN (Preset mobile und 957px, Testdaten):
+  Kreise 36px, alle Zeiträume, Blättern, Tagestipp, Filter, Ausklappen, Diagramm-Tipp, Bereichswechsel, drei
+  Transparenzstufen, ohne Daten/Anmeldung, laufende Session; keine Konsolenfehler. NICHT gesehen: iPhone,
+  Wischen (v. a. Herz → Übersicht), echte Daten. Offen: Zeitleisten-Knöpfe „›“ und Ausklappen überlappen auf
+  schmalen iPhones (375 Punkte: 30px), schon seit v626.

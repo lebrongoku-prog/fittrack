@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v654**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v655**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v644 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v645 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -62,8 +62,8 @@ löschen, versehentlich mitcommittete Zugangsdaten).
      von `.claude/` legen, beide mit denselben Daten laden, gerenderte Ausgaben vergleichen.
      Die CSP verbietet `eval` — Prüfskripte als `<script src>` (gleicher Ursprung) einhängen.
    - `exportData` im Vorschau-Browser speichert eine Datei im Projektordner — danach löschen.
-5. **Updates greifen erst nach dem ZWEITEN App-Neustart.** Einstellungen → „App-Version" zeigt die
-   installierte Version (`renderAppVersion`), „Jetzt aktualisieren" (`updateJetzt`) erzwingt es.
+5. **Updates greifen erst nach dem ZWEITEN App-Neustart.** Einstellungen → „App“ → „Version“ zeigt die
+   installierte Version (`renderAppVersion`), das Symbol daneben (`updateJetzt`) erzwingt es.
    Bei Fehlermeldungen zuerst die Version abfragen.
 
 ## Nützliche Befehle
@@ -182,7 +182,7 @@ grep -n "fittrack-v" sw.js
   „Hochintensives Intervalltraining" zählt mit (`istHiit`, `art: 'hiit'`).
 - Anmeldung über das gemeinsame Google-Konto (`googleHolen(RUN_SCOPE)`, siehe „Google-Konto“).
   `sheets.googleapis.com` MUSS in der CSP (`connect-src`) UND in `NO_CACHE_HOSTS` (sw.js) stehen.
-- Abruf nur über „Aktualisieren" (Einstellungen → Laufdaten) bzw. die Laufknöpfe
+- Abruf nur über „Aktualisieren" (Einstellungen → Google und Daten → Laufdaten) bzw. die Laufknöpfe
   (`runLaeufeLaden`) — und seit v642 (Leonard: „Ja, automatisch“) beim App-Start über die Health-Welt, die
   die Tabelle dann ohnehin liest. KEIN eigener automatischer Abruf in FitTrack, KEINE Kopplung an den
   Drive-Sync (beides zurückgenommen — nicht ohne Frage wieder einbauen).
@@ -486,6 +486,13 @@ Titel darunter (`buildPlanCard` / `buildRunPlanCard` mit `nurPlan`) · Archiv. L
 steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymplan“ bzw.
 „… Laufplan“ (`_keinPlanTitel`, `.kein-plan`, 8px bis zur nächsten Karte), auch ganz ohne Pläne.
 
+**Einstellungen** (`#screen-mehr`, v655): drei Gruppen, eine Karte je Gruppe, keine Emojis, kurze Texte. „Google und
+Daten“ (Konto · Sicherung · Gesundheitsdaten · Laufdaten, je eigenes Aktualisieren-Symbol) · „Training“ (Körpergewicht,
+bei Bedarf „Übersprungene Übungen“) · „App“ (Version · Papierkorb · Export und Import). Zeile = `.mehr-block`/`.mehr-row`,
+rechts `.mehr-knopf` (Symbol, dreht mit `.dreht`) oder `.mehr-textknopf`; Zusätzliches im Fach `.mehr-fach` darunter
+(`mehrFach`, startet zu). Debug-Info, Sync-Log und Ausschalten liegen im Fach der Sicherung. Neue Einstellungen als
+Zeile einer dieser Gruppen, nicht als eigene Karte.
+
 ### Herocard / Knöpfe
 - Knöpfe nennen den Inhalt: geplant „Push" / „8 km", erledigt grau („Push" mit Haken, „8.2 km"),
   nichts geplant grau „Kein Gym" (fragt vor freiem Training) / „Kein Lauf". Während einer Session
@@ -641,17 +648,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v644) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v645) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v645 (23.12.2026, Leonard-Wahl „Variante C“ mit eigenen Vorgaben):** Eine gemeinsame Übersicht: Ziele ·
-  Heute · Trainingskalender, ausklappbar Zielerreichung und Muster, Zeitleiste immer sichtbar; Trainingsziel je
-  Kalenderwoche; Schalter wechselt nur noch die folgenden Tabs. Entfallen: Karte „Trainingswoche“, eigene
-  Übersicht, Zahnrad und Transparenz-Knopf der Health-Welt. GEMESSEN (Preset mobile und 957px, Testdaten):
-  Kreise 36px, alle Zeiträume, Blättern, Tagestipp, Filter, Ausklappen, Diagramm-Tipp, Bereichswechsel, drei
-  Transparenzstufen, ohne Daten/Anmeldung, laufende Session; keine Konsolenfehler. NICHT gesehen: iPhone,
-  Wischen (v. a. Herz → Übersicht), echte Daten. Offen: Zeitleisten-Knöpfe „›“ und Ausklappen überlappen auf
-  schmalen iPhones (375 Punkte: 30px), schon seit v626.
 - **v646 (24.12.2026, Leonard-Meldung und -Wunsch):** Wischen im Bereich Health stockte und blieb hängen: eine
   einzige Wischfläche statt zwei ineinander (siehe „Zwei Bereiche“). Kreise der „Ziele“ 30 statt 36px.
   GEMESSEN (Preset mobile und 957px, Testdaten): Scrollen über dem Rahmen führt durch alle vier Tabs hin und
@@ -692,5 +691,9 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
 - **v654 (25.12.2026, Leonard-Wunsch):** Beschriftungen in „Ziele“ in ihren Farben (Rot, Blau, Violett; Sport Orange wie in
   „Zielerreichung“). GEMESSEN (Preset mobile, Testdaten): alle drei Transparenzstufen; keine neuen Konsolenfehler. NICHT
   gesehen: iPhone.
+- **v655 (25.12.2026, Leonard-Wahl „Variante A“):** Einstellungen von sieben Abschnitten auf drei Gruppen verdichtet, alle
+  Funktionen erhalten. GEMESSEN (Preset mobile und 957px, Testdaten): abgemeldet passt alles ohne Scrollen auf eine Seite;
+  angemeldet, Sicherung an/aus/abgelaufen, Fächer samt schnellem Doppeltipp, Lesen und Fehler, Papierkorb voll/leer, Trennen;
+  keine neuen Konsolenfehler. NICHT gesehen: iPhone, echte Google-Anmeldung, Export-/Import-Datei.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

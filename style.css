@@ -1199,13 +1199,51 @@ body.theme-plans .plan-detail-ph .sheet-back-btn svg { stroke: var(--accent-dark
 .del-confirm-btn { width: 100%; margin-top: 12px; background: var(--red); color: #fff; border: none; border-radius: 12px; padding: 13px; font-size: var(--fs-text); font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .del-confirm-btn:active { transform: scale(0.98); }
 .del-edit-hint { text-align: center; font-size: var(--fs-neben); color: var(--text3); padding: 12px 8px 4px; }
-.mehr-row { display: flex; align-items: center; padding: 14px; gap: 12px; }
-.mehr-row + .mehr-row { border-top: 1px solid var(--border); }
-.mehr-row-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: calc(19px / var(--skala)); flex-shrink: 0; }
-.mehr-row-info { flex: 1; }
-.mehr-row-label { font-size: var(--fs-text); font-weight: 500; }
-.mehr-row-sub { font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; }
-.mehr-row-action { color: var(--text3); font-size: calc(19px / var(--skala)); }
+/* Einstellungen (v655): Zeile = Text links, kleines Symbol oder kurzer Textknopf rechts. */
+.mehr-block + .mehr-block { border-top: 1px solid var(--border); }
+.mehr-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 64px; }
+.mehr-row-text { flex: 1; min-width: 0; display: block; }
+.mehr-row-label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-text); font-weight: 600; color: var(--text); }
+.mehr-row-sub { display: block; font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; line-height: 1.35; overflow-wrap: anywhere; }
+.mehr-row-sub .alt { color: #B45309; }
+.mehr-row-sub.ok { color: #15803D; }
+.mehr-row-sub.fehler { color: var(--red); }
+.konto-punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+.konto-punkt.an { background: #16a34a; }
+/* Antippbarer Teil einer Zeile (klappt auf oder loest aus) — ein Knopf ohne Knopf-Aussehen. */
+button.mehr-row-info {
+  flex: 1; min-width: 0; width: 100%; display: flex; align-items: center; gap: 10px;
+  background: none; border: none; color: inherit; font-family: inherit; text-align: left;
+  cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+button.mehr-row-info:not(.mehr-row) { padding: 0; align-self: stretch; }
+button.mehr-row-info:disabled { cursor: default; }
+button.mehr-row-info:disabled .aex-v2-chev { display: none; }
+button.mehr-row-info > .mehr-row-label { flex: 1; }
+button.mehr-row-info[aria-expanded="true"] .aex-v2-chev { transform: rotate(180deg); }
+button.mehr-row-info.rot .mehr-row-label { color: var(--red); }
+.mehr-knopf {
+  width: 40px; height: 40px; flex-shrink: 0; border: none; border-radius: 10px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--card2); color: var(--accent-dark); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.mehr-knopf svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mehr-knopf.dreht svg { animation: drive-spin 0.8s linear infinite; }
+.mehr-knopf:active, .mehr-textknopf:active { transform: scale(.95); }
+.mehr-textknopf {
+  flex-shrink: 0; min-height: 40px; border: none; border-radius: 10px; padding: 0 14px;
+  background: var(--accent-dark); color: #fff; font-family: inherit; font-size: var(--fs-neben); font-weight: 700;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.mehr-textknopf.leise { background: var(--card2); color: var(--text2); }
+.mehr-knopf[hidden], .mehr-textknopf[hidden] { display: none; }
+/* Aufgeklapptes Fach unter einer Zeile */
+.mehr-fach { border-top: 1px solid var(--border); background: var(--bg); }
+.mehr-fach .mehr-row { min-height: 50px; }
+.mehr-fach > * + .mehr-row { border-top: 1px solid var(--border); }
+.mehr-fach .mehr-row-label { font-weight: 500; }
+#drive-debug, #drive-log-wrap { padding: 0 14px 12px; }
+#drive-log-wrap .mehr-textknopf { margin-top: 8px; }
 
 /* ══════════════════════════════════════
    MODALS
@@ -1276,6 +1314,7 @@ body.theme-plans .plan-detail-ph .sheet-back-btn svg { stroke: var(--accent-dark
 .form-check b { display: block; font-size: var(--fs-text); font-weight: 600; color: var(--text); }
 .form-check small { display: block; margin-top: 2px; font-size: var(--fs-neben); color: var(--text2); line-height: 1.4; }
 .kg-zeile .kg-feld { width: 76px; flex-shrink: 0; padding: 8px 10px; text-align: right; }
+.kg-einheit { font-size: var(--fs-text); color: var(--text3); margin-left: -4px; }
 .form-select { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: calc(19px / var(--skala)); color: var(--text); width: 100%; -webkit-appearance: none; }
 
 /* ─── Detailansicht einer vergangenen Einheit (Zeitstrahl) ─── */
@@ -1622,12 +1661,10 @@ html.glas.glas-voll .screen:not(#screen-mehr, #screen-plan-detail, #screen-runpl
 .toast-undo:active { transform: scale(.95); }
 
 /* ─── Papierkorb (Einstellungen) ─── */
-.trash-empty { padding: 14px; font-size: var(--fs-neben); color: var(--text3); line-height: 1.45; }
 .trash-row {
   display: flex; align-items: center; gap: 10px;
   padding: 11px 14px; border-bottom: 1px solid var(--border);
 }
-.trash-row:last-child { border-bottom: none; }
 .trash-info { flex: 1; min-width: 0; }
 .trash-name { font-size: var(--fs-text); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .trash-meta { font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; line-height: 1.35; }
@@ -2341,13 +2378,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 .np-actions { padding: 12px 14px 0; }
 
 /* ─── Laufen (Tab 5) ─── */
-.lauf-quelle { display: flex; align-items: center; gap: 12px; }
-/* Die Karte steht in den Einstellungen; .mehr-card bringt kein Polster mit. */
-:is(#run-source-card, #health-daten-card) .lauf-quelle { padding: 14px; }
-.lauf-quelle-txt { flex: 1; min-width: 0; font-size: var(--fs-neben); color: var(--text2); line-height: 1.45; }
-.lauf-dim { color: var(--text3); font-size: var(--fs-neben); }
-.lauf-ok { margin-top: 6px; color: #15803D; font-size: var(--fs-neben); line-height: 1.4; }
-.lauf-fehler { margin-top: 6px; color: var(--red); font-size: var(--fs-neben); line-height: 1.4; }
 /* ── Wochenkarte der Seite „Laufen": eine Seite je Planwoche, waagerecht wischbar ──
    (22.09.2026, `renderLaufKalenderSeite` + `_laufWochenWischEinrichten`.)
    Gebaut wie der Trainingskalender: nativer Scroller mit Scroll-Snap, KEINE eigene Geste.
@@ -3972,69 +4002,13 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    GOOGLE DRIVE SYNC UI
    ═══════════════════════════════════════════════ */
 
-/* Innerer Padding-Wrapper (analog zu .mehr-row 14px 16px) — gibt Status + Button + Log Atem */
-#google-card,
-#drive-disconnected,
-#drive-connected {
-  padding: 14px;
-}
-
-/* Status-Block oben in der Card */
-.drive-status {
-  display: flex; align-items: center; gap: 12px;
-  padding: 4px 0;
-}
-.drive-status-dot {
-  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
-  background: var(--text3);
-  box-shadow: 0 0 0 3px var(--bg);
-}
-.drive-status-on .drive-status-dot {
-  background: #16a34a;
-  box-shadow: 0 0 0 3px rgba(22,163,74,.15);
-}
-.drive-status-text { flex: 1; min-width: 0; }
-.drive-status-label { font-size: var(--fs-text); font-weight: 700; color: var(--text); }
-.drive-status-sub { font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; line-height: 1.4; word-break: break-word; }
-
-/* Spinner während aktivem Sync */
-.drive-sync-indicator {
-  width: 18px; height: 18px; flex-shrink: 0;
-  border-radius: 50%;
-  border: 2px solid var(--border);
-  border-top-color: transparent;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-.drive-sync-indicator.active {
-  opacity: 1;
-  border-top-color: var(--accent, #0066ff);
-  animation: drive-spin 0.8s linear infinite;
-}
 @keyframes drive-spin {
   to { transform: rotate(360deg); }
 }
 
-/* Aktion-Buttons */
-.drive-actions {
-  display: flex; flex-direction: column; gap: 8px; margin-top: 14px;
-}
-
-/* Debug/Log-Toggle-Row */
-.drive-row {
-  display: flex; align-items: center; padding: 8px 0;
-  -webkit-tap-highlight-color: transparent;
-}
-.drive-row-label { flex: 1; font-size: var(--fs-text); font-weight: 600; color: var(--text); }
-.drive-row-toggle { font-size: var(--fs-text); color: var(--text3); display: flex; align-items: center; }
-.drive-row-toggle .aex-v2-chev { width: 20px; height: 20px; color: inherit; }
-.drive-row-toggle .aex-v2-chev svg { width: 17px; height: 17px; }
-.drive-row[aria-expanded="true"] .aex-v2-chev { transform: rotate(180deg); }
-
 /* Debug-Grid */
 .drive-debug-grid {
-  margin-top: 10px;
-  background: var(--bg); border-radius: 10px;
+  background: var(--card); border-radius: 10px;
   padding: 10px 12px;
 }
 .drive-debug-row {
@@ -4044,16 +4018,11 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 }
 .drive-debug-row:last-child { border-bottom: none; }
 .drive-debug-k { color: var(--text3); }
-.drive-debug-v { color: var(--text); font-weight: 600; text-align: right; word-break: break-all; }
+.drive-debug-v { color: var(--text); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 
 /* Log */
-.drive-log-head {
-  display: flex; align-items: center; justify-content: flex-end;   /* v595: nur noch „Leeren" */
-  font-size: var(--fs-neben); font-weight: 700; color: var(--text2);
-  margin: 10px 0 8px;
-}
 .drive-log {
-  background: var(--bg); border-radius: 10px;
+  background: var(--card); border-radius: 10px;
   padding: 8px 10px;
   max-height: 220px; overflow-y: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
