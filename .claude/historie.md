@@ -5289,3 +5289,9 @@ grep -n "fittrack-v" sw.js
   Transparenzstufen, ohne Daten/Anmeldung, laufende Session; keine Konsolenfehler. NICHT gesehen: iPhone,
   Wischen (v. a. Herz → Übersicht), echte Daten. Offen: Zeitleisten-Knöpfe „›“ und Ausklappen überlappen auf
   schmalen iPhones (375 Punkte: 30px), schon seit v626.
+- **v646 (24.12.2026, Leonard-Meldung und -Wunsch):** Wischen im Bereich Health stockte und blieb hängen: eine
+  einzige Wischfläche statt zwei ineinander (siehe „Zwei Bereiche“). Kreise der „Ziele“ 30 statt 36px.
+  GEMESSEN (Preset mobile und 957px, Testdaten): Scrollen über dem Rahmen führt durch alle vier Tabs hin und
+  zurück, Zeitleiste, Ausklappen, Tableiste, Hinweisfenster, Drehen, Transparenzstufen, ohne Daten; keine neuen
+  Konsolenfehler. Im Test blieb die Seite nach dem Mausrad zweimal ~20px neben dem Rastpunkt (Einrasten und
+  Feinkorrektur zugleich; Ursache nicht abschliessend geklärt). NICHT gesehen: iPhone, Fingerwisch.

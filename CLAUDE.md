@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v655**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v656**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v645 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v646 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -489,7 +489,7 @@ steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymp
 **Einstellungen** (`#screen-mehr`, v655): drei Gruppen, eine Karte je Gruppe, keine Emojis, kurze Texte. „Google und
 Daten“ (Konto · Sicherung · Gesundheitsdaten · Laufdaten, je eigenes Aktualisieren-Symbol) · „Training“ (Körpergewicht,
 bei Bedarf „Übersprungene Übungen“) · „App“ (Version · Papierkorb · Export und Import). Zeile = `.mehr-block`/`.mehr-row`,
-rechts `.mehr-knopf` (Symbol, dreht mit `.dreht`) oder `.mehr-textknopf`; Zusätzliches im Fach `.mehr-fach` darunter
+rechts `.mehr-knopf` (Symbol, dreht mit `.dreht`) oder `.mehr-textknopf`, alle gleich breit (94px, v656); Zusätzliches im Fach `.mehr-fach` darunter
 (`mehrFach`, startet zu). Debug-Info, Sync-Log und Ausschalten liegen im Fach der Sicherung. Neue Einstellungen als
 Zeile einer dieser Gruppen, nicht als eigene Karte.
 
@@ -648,15 +648,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v645) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v646) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v646 (24.12.2026, Leonard-Meldung und -Wunsch):** Wischen im Bereich Health stockte und blieb hängen: eine
-  einzige Wischfläche statt zwei ineinander (siehe „Zwei Bereiche“). Kreise der „Ziele“ 30 statt 36px.
-  GEMESSEN (Preset mobile und 957px, Testdaten): Scrollen über dem Rahmen führt durch alle vier Tabs hin und
-  zurück, Zeitleiste, Ausklappen, Tableiste, Hinweisfenster, Drehen, Transparenzstufen, ohne Daten; keine neuen
-  Konsolenfehler. Im Test blieb die Seite nach dem Mausrad zweimal ~20px neben dem Rastpunkt (Einrasten und
-  Feinkorrektur zugleich; Ursache nicht abschliessend geklärt). NICHT gesehen: iPhone, Fingerwisch.
 - **v647 (24.12.2026, Leonard-Wunsch; v646 am iPhone bestätigt, „passt alles“):** Werte der „Ziele“ als
   Fusszeilen wie unter den Diagrammen; „Stats“ startet mit dem aktuellen Jahr statt „Y“; Schalter der
   Übersicht zuerst Health; Zeitleiste dort ausgeblendet (Tipp auf den Hintergrund). GEMESSEN (Preset mobile
@@ -695,5 +689,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   Funktionen erhalten. GEMESSEN (Preset mobile und 957px, Testdaten): abgemeldet passt alles ohne Scrollen auf eine Seite;
   angemeldet, Sicherung an/aus/abgelaufen, Fächer samt schnellem Doppeltipp, Lesen und Fehler, Papierkorb voll/leer, Trennen;
   keine neuen Konsolenfehler. NICHT gesehen: iPhone, echte Google-Anmeldung, Export-/Import-Datei.
+- **v656 (25.12.2026, Leonard-Wunsch):** Einstellungen: Aktualisieren-Knöpfe (Sicherung, Gesundheits-, Laufdaten, Version) so
+  breit wie „Anmelden“; „Einschalten“, „Trennen“, „Entfernen“ ebenso. GEMESSEN (Preset mobile): alle 94px, nichts
+  abgeschnitten. NICHT gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.
