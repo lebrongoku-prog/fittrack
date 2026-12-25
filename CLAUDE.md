@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v657**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v658**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v647 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v648 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -491,7 +491,9 @@ Daten“ (Konto · Sicherung · Gesundheitsdaten · Laufdaten, je eigenes Aktual
 bei Bedarf „Übersprungene Übungen“) · „App“ (Version · Papierkorb · Export und Import). Zeile = `.mehr-block`/`.mehr-row`,
 rechts `.mehr-knopf` (Symbol, dreht mit `.dreht`) oder `.mehr-textknopf`, alle gleich breit (94px, v656; auch Gewichtsfeld samt „kg“, `.kg-huelle`); Zusätzliches im Fach `.mehr-fach` darunter
 (`mehrFach`, startet zu). Debug-Info, Sync-Log und Ausschalten liegen im Fach der Sicherung. Angetippte
-Aktualisieren-Knöpfe werden grün/rot (`.ok`/`.fehler`, v657), bis die Seite verlassen wird (`_knopfErgebnisseLeeren`). „Version“
+Aktualisieren-Knöpfe werden grün/rot (`.ok`/`.fehler`, v657), bis die Seite verlassen wird (`_knopfErgebnisseLeeren`). Während
+des Abrufs füllt sich der Knopf grün von links (v658, `_FORT`/`_fortSchritt`/`_fortEnde`): echte Schritte, dazwischen geschätzt nach
+der zuletzt gemessenen Dauer (`ft_abruf_dauer`, nicht in der Sicherung); HCC meldet 'lade-schritt', sobald der Import fertig ist. „Version“
 fragt zuerst den Server (ohne Netz bleibt alles, wie es ist) und kehrt nach dem Neustart in die Einstellungen zurück. Neue Einstellungen als
 Zeile einer dieser Gruppen, nicht als eigene Karte.
 
@@ -650,12 +652,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v647) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v648) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v648 (24.12.2026, Leonard-Wunsch):** Muster- und Einblick-Karten (Übersicht, Herz, Schlaf, Stats) ohne
-  Titel, das Emoji steht am Anfang des Texts (`insightKarte`). GEMESSEN (Preset mobile, 957px, Testdaten): alle
-  vier Tabs ausgeklappt, jede Karte beginnt mit Emoji; keine Konsolenfehler. NICHT gesehen: iPhone.
 - **v649 (25.12.2026, Leonard-Wunsch):** Bereichsschalter wieder in der Titelzeile, zwei Übersichten: Health mit
   „Ziele“ (Zeitleiste ausgeblendet), FitTrack mit „Heute“ und Trainingskalender. „Heute“ zeigt immer heute;
   Farbblende der Knöpfe beim Tagwechsel entfernt (kein Tagwechsel mehr). GEMESSEN (Preset mobile und 957px,
@@ -692,5 +691,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   (geklappt) oder rot (nicht); Beschriftungen in „Ziele“ zentriert. GEMESSEN (Preset mobile, nachgestellte Antworten):
   gleiche linke Kante, alle vier Knöpfe in beiden Farben, echter Neustart über „Version“; keine neuen Konsolenfehler. NICHT
   gesehen: iPhone, echte Google-Anmeldung, Sicherungs-Konflikt.
+- **v658 (25.12.2026, Leonard-Wunsch):** Der angetippte Aktualisieren-Knopf füllt sich mit dem Fortschritt grün von links
+  nach rechts. GEMESSEN (Preset mobile, nachgestellte Antworten): Laufdaten, Gesundheitsdaten, Sicherung, Version bis voll/grün,
+  Fehler wird rot; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echte Google-Abrufe, Sicherungs-Konflikt.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

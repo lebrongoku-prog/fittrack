@@ -6308,6 +6308,7 @@ async function refreshData() {
     if (nichtsNeues(bericht)) { await trainingstabelleTeilen(); standSenden(); ladeErgebnis(true, 'Schon aktuell'); return; }
     // 3. Daten neu aus dem Sheet laden – mit `still`: bei jedem Fehlschlag bleibt der
     //    vorhandene Stand stehen, nur die Rueckmeldung sagt, was los ist.
+    anFitTrack({ fittrack: 'lade-schritt' });
     const ergebnis = await loadFromAPI({ still: true });
     standSenden();
     if (ergebnis === 'auth') { ladeErgebnis(false, 'Anmeldung nötig'); return; }

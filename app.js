@@ -4432,11 +4432,13 @@ function _laufAnsichtenZeichnen() {
 async function runLaeufeLaden({ interactive = false } = {}) {
   if (runLaden) return;
   runLaden = true; runFehler = ''; _laufGeklappt = false;
+  _fortSchritt('run', 0);
   renderLaufVerwaltung(); renderRunSourceCard();
   if (currentScreen === 'overview') renderOverview();
   else if (currentScreen === 'workouts') renderWorkoutsScreen();
   try {
     const runToken = await googleHolen(RUN_SCOPE, { interactive });
+    _fortSchritt('run', 1);
     const kopfR = await fetch(
       `https://sheets.googleapis.com/v4/spreadsheets/${RUN_SHEET_ID}?fields=sheets.properties.title`,
       { headers: { Authorization: 'Bearer ' + runToken } });
@@ -4449,6 +4451,7 @@ async function runLaeufeLaden({ interactive = false } = {}) {
     const meta = await kopfR.json();
     const blatt = ((meta.sheets || [])[0] || {}).properties?.title;
     if (!blatt) throw new Error('Die Tabelle enthält kein Blatt');
+    _fortSchritt('run', 2);
     const r = await fetch(
       `https://sheets.googleapis.com/v4/spreadsheets/${RUN_SHEET_ID}/values/${encodeURIComponent(`'${blatt.replace(/'/g, "''")}'!A1:ZZ`)}`,
       { headers: { Authorization: 'Bearer ' + runToken } });
@@ -4466,6 +4469,7 @@ async function runLaeufeLaden({ interactive = false } = {}) {
       : roh;
   } finally {
     runLaden = false;
+    _fortEnde('run', !runFehler);
     _laufAnsichtenZeichnen();
   }
 }
@@ -5982,9 +5986,10 @@ function renderRunSourceCard() {
   const el = document.getElementById('run-source-card');
   if (!el) return;
   const n = DB.getRuns().length, stand = DB.getRunsStand();
-  el.innerHTML = _mehrDatenZeile('Laufdaten',
+  el.innerHTML = _mehrDatenZeile('run-btn', 'Laufdaten',
     `${n} ${n === 1 ? 'Lauf' : 'Läufe'}`, stand ? `gelesen ${_standText(stand)}` : 'noch nie gelesen',
     runFehler ? { ok: false, text: runFehler } : _laufGeklappt ? { ok: true } : null, runLaden, 'runLaeufeLaden({interactive:true})');
+  _fortZeichnen('run');
 }
 
 // ── Seite 2: Laufplanverwaltung ────────────────────────────────────
@@ -8032,11 +8037,13 @@ async function _updateErgebnisZeigen() {
   showScreen('mehr');
   const knopf = document.getElementById('version-btn');
   knopf.classList.add('dreht');
+  _fortSchritt('version', 1);
   // `ready` kommt nie, wenn die Installation scheitert — deshalb mit Frist.
   const fertig = await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 30000))]);
   const da = fertig && await caches.has(ziel).catch(() => false);
   knopf.classList.remove('dreht');
   renderAppVersion();
+  _fortEnde('version', da);
   if (currentScreen === 'mehr') _knopfErgebnis('version-btn', da ? 'ok' : 'fehler');
 }
 
@@ -8098,19 +8105,72 @@ function _knopfErgebnis(id, stand) {
   el.classList.toggle('ok', stand === 'ok');
   el.classList.toggle('fehler', stand === 'fehler');
 }
+// Fortschritt (v658): Der angetippte Knopf fuellt sich von links nach rechts gruen. Die Schritte sind echt
+// (`_fortSchritt` an jeder Stelle, die wirklich erreicht ist); WAEHREND eines Schritts meldet Google nichts,
+// dort laeuft die Fuellung nach der Dauer, die er zuletzt gebraucht hat (`ft_abruf_dauer`), und bleibt vor
+// seinem Ende stehen, wenn er laenger dauert. Je Schritt: Fuellstand am Ende, Dauer beim ersten Mal in ms.
+const _FORT = {
+  drive:   { id: 'drive-sync-btn', schritte: [[.1, 1500], [.4, 1000], [.97, 2000]] },     // Anmeldung, Suchen, Uebertragen
+  health:  { id: 'health-btn',     schritte: [[.06, 1500], [.72, 12000], [.97, 2500]] },  // Anmeldung, Import, Lesen
+  run:     { id: 'run-btn',        schritte: [[.1, 1500], [.4, 700], [.97, 1200]] },      // Anmeldung, Blattname, Werte
+  version: { id: 'version-btn',    schritte: [[.3, 600], [.97, 4000]] },                  // Server fragen, Dateien laden
+};
+const _fort = {};      // laufende: { nr, seit, dauer, wert, ende }
+let _fortTimer = null;
+function _fortDauern() { try { return JSON.parse(localStorage.getItem('ft_abruf_dauer')) || {}; } catch { return {}; } }
+function _fortMerken(key) {
+  const f = _fort[key];
+  if (!f || !f.nr) return;   // die Anmeldung haengt vom Nutzer ab
+  const alle = _fortDauern(), k = key + f.nr, ms = Math.max(400, Date.now() - f.seit);
+  alle[k] = Math.round(alle[k] ? (alle[k] + ms) / 2 : ms);
+  try { localStorage.setItem('ft_abruf_dauer', JSON.stringify(alle)); } catch {}
+}
+function _fortSchritt(key, nr) {
+  const s = _FORT[key].schritte, alt = _fort[key];
+  if (alt && alt.nr < nr) _fortMerken(key);
+  _fort[key] = { nr, seit: Date.now(), dauer: _fortDauern()[key + nr] || s[nr][1], wert: alt ? alt.wert : nr ? s[nr - 1][0] : 0, ende: false };
+  if (!_fortTimer) _fortTimer = setInterval(_fortTakt, 100);
+  _fortZeichnen(key);
+}
+// ok = true: rasch voll laufen lassen, dann bleibt der Knopf gruen; sonst Fuellung sofort weg.
+function _fortEnde(key, ok) {
+  if (!_fort[key]) return;
+  if (ok) { _fortMerken(key); _fort[key].ende = true; return; }
+  delete _fort[key];
+  _fortZeichnen(key);
+}
+function _fortTakt() {
+  for (const key of Object.keys(_fort)) {
+    const f = _fort[key], s = _FORT[key].schritte;
+    const ab = f.nr ? s[f.nr - 1][0] : 0, p = (Date.now() - f.seit) / f.dauer;
+    const ziel = f.ende ? 1 : ab + (s[f.nr][0] - ab) * (p < 1 ? .9 * p : 1 - .1 * Math.exp(1 - p));
+    f.wert = Math.max(f.wert, f.wert + (ziel - f.wert) * .45);
+    if (f.ende && f.wert > .985) delete _fort[key];
+    _fortZeichnen(key);
+  }
+  if (!Object.keys(_fort).length) { clearInterval(_fortTimer); _fortTimer = null; }
+}
+function _fortZeichnen(key) {
+  const el = document.getElementById(_FORT[key].id), f = _fort[key];
+  if (!el) return;
+  el.classList.toggle('laeuft', !!f);
+  el.classList.toggle('halb', !!f && f.wert > .5);
+  if (f) el.style.setProperty('--fort', f.wert.toFixed(3)); else el.style.removeProperty('--fort');
+}
 function _knopfErgebnisseLeeren() {
-  _laufGeklappt = _driveTipp = false;
+  _laufGeklappt = false;
+  if (!_fort.drive) _driveTipp = false;
   if (!_healthLaedt) _healthMeldung = null;
   _knopfErgebnis('drive-sync-btn'); _knopfErgebnis('version-btn');
 }
-function _mehrDatenZeile(name, wert, gelesen, meldung, laedt, aktion, trenner = ' · ') {
+function _mehrDatenZeile(id, name, wert, gelesen, meldung, laedt, aktion, trenner = ' · ') {
   const stand = laedt ? ' dreht' : !meldung ? '' : meldung.ok ? ' ok' : ' fehler';
   return `<span class="mehr-row-text">
       <span class="mehr-row-label">${name}</span>
       <span class="mehr-row-sub">${laedt ? 'Wird gelesen …' : [wert, gelesen].filter(Boolean).join(trenner)}</span>
       ${meldung && meldung.text && !laedt ? `<span class="mehr-row-sub ${meldung.ok ? 'ok' : 'fehler'}">${escapeHtml(meldung.text)}</span>` : ''}
     </span>
-    <button class="mehr-knopf${stand}" onclick="${aktion}" aria-label="${name} aktualisieren" ${laedt ? 'disabled' : ''}>${_NEU_SVG}</button>`;
+    <button class="mehr-knopf${stand}" id="${id}" onclick="${aktion}" aria-label="${name} aktualisieren" ${laedt ? 'disabled' : ''}>${_NEU_SVG}</button>`;
 }
 // Fach unter einer Zeile auf- und zuklappen (v655). Hoehen ueber `offsetHeight`: Die Seite steht unter
 // `zoom`, `getBoundingClientRect` misst dort in anderen Pixeln, als `height` sie versteht.
@@ -12135,6 +12195,7 @@ function updateJetzt() {
     async () => {
       const knopf = document.getElementById('version-btn');
       _knopfErgebnis('version-btn'); knopf.classList.add('dreht'); knopf.disabled = true;
+      _fortSchritt('version', 0);
       // Erst fragen, ob der Server antwortet (v657): Ohne Netz waeren sonst die gespeicherten Dateien
       // weg und die App liesse sich nicht mehr oeffnen.
       let ziel = '';
@@ -12143,8 +12204,10 @@ function updateJetzt() {
           new Promise((_, nein) => setTimeout(() => nein(new Error('Zeit abgelaufen')), 15000))]);
         ziel = r.ok ? ((await r.text()).match(/fittrack-v\d+/) || [''])[0] : '';
       } catch {}
-      knopf.classList.remove('dreht'); knopf.disabled = false;
-      if (!ziel) { _knopfErgebnis('version-btn', 'fehler'); showToast('Server nicht erreichbar'); return; }
+      if (!ziel) {
+        knopf.classList.remove('dreht'); knopf.disabled = false; _fortEnde('version', false);
+        _knopfErgebnis('version-btn', 'fehler'); showToast('Server nicht erreichbar'); return;
+      }
       try { sessionStorage.setItem('ft_update_ziel', ziel); } catch {}
       try {
         // Nur das Eigene (v637): andere Seiten desselben Ursprungs nicht anfassen.
@@ -12662,6 +12725,7 @@ async function driveSync(reason = 'manuell') {
   const gestartet = driveSyncStartedAt = Date.now();
   let fehler = false;
   driveSetSyncIndicator(true);
+  if (_driveTipp) { _knopfErgebnis('drive-sync-btn'); _fortSchritt('drive', 1); }
   try {
     driveLog('info', `Sync gestartet (${reason})`);
 
@@ -12683,6 +12747,7 @@ async function driveSync(reason = 'manuell') {
     }
 
     // 2) Erstauf: noch keine Cloud-Datei → neu anlegen
+    if (_driveTipp) _fortSchritt('drive', 2);
     if (!fileId) {
       driveLog('info', 'Keine Cloud-Datei vorhanden — erstelle neu');
       const stand = Date.now();   // VOR dem Hochladen: was waehrenddessen geaendert wird, gilt weiter als offen
@@ -12757,8 +12822,11 @@ async function driveSync(reason = 'manuell') {
     const offen = driveIsEnabled() && driveGetLastLocalChange() > driveGetLastPushed();
     const waehrend = driveGetLastLocalChange() >= gestartet;
     // Offener Konflikt oder gleich folgender Folge-Sync: noch kein Ergebnis, der Knopf bleibt neutral.
-    if (_driveTipp && !driveSyncInFlight && (fehler || !(driveConflictData || (offen && waehrend))))
-      _knopfErgebnis('drive-sync-btn', fehler ? 'fehler' : 'ok');
+    if (!driveSyncInFlight) {
+      if (!_driveTipp) { if (fehler) _knopfErgebnis('drive-sync-btn'); }   // altes Gruen gilt dann nicht mehr
+      else if (fehler || !(driveConflictData || (offen && waehrend))) _driveErgebnis(!fehler);
+      else _fortEnde('drive', false);
+    }
     if (offen && (waehrend || fehler) && !driveReauthNeeded()) {
       if (driveSyncTimer) clearTimeout(driveSyncTimer);
       driveSyncTimer = setTimeout(() => {
@@ -12779,16 +12847,24 @@ function driveShowConflictDialog() {
   document.getElementById('conflict-cloud-meta').innerHTML = cloudMetaStr;
   openModal('modal-drive-conflict');
 }
+// Der angetippte Abruf ist fertig: Farbe setzen, Fuellung beenden.
+function _driveErgebnis(ok) {
+  if (!_driveTipp) return;
+  _driveTipp = false;
+  _knopfErgebnis('drive-sync-btn', ok ? 'ok' : 'fehler');
+  _fortEnde('drive', ok);
+}
 async function driveResolveConflict(choice) {
   closeModal('modal-drive-conflict');
   if (!driveConflictData) return;
   if (choice === 'cancel') {
     driveLog('info', 'Konflikt-Auflösung verschoben');
-    if (_driveTipp) _knopfErgebnis('drive-sync-btn', 'fehler');   // es wurde nichts gesichert
+    _driveErgebnis(false);   // es wurde nichts gesichert
     driveConflictData = null;
     return;
   }
   const fileId = driveGetFileId();
+  if (_driveTipp) _fortSchritt('drive', 2);
   try {
     if (choice === 'local') {
       const stand = Date.now();
@@ -12804,9 +12880,9 @@ async function driveResolveConflict(choice) {
       try { showScreen(currentScreen || 'overview'); } catch {}
     }
     renderDriveStatus();
-    if (_driveTipp) _knopfErgebnis('drive-sync-btn', 'ok');
+    _driveErgebnis(true);
   } catch (err) {
-    if (_driveTipp) _knopfErgebnis('drive-sync-btn', 'fehler');
+    _driveErgebnis(false);
     driveLog('error', `Konflikt-Auflösung fehlgeschlagen: ${err.message || err}`);
   }
   driveConflictData = null;
@@ -12843,11 +12919,14 @@ function driveDisconnect() {
   );
 }
 async function driveManualSync() {
+  if (_fort.drive) return;
   _driveTipp = true;
   _knopfErgebnis('drive-sync-btn');
+  _fortSchritt('drive', 0);
   // Direkt beim Tipp anmelden — später, mitten im Sync, blockiert iOS das Google-Fenster.
   try { await googleHolen(DRIVE_SCOPE); }
-  catch (err) { _knopfErgebnis('drive-sync-btn', 'fehler'); driveLog('error', err.message || String(err)); showToast(String(err.message || err)); return; }
+  catch (err) { _driveErgebnis(false); driveLog('error', err.message || String(err)); showToast(String(err.message || err)); return; }
+  _driveTipp = true;   // ein nebenher laufender Sync kann inzwischen fertig geworden sein
   await driveSync('manuell');
 }
 // ─── UI Rendering ────────────────────────────────────
@@ -12872,7 +12951,6 @@ function renderDriveStatus() {
 function driveSetSyncIndicator(active) {
   const el = document.getElementById('drive-sync-btn');
   if (el) el.classList.toggle('dreht', active);
-  if (active) _knopfErgebnis('drive-sync-btn');
 }
 function renderDriveLog() {
   const el = document.getElementById('drive-log');
@@ -14074,7 +14152,7 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
 //               und ruft `renderZiele()`, sobald sich Zeitraum oder Werte ändern.
 //   Nachrichten (Feld `fittrack`), nur von eigenem Ursprung und Rahmen:
 //     HCC → FitTrack: 'bereit', 'uebersicht', 'uebersicht-bereit', 'token-anfrage', 'stand',
-//                     'lade-ergebnis' (siehe `healthLaden`), 'trainingstabelle' {werte, gelesen} (beide Richtungen).
+//                     'lade-schritt', 'lade-ergebnis' (siehe `healthLaden`), 'trainingstabelle' {werte, gelesen} (beide Richtungen).
 //     FitTrack → HCC: 'safe' {t,r,b,l} (Ränder des Geräts — im Rahmen liefert iOS dafür 0), 'glas' {stufe},
 //                     'token' {token, gueltigBis} (null = abgemeldet) bzw. 'token-fehler' {meldung},
 //                     'stand-anfrage', 'laden'.
@@ -14111,17 +14189,19 @@ let _healthStand = null, _healthLaedt = false, _healthMeldung = null, _healthTim
 function _healthFertig(meldung) {
   clearTimeout(_healthTimer);
   _healthLaedt = false; _healthMeldung = meldung;
+  _fortEnde('health', meldung.ok);
   renderHealthDaten();
   renderGoogleKonto();   // ein von Google abgewiesener Zugang ist dann schon verworfen
 }
 async function healthLaden() {
   if (_healthLaedt) return;
-  _healthLaedt = true; _healthMeldung = null; renderHealthDaten();
+  _healthLaedt = true; _healthMeldung = null; _fortSchritt('health', 0); renderHealthDaten();
   clearTimeout(_healthTimer);
   _healthTimer = setTimeout(() => _healthFertig({ ok: false, text: 'Keine Antwort — bitte später noch einmal versuchen' }), 120000);
   try {
     const token = await googleHolen(RUN_SCOPE);
     _healthNachricht({ fittrack: 'token', token, gueltigBis: Number(localStorage.getItem('g_expiry')) });
+    _fortSchritt('health', 1);
     _healthNachricht({ fittrack: 'laden' });
   } catch (err) { _healthFertig({ ok: false, text: String((err && err.message) || err) }); }
 }
@@ -14129,10 +14209,11 @@ function renderHealthDaten() {
   const el = document.getElementById('health-daten-card');
   if (!el) return;
   const st = _healthStand;
-  el.innerHTML = _mehrDatenZeile('Gesundheitsdaten',
+  el.innerHTML = _mehrDatenZeile('health-btn', 'Gesundheitsdaten',
     st ? `<span${st.alt ? ' class="alt"' : ''}>Bis ${escapeHtml(st.bis)}</span>` : '',
     st ? `Gelesen: ${escapeHtml(st.geladen)}` : 'Noch nie gelesen',
     _healthMeldung, _healthLaedt, 'healthLaden()', '<br>');
+  _fortZeichnen('health');
 }
 function weltWechseln(ziel, ohneNav) {
   ziel = ziel === 'health' ? 'health' : 'fit';
@@ -14202,6 +14283,8 @@ window.addEventListener('message', async (e) => {
       else { _laufAnsichtenZeichnen(); if (currentScreen === 'plans') renderPlansScreen(); }
     }
     catch (err) { console.warn('[Laufdaten] Tabelle der Health-Welt nicht übernommen:', err.message); }
+  } else if (d.fittrack === 'lade-schritt') {   // Import fertig, jetzt liest sie die Tabelle
+    if (_healthLaedt) _fortSchritt('health', 2);
   } else if (d.fittrack === 'lade-ergebnis') {
     if (_healthLaedt) _healthFertig({ ok: !!d.ok, text: String(d.text) });
   } else if (d.fittrack === 'token-anfrage') {

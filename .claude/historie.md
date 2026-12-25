@@ -5301,3 +5301,6 @@ grep -n "fittrack-v" sw.js
   und 957px, Testdaten): Tag und Zeitraum, Jahr/2. Tipp/YoY/Blättern/erneutes Öffnen, Ein-/Ausblenden,
   Bereichswechsel, Transparenz, Start mit laufender Session und ohne Daten; keine Konsolenfehler. NICHT
   gesehen: iPhone.
+- **v648 (24.12.2026, Leonard-Wunsch):** Muster- und Einblick-Karten (Übersicht, Herz, Schlaf, Stats) ohne
+  Titel, das Emoji steht am Anfang des Texts (`insightKarte`). GEMESSEN (Preset mobile, 957px, Testdaten): alle
+  vier Tabs ausgeklappt, jede Karte beginnt mit Emoji; keine Konsolenfehler. NICHT gesehen: iPhone.
