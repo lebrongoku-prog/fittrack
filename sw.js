@@ -1,5 +1,5 @@
 // FitTrack Service Worker — Offline-Support
-const CACHE = 'fittrack-v651';
+const CACHE = 'fittrack-v652';
 const ASSETS = [
   './',
   './index.html',

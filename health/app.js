@@ -3709,7 +3709,7 @@ function pgSchlaf() {
         </div>
         <div class="chart-wrap"><canvas id="c-sl-dur"></canvas></div>
         ${slRows.length>0||slWeek!=null||slWknd!=null?`<div class="stats-list diagramm-fuss">
-          ${slRows.length>0?`${statZeile(`Schlafziel erreicht`, `${slZielN} <span style="color:var(--txt3)">von ${slRows.length} (${Math.round(slZielN/slRows.length*100)}%)</span>`, slZielN>0?'#10B981':null)}`:''}
+          ${slRows.length>0?`${statZeile(`Schlafziel erreicht (${zahl(ZIELE.sleepTotal.ziel,1)}h)`, `${slZielN} <span style="color:var(--txt3)">von ${slRows.length} (${Math.round(slZielN/slRows.length*100)}%)</span>`, slZielN>0?'#10B981':null)}`:''}
           ${istYoY() ? yoyZeilen([{ werte: yoyWerte(D, r => r.sleepTotal, 'mittel'), richtung: ZIELE.sleepTotal.richtung }]) : ''}
           ${istYoY() ? '' : statZeile(oeLabel('pro Nacht'), `${slD!=null?alsStdMin(slD):'—'}`)}
           ${istYoY() ? '' : fussMehr('schlaf',
@@ -5050,7 +5050,7 @@ function vo2Abschnitt(D) {
   const html = `
     <div class="chart-card" style="margin-bottom:0">
       <h3>VO₂max</h3>
-      <div class="chart-legend">${hlLegende('c-vo2|ziel','Ziel','rgba(100,116,139,.55)')}${hlLegende('c-vo2|oe','Ø','#D97706')}</div>
+      <div class="chart-legend">${hlLegende('c-vo2|oe','Ø','#D97706')}</div>
       <div class="chart-wrap"><canvas id="c-vo2"></canvas></div>
       <div class="stats-list diagramm-fuss">
         ${istYoY()
@@ -5064,13 +5064,10 @@ function vo2Abschnitt(D) {
       let _v2Min=v2MaFull.filter(v=>v!=null).reduce((a,b)=>Math.min(a,b),Infinity);
       let _v2Max=v2MaFull.filter(v=>v!=null).reduce((a,b)=>Math.max(a,b),-Infinity);
       if(v2D!=null){ _v2Min=Math.min(_v2Min,v2D); _v2Max=Math.max(_v2Max,v2D); } // Ø-Linie im Sichtbereich halten
-      // Ziellinie ebenfalls im Sichtbereich halten – muss VOR der Achsenberechnung stehen.
-      _v2Min=Math.min(_v2Min, ZIELE.vo2max.ziel); _v2Max=Math.max(_v2Max, ZIELE.vo2max.ziel);
       const _v2Step=2;
       const _v2YMin=Math.floor(_v2Min/_v2Step)*_v2Step;
       const _v2YMax=Math.ceil(_v2Max/_v2Step)*_v2Step;
       const _v2Dsets=[{data:v2MaFull,borderColor:'#D97706',backgroundColor:'rgba(217,119,6,.08)',tension:.3,fill:true,pointRadius:4,pointBackgroundColor:'#D97706',spanGaps:true},
-        ...zielDatensatz('c-vo2|ziel', 'vo2max', _v2tL.length),
         ...oeDatensatz('c-vo2|oe', v2D, '#D97706', _v2tL.length)];
       zeichneDiagramm('c-vo2',{__keys:_v2Keys,__keyTyp:_v2KeyTyp,
         __werteFmt:v=>zahl(v,1),
