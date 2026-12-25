@@ -1022,6 +1022,7 @@ function _applyTabState(name) {
 let _navVerstecken = () => {};
 
 function showScreen(name) {
+  if (name !== 'mehr') _knopfErgebnisseLeeren();
   // Vollbild-Overlays UEBER dem Tab-Container. Als Tabelle statt als Kette von Zweigen —
   // mit dem Laufplan-Detail waere es der vierte gleichlautende Block gewesen (04.09.2026).
   const tabContainer = document.getElementById('tab-container');
@@ -4430,7 +4431,7 @@ function _laufAnsichtenZeichnen() {
 // Laeufe aus der Tabelle holen und zwischenspeichern.
 async function runLaeufeLaden({ interactive = false } = {}) {
   if (runLaden) return;
-  runLaden = true; runFehler = '';
+  runLaden = true; runFehler = ''; _laufGeklappt = false;
   renderLaufVerwaltung(); renderRunSourceCard();
   if (currentScreen === 'overview') renderOverview();
   else if (currentScreen === 'workouts') renderWorkoutsScreen();
@@ -4454,6 +4455,7 @@ async function runLaeufeLaden({ interactive = false } = {}) {
     if (!r.ok) throw new Error(`Tabelle nicht lesbar (${r.status})`);
     const werte = (await r.json()).values || [];
     runTabelleUebernehmen(werte);
+    _laufGeklappt = true;
     _healthNachricht({ fittrack: 'trainingstabelle', werte });   // die Health-Welt braucht sie nicht noch einmal zu lesen
   } catch (e) {
     // Ein fehlgeschlagenes fetch() meldet nur „Load failed" / „Failed to fetch" — das sagt
@@ -5982,7 +5984,7 @@ function renderRunSourceCard() {
   const n = DB.getRuns().length, stand = DB.getRunsStand();
   el.innerHTML = _mehrDatenZeile('Laufdaten',
     `${n} ${n === 1 ? 'Lauf' : 'Läufe'}`, stand ? `gelesen ${_standText(stand)}` : 'noch nie gelesen',
-    runFehler ? { ok: false, text: runFehler } : null, runLaden, 'runLaeufeLaden({interactive:true})');
+    runFehler ? { ok: false, text: runFehler } : _laufGeklappt ? { ok: true } : null, runLaden, 'runLaeufeLaden({interactive:true})');
 }
 
 // ── Seite 2: Laufplanverwaltung ────────────────────────────────────
@@ -8022,6 +8024,22 @@ function deleteSession(i) {
  // Toggle für die kollabierbare "Andere Trainingstage"-Sektion
 
 // ── Koerpergewicht (v537) — siehe „Unterstuetzte Uebungen" bei `calcVolume`. ──
+// Nach dem Neustart durch `updateJetzt` (v657): zurueck in die Einstellungen, der Knopf zeigt das Ergebnis.
+async function _updateErgebnisZeigen() {
+  let ziel = null;
+  try { ziel = sessionStorage.getItem('ft_update_ziel'); sessionStorage.removeItem('ft_update_ziel'); } catch {}
+  if (!ziel) return;
+  showScreen('mehr');
+  const knopf = document.getElementById('version-btn');
+  knopf.classList.add('dreht');
+  // `ready` kommt nie, wenn die Installation scheitert — deshalb mit Frist.
+  const fertig = await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 30000))]);
+  const da = fertig && await caches.has(ziel).catch(() => false);
+  knopf.classList.remove('dreht');
+  renderAppVersion();
+  if (currentScreen === 'mehr') _knopfErgebnis('version-btn', da ? 'ok' : 'fehler');
+}
+
 function saveKoerpergewicht(wert) {
   const v = parseFloat(String(wert || '').replace(',', '.'));
   if (String(wert || '').trim() === '') { _speicherSchreiben('ft_koerpergewicht', ''); showToast('Körpergewicht entfernt'); }
@@ -8051,7 +8069,6 @@ function renderMehr() {
   renderRunSourceCard();
   healthRahmenLaden();            // falls noch nicht vorgeladen: die Karte braucht seinen Stand
   _healthNachricht({ fittrack: 'stand-anfrage' });
-  if (!_healthLaedt) _healthMeldung = null;
   renderHealthDaten();
   renderTrash();
   // „noch N min" beim Google-Konto laeuft mit, solange die Seite offen ist.
@@ -8072,13 +8089,28 @@ function _standText(ms) {
   return `${tag}, ${zeit}`;
 }
 // Zeile „Gesundheitsdaten" bzw. „Laufdaten": Stand, Meldung, Symbol zum Aktualisieren (dreht beim Lesen).
+// Ergebnis der Aktualisieren-Knoepfe (v657): gruen/rot, sobald ein ANGETIPPTER Abruf fertig ist; gilt,
+// bis die Einstellungen verlassen werden (`_knopfErgebnisseLeeren` in showScreen).
+let _laufGeklappt = false, _driveTipp = false;
+function _knopfErgebnis(id, stand) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle('ok', stand === 'ok');
+  el.classList.toggle('fehler', stand === 'fehler');
+}
+function _knopfErgebnisseLeeren() {
+  _laufGeklappt = _driveTipp = false;
+  if (!_healthLaedt) _healthMeldung = null;
+  _knopfErgebnis('drive-sync-btn'); _knopfErgebnis('version-btn');
+}
 function _mehrDatenZeile(name, wert, gelesen, meldung, laedt, aktion, trenner = ' · ') {
+  const stand = laedt ? ' dreht' : !meldung ? '' : meldung.ok ? ' ok' : ' fehler';
   return `<span class="mehr-row-text">
       <span class="mehr-row-label">${name}</span>
       <span class="mehr-row-sub">${laedt ? 'Wird gelesen …' : [wert, gelesen].filter(Boolean).join(trenner)}</span>
-      ${meldung && !laedt ? `<span class="mehr-row-sub ${meldung.ok ? 'ok' : 'fehler'}">${escapeHtml(meldung.text)}</span>` : ''}
+      ${meldung && meldung.text && !laedt ? `<span class="mehr-row-sub ${meldung.ok ? 'ok' : 'fehler'}">${escapeHtml(meldung.text)}</span>` : ''}
     </span>
-    <button class="mehr-knopf${laedt ? ' dreht' : ''}" onclick="${aktion}" aria-label="${name} aktualisieren" ${laedt ? 'disabled' : ''}>${_NEU_SVG}</button>`;
+    <button class="mehr-knopf${stand}" onclick="${aktion}" aria-label="${name} aktualisieren" ${laedt ? 'disabled' : ''}>${_NEU_SVG}</button>`;
 }
 // Fach unter einer Zeile auf- und zuklappen (v655). Hoehen ueber `offsetHeight`: Die Seite steht unter
 // `zoom`, `getBoundingClientRect` misst dort in anderen Pixeln, als `height` sie versteht.
@@ -12101,6 +12133,19 @@ function updateJetzt() {
   confirmAction('Jetzt aktualisieren?',
     'Die App lädt den neuesten Stand vom Server und startet neu. Deine Daten bleiben unberührt.',
     async () => {
+      const knopf = document.getElementById('version-btn');
+      _knopfErgebnis('version-btn'); knopf.classList.add('dreht'); knopf.disabled = true;
+      // Erst fragen, ob der Server antwortet (v657): Ohne Netz waeren sonst die gespeicherten Dateien
+      // weg und die App liesse sich nicht mehr oeffnen.
+      let ziel = '';
+      try {
+        const r = await Promise.race([fetch('sw.js?neu=' + Date.now(), { cache: 'no-store' }),
+          new Promise((_, nein) => setTimeout(() => nein(new Error('Zeit abgelaufen')), 15000))]);
+        ziel = r.ok ? ((await r.text()).match(/fittrack-v\d+/) || [''])[0] : '';
+      } catch {}
+      knopf.classList.remove('dreht'); knopf.disabled = false;
+      if (!ziel) { _knopfErgebnis('version-btn', 'fehler'); showToast('Server nicht erreichbar'); return; }
+      try { sessionStorage.setItem('ft_update_ziel', ziel); } catch {}
       try {
         // Nur das Eigene (v637): andere Seiten desselben Ursprungs nicht anfassen.
         const reg = await navigator.serviceWorker.getRegistration();
@@ -12711,6 +12756,9 @@ async function driveSync(reason = 'manuell') {
     // Anmeldung oder bei offenem Konflikt lief der Sync dann alle 2 Sekunden erneut an.
     const offen = driveIsEnabled() && driveGetLastLocalChange() > driveGetLastPushed();
     const waehrend = driveGetLastLocalChange() >= gestartet;
+    // Offener Konflikt oder gleich folgender Folge-Sync: noch kein Ergebnis, der Knopf bleibt neutral.
+    if (_driveTipp && !driveSyncInFlight && (fehler || !(driveConflictData || (offen && waehrend))))
+      _knopfErgebnis('drive-sync-btn', fehler ? 'fehler' : 'ok');
     if (offen && (waehrend || fehler) && !driveReauthNeeded()) {
       if (driveSyncTimer) clearTimeout(driveSyncTimer);
       driveSyncTimer = setTimeout(() => {
@@ -12736,6 +12784,7 @@ async function driveResolveConflict(choice) {
   if (!driveConflictData) return;
   if (choice === 'cancel') {
     driveLog('info', 'Konflikt-Auflösung verschoben');
+    if (_driveTipp) _knopfErgebnis('drive-sync-btn', 'fehler');   // es wurde nichts gesichert
     driveConflictData = null;
     return;
   }
@@ -12755,7 +12804,9 @@ async function driveResolveConflict(choice) {
       try { showScreen(currentScreen || 'overview'); } catch {}
     }
     renderDriveStatus();
+    if (_driveTipp) _knopfErgebnis('drive-sync-btn', 'ok');
   } catch (err) {
+    if (_driveTipp) _knopfErgebnis('drive-sync-btn', 'fehler');
     driveLog('error', `Konflikt-Auflösung fehlgeschlagen: ${err.message || err}`);
   }
   driveConflictData = null;
@@ -12792,9 +12843,11 @@ function driveDisconnect() {
   );
 }
 async function driveManualSync() {
+  _driveTipp = true;
+  _knopfErgebnis('drive-sync-btn');
   // Direkt beim Tipp anmelden — später, mitten im Sync, blockiert iOS das Google-Fenster.
   try { await googleHolen(DRIVE_SCOPE); }
-  catch (err) { driveLog('error', err.message || String(err)); showToast(String(err.message || err)); return; }
+  catch (err) { _knopfErgebnis('drive-sync-btn', 'fehler'); driveLog('error', err.message || String(err)); showToast(String(err.message || err)); return; }
   await driveSync('manuell');
 }
 // ─── UI Rendering ────────────────────────────────────
@@ -12819,6 +12872,7 @@ function renderDriveStatus() {
 function driveSetSyncIndicator(active) {
   const el = document.getElementById('drive-sync-btn');
   if (el) el.classList.toggle('dreht', active);
+  if (active) _knopfErgebnis('drive-sync-btn');
 }
 function renderDriveLog() {
   const el = document.getElementById('drive-log');
@@ -13909,6 +13963,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initOverlayEdgeSwipe('screen-wettkaempfe', closeWettkampfSeite);
   initOverlayEdgeSwipe('screen-lauf-favoriten', closeLaufFavoriten);
   initOverlayEdgeSwipe('screen-exercises', closeUebungenSeite);
+  _updateErgebnisZeigen();
 });
 
 // Edge-Swipe-Back fuer Plan-Detail-Overlay.

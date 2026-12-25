@@ -430,9 +430,11 @@
               <span class="mehr-row-label">Körpergewicht</span>
               <span class="mehr-row-sub">Für Übungen mit Unterstützung</span>
             </span>
-            <input class="form-input kg-feld" id="koerpergewicht-feld" type="text" inputmode="decimal"
-                   placeholder="–" aria-label="Körpergewicht in kg" onchange="saveKoerpergewicht(this.value)">
-            <span class="kg-einheit">kg</span>
+            <span class="kg-huelle">
+              <input class="form-input kg-feld" id="koerpergewicht-feld" type="text" inputmode="decimal"
+                     placeholder="–" aria-label="Körpergewicht in kg" onchange="saveKoerpergewicht(this.value)">
+              <span class="kg-einheit">kg</span>
+            </span>
           </label>
           <!-- Nur sichtbar, solange es etwas zu bereinigen gibt (`_altlastenZeileZeigen`) -->
           <div class="mehr-block" id="altlasten-zeile" style="display:none">
@@ -455,7 +457,7 @@
               <span class="mehr-row-label">Version</span>
               <span class="mehr-row-sub" id="app-version">wird geprüft…</span>
             </span>
-            <button class="mehr-knopf" onclick="updateJetzt()" aria-label="App jetzt aktualisieren"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
+            <button class="mehr-knopf" id="version-btn" onclick="updateJetzt()" aria-label="App jetzt aktualisieren"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
           </div>
           <!-- Papierkorb: Gelöschtes bleibt 30 Tage hier. Inhalt kommt von renderTrash(). -->
           <div class="mehr-block">

@@ -5295,3 +5295,9 @@ grep -n "fittrack-v" sw.js
   zurück, Zeitleiste, Ausklappen, Tableiste, Hinweisfenster, Drehen, Transparenzstufen, ohne Daten; keine neuen
   Konsolenfehler. Im Test blieb die Seite nach dem Mausrad zweimal ~20px neben dem Rastpunkt (Einrasten und
   Feinkorrektur zugleich; Ursache nicht abschliessend geklärt). NICHT gesehen: iPhone, Fingerwisch.
+- **v647 (24.12.2026, Leonard-Wunsch; v646 am iPhone bestätigt, „passt alles“):** Werte der „Ziele“ als
+  Fusszeilen wie unter den Diagrammen; „Stats“ startet mit dem aktuellen Jahr statt „Y“; Schalter der
+  Übersicht zuerst Health; Zeitleiste dort ausgeblendet (Tipp auf den Hintergrund). GEMESSEN (Preset mobile
+  und 957px, Testdaten): Tag und Zeitraum, Jahr/2. Tipp/YoY/Blättern/erneutes Öffnen, Ein-/Ausblenden,
+  Bereichswechsel, Transparenz, Start mit laufender Session und ohne Daten; keine Konsolenfehler. NICHT
+  gesehen: iPhone.

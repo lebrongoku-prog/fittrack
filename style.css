@@ -1228,6 +1228,9 @@ button.mehr-row-info.rot .mehr-row-label { color: var(--red); }
   display: flex; align-items: center; justify-content: center;
   background: var(--card2); color: var(--accent-dark); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
+/* Ergebnis nach dem Antippen (v657) */
+.mehr-knopf.ok { background: #16a34a; color: #fff; }
+.mehr-knopf.fehler { background: var(--red); color: #fff; }
 .mehr-knopf svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mehr-knopf.dreht svg { animation: drive-spin 0.8s linear infinite; }
 .mehr-knopf:active, .mehr-textknopf:active { transform: scale(.95); }
@@ -1314,8 +1317,10 @@ button.mehr-row-info.rot .mehr-row-label { color: var(--red); }
 .form-check input { width: 20px; height: 20px; margin: 2px 0 0; flex-shrink: 0; accent-color: var(--accent); }
 .form-check b { display: block; font-size: var(--fs-text); font-weight: 600; color: var(--text); }
 .form-check small { display: block; margin-top: 2px; font-size: var(--fs-neben); color: var(--text2); line-height: 1.4; }
-.kg-zeile .kg-feld { width: 76px; flex-shrink: 0; padding: 8px 10px; text-align: right; }
-.kg-einheit { font-size: var(--fs-text); color: var(--text3); margin-left: -4px; }
+/* Feld samt „kg" so breit wie die Knoepfe rechts (94px) — die linke Kante steht in einer Flucht (v657). */
+.kg-huelle { display: flex; align-items: center; gap: 6px; width: 94px; flex-shrink: 0; }
+.kg-zeile .kg-feld { flex: 1; width: 0; min-width: 0; padding: 8px 6px; text-align: right; }
+.kg-einheit { font-size: var(--fs-text); color: var(--text3); }
 .form-select { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: calc(19px / var(--skala)); color: var(--text); width: 100%; -webkit-appearance: none; }
 
 /* ─── Detailansicht einer vergangenen Einheit (Zeitstrahl) ─── */
@@ -4452,8 +4457,8 @@ html.zl-an body.theme-overview { --sl-off: calc(var(--zl-h) + 6px); }
 }
 .zi-tag { text-align: center; font-size: var(--fs-text); font-weight: 600; color: var(--text3); white-space: nowrap; }
 .zi-tag.eng { font-size: var(--fs-etikett); }
-.zi-name { font-size: var(--fs-neben); font-weight: 600; color: var(--zi-f); text-align: right; white-space: nowrap; padding-right: 4px; }
-.zi-filter { border: none; background: none; padding: 0 4px 0 0; margin: 0; height: 30px; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zi-name { font-size: var(--fs-neben); font-weight: 600; color: var(--zi-f); text-align: center; white-space: nowrap; }
+.zi-filter { border: none; background: none; padding: 0; margin: 0; height: 30px; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .zi-filter:active { opacity: .6; }
 .zi-zelle { display: flex; justify-content: center; min-width: 0; }
 .zi-kreis, .zi-zelle .ppv-k-dot { width: min(30px, 100%); height: auto; aspect-ratio: 1; }
