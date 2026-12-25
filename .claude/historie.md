@@ -5309,3 +5309,9 @@ grep -n "fittrack-v" sw.js
   Farbblende der Knöpfe beim Tagwechsel entfernt (kein Tagwechsel mehr). GEMESSEN (Preset mobile und 957px,
   Testdaten): beide Übersichten, Zeitleiste, Ausklappen, Tagestipp, Wechsel hin und zurück, Einstellungen,
   Transparenz, Start mit laufender Session und ohne Daten; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v650 (25.12.2026, Leonard-Wunsch):** Karte „Diese Woche“ in der FitTrack-Übersicht; Stats-Seite des Plan-Tabs in
+  den Health-Tab „Stats“ verschoben (Schalter Gym/Laufen); „Ziele“ mit Puls/HRV/Schlaf/Sport statt Emojis. Die Umbenennung
+  „Training“ → „Sport“ an anderen Stellen ist NICHT gemacht, Leonard entscheidet anhand der Liste. GEMESSEN (Preset mobile
+  und 957px, Testdaten): drei Ansichten der Karte, beide Stats-Seiten, Zeitraum 2026 und 1M, Tipps auf PR, Session, Figur
+  und ⓘ, Ausklappen, Transparenz, ohne Gym Sessions, ohne Anmeldung; keine neuen Konsolenfehler. NICHT gesehen: iPhone,
+  Wischen, echte Daten.
