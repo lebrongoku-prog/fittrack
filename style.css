@@ -4468,6 +4468,7 @@ html.zl-an body.theme-overview { --sl-off: calc(var(--zl-h) + 6px); }
 .zi-tag.eng { font-size: var(--fs-etikett); }
 .zi-name { font-size: var(--fs-neben); font-weight: 600; color: var(--zi-f); text-align: center; white-space: nowrap; }
 .zi-filter { border: none; background: none; padding: 0; margin: 0; height: 30px; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zi-filter:active { opacity: .6; }
 .zi-zelle { display: flex; justify-content: center; min-width: 0; }
 .zi-kreis, .zi-zelle .ppv-k-dot { width: min(30px, 100%); height: auto; aspect-ratio: 1; }
 .zi-zelle .ppv-k-dot { overflow: hidden; }
@@ -4481,6 +4482,7 @@ html.zl-an body.theme-overview { --sl-off: calc(var(--zl-h) + 6px); }
 .zi-feld { grid-row: 1 / -1; align-self: stretch; margin: -6px 0; border-radius: 9.9px; background: var(--accent-bg); }
 .zi-raster > :not(.zi-feld, .zi-tipp) { position: relative; }
 .zi-tipp { grid-row: 1 / -1; align-self: stretch; z-index: 1; border: none; background: none; padding: 0; margin: -6px 0; border-radius: 9.9px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zi-tipp:active { background: rgba(15,23,42,.05); }
 .zi-tipp:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .zi-detail { padding-top: 10px; color: var(--txt); }
 .zi-detail .diagramm-fuss { margin: 0 6px; }

@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v660**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v661**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v650 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v651 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -612,7 +612,7 @@ Zeile einer dieser Gruppen, nicht als eigene Karte.
   Kein `animationend` als Auslöser verwenden.
 - Statusleiste bleibt `black-translucent`; oberes Polster aller Seiten = `--safe-t` + 8px. Den
   Zusatzabstand gegen den iOS-27-Schleier (`--schleier-t`, 20px) gibt es seit v623 nicht mehr.
-- Karten mit eigenem Scrollbereich und reine Formulare haben keine Tipp-Animation, ebenso „Ziele“ (v660, auch Tage und „Sport“).
+- Karten mit eigenem Scrollbereich und reine Formulare haben keine Tipp-Animation, ebenso „Ziele“ (v660; Tagesspalte und „Sport“ behalten ihre, v661).
 - Kein `backdrop-filter` auf dem Seitenschalter (dunkle Linie auf iOS).
 
 ---
@@ -652,13 +652,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v650) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v651) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v651 (25.12.2026, Leonard-Wunsch):** „Diese Woche“ so hoch wie „Heute“; „Stats“ auf breiten Bildschirmen (ab
-  1024px) einspaltig statt 2x2; Beschriftungen in „Ziele“ rechtsbündig; Wochenziel „Training“ heisst „Sport“ (nur Gruppe A der
-  Liste). GEMESSEN (375, 402, 957 und 1300px, Testdaten): beide Karten 91.6px in allen drei Ansichten und ohne Plan, Stats
-  Gym/Laufen je volle Breite, Transparenz; keine neuen Konsolenfehler. NICHT gesehen: iPhone, iPad, echte Daten.
 - **v652 (25.12.2026, Leonard-Wunsch):** Zeitleiste und ihre Auswahl wieder als Kapseln/Kreise wie vor `hcc-v263` (der
   Seitenschalter bleibt eckig); VO₂max ohne Ziellinie und Legende „Ziel“; Fusszeile „Schlafziel erreicht (7.5h)“, Wert aus
   `ZIELE.sleepTotal.ziel`. GEMESSEN (Preset mobile und 957px, Testdaten): Zeile auch bei 24M einzeilig; keine neuen
@@ -691,5 +687,7 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
 - **v660 (25.12.2026, Leonard-Wunsch):** Karte „Ziele“ ohne Tipp-Animation (Zucken der Karte, graues Aufblitzen der Spalte,
   Verblassen von „Sport“). GEMESSEN (Preset mobile, gedrückte Maustaste): keine Verformung, Tagestipp und Filter gehen weiter.
   NICHT gesehen: iPhone.
+- **v661 (25.12.2026, Leonard-Wunsch):** „Ziele“: graues Aufblitzen der Tagesspalte und Verblassen von „Sport“ wieder da, nur
+  das Zucken der Karte bleibt weg. GEMESSEN (Preset mobile, gedrückt). NICHT gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

@@ -5315,3 +5315,7 @@ grep -n "fittrack-v" sw.js
   und 957px, Testdaten): drei Ansichten der Karte, beide Stats-Seiten, Zeitraum 2026 und 1M, Tipps auf PR, Session, Figur
   und ⓘ, Ausklappen, Transparenz, ohne Gym Sessions, ohne Anmeldung; keine neuen Konsolenfehler. NICHT gesehen: iPhone,
   Wischen, echte Daten.
+- **v651 (25.12.2026, Leonard-Wunsch):** „Diese Woche“ so hoch wie „Heute“; „Stats“ auf breiten Bildschirmen (ab
+  1024px) einspaltig statt 2x2; Beschriftungen in „Ziele“ rechtsbündig; Wochenziel „Training“ heisst „Sport“ (nur Gruppe A der
+  Liste). GEMESSEN (375, 402, 957 und 1300px, Testdaten): beide Karten 91.6px in allen drei Ansichten und ohne Plan, Stats
+  Gym/Laufen je volle Breite, Transparenz; keine neuen Konsolenfehler. NICHT gesehen: iPhone, iPad, echte Daten.
