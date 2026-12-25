@@ -366,11 +366,6 @@ body.theme-workouts .ph-sub,
 body.theme-plans .ph-sub { color: rgba(255,255,255,0.78); }
 /* Sticky workout header background needs to be transparent so the gradient shows */
 body.theme-workouts #screen-workouts .ph { background: transparent; }
-/* History dropdown sits on the dark gradient – swap to glass look */
-body.theme-plans .hist-action-dd {
-  background: rgba(255,255,255,0.95); border-color: transparent;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-}
 
 /* ─── Scroll area ─── */
 /* #app ist ein reiner Layout-Wrapper ohne Scroll. Innen liegen:
@@ -501,8 +496,7 @@ html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Ü
 #screen-gymtage,
 #screen-wettkaempfe,
 #screen-lauf-favoriten,
-#screen-exercises,
-#screen-stats          { background: linear-gradient(135deg, #172554, #2563EB); }   /* v480, v512 */
+#screen-exercises      { background: linear-gradient(135deg, #172554, #2563EB); }   /* v480, v512 */
 
 /* ─── Bottom Nav ─── */
 #bottom-nav {
@@ -638,8 +632,6 @@ html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Ü
 .mehr-section > .hero-v2.abschnitt-karte, .mehr-section > .hero-heute.abschnitt-karte { padding: 14px; }
 .lauf-wochen-karte.abschnitt-karte { padding-top: 10px; }
 .lauf-wochen-karte.abschnitt-karte .lauf-wochenliste { padding-top: 4px; }   /* Platz fuer das Heute-Feld (ragt 4px ueber die Zeile) */
-.abschnitt-karte > .pr-list-v2 { padding: 0; margin: -12px 0; }
-.abschnitt-karte > #ov-recent-sessions-list { margin: -12px 0; }
 /* Laufende Gym Session: Name des Gymtags und Uhr stehen seit v587 wieder IN der Karte (siehe
    `renderWorkoutsScreen`), der Fortschrittsbalken darunter mit seinem normalen Abstand. */
 /* Ohne Abschnittskopf saesse die Karte direkt unter der Kopfzeile des Tabs — 8px Luft wie
@@ -932,6 +924,8 @@ body .abschnitt-kopf .rb-zu { color: #fff; }
 body .plan-card-v2 > * { margin-top: 0; padding-top: 0; }
 body .plan-card-v2 > * + * { margin-top: 10px; }
 body .plan-card-v2 > .ppv-head + .ppv-meta { margin-top: 4.4px; }
+/* „Diese Woche" der Übersicht: Beide / Gym / Laufen gleich hoch, damit beim Umschalten nichts springt. */
+#ov-woche .plan-card-v2 { min-height: 112.6px; }
 /* Tipp-Rueckmeldung fuer ALLE Karten (Leonard-Wunsch 28.08.2026) — dieselbe dezente
    Stauchung wie bei der Wochenplan-Karte. `transition` NUR auf transform, damit die
    Farbwechsel der Karten (z. B. erledigte Uebung) unveraendert bleiben. */
@@ -1160,13 +1154,12 @@ body .plan-card-v2 > .ppv-head + .ppv-meta { margin-top: 4.4px; }
 /* v480: Knoepfe rechts in den Vollbildseiten Gymtage/Wettkaempfe mittig zum Zurueck-Pfeil. */
 .plan-detail-ph .ph-actions { margin-top: 3px; }
 /* v517 (Leonard-Wunsch): Auf den Seiten hinter den Knoepfen oben rechts (Gymtage, Wettkaempfe,
-   Übungen, Stats) stehen Zurueck-Knopf, Titel und Knoepfe rechts MITTIG auf einer Linie. Vorher
+   Übungen) stehen Zurueck-Knopf, Titel und Knoepfe rechts MITTIG auf einer Linie. Vorher
    oben ausgerichtet — die Titelmitte lag 6.7px ueber der Knopfmitte. Die Detailansichten mit
    Unterzeile (Plan-, Gymtag-, Laufplan-Detail) bleiben oben ausgerichtet. */
 #screen-gymtage .plan-detail-ph,
 #screen-wettkaempfe .plan-detail-ph,
 #screen-exercises .plan-detail-ph,
-#screen-stats .plan-detail-ph,
 #screen-lauf-favoriten .plan-detail-ph,
 #screen-plan-detail .plan-detail-ph,
 #screen-runplan-detail .plan-detail-ph { align-items: center; }
@@ -1180,10 +1173,8 @@ body .plan-card-v2 > .ppv-head + .ppv-meta { margin-top: 4.4px; }
 #screen-gymtage .plan-detail-ph > .sheet-back-btn, #screen-gymtage .plan-detail-ph > .ph-actions,
 #screen-wettkaempfe .plan-detail-ph > .sheet-back-btn, #screen-wettkaempfe .plan-detail-ph > .ph-actions,
 #screen-exercises .plan-detail-ph > .sheet-back-btn, #screen-exercises .plan-detail-ph > .ph-actions,
-#screen-stats .plan-detail-ph > .sheet-back-btn,
 #screen-lauf-favoriten .plan-detail-ph > .sheet-back-btn { margin-top: 0; }
-/* Stats hat rechts keine 38px-Knoepfe — gleiche Kopfhoehe wie die anderen drei (16 + 38 + 8px). */
-#screen-stats .plan-detail-ph,
+/* Kein 38px-Knopf rechts — gleiche Kopfhoehe wie die anderen (16 + 38 + 8px). */
 #screen-lauf-favoriten .plan-detail-ph { min-height: 62px; }
 body.theme-plans .plan-detail-ph .sheet-back-btn { background: rgba(255,255,255,0.95); }
 body.theme-plans .plan-detail-ph .sheet-back-btn svg { stroke: var(--accent-dark); }
@@ -1955,6 +1946,16 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    mehr, sondern nur ihr Stueck des AUSSENRAHMENS — Gym oben + links, Lauf unten + rechts (zwei
    einseitige inset-Schatten). Die Diagonale faellt damit weg; der Dreiecks-`clip-path` der Haelfte
    bleibt und teilt die Ecken oben rechts/unten links sauber an der Schraege. */
+/* Karte „Diese Woche" der Übersicht (v650): Wochentage, darunter je Tag ein Zeichen. */
+.ppv-k-reihe { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; gap: 4.4px; }
+.ppv-k-labels { font-size: var(--fs-text); font-weight: 600; color: var(--text3); text-align: center; }
+body .plan-card-v2.ppv-kombi > .ppv-k-labels + .ppv-k-reihe { margin-top: 5px; }
+.ppv-k-col { display: flex; justify-content: center; min-width: 0; padding: 10.05px 0; border-radius: 9.9px; }
+.ppv-k-col.today { background: var(--accent-bg); }
+.ppv-k-col .ppv-k-dot { width: 36px; height: 36px; overflow: hidden; }
+.ppv-k-col .ppv-k-dot.hat { border-radius: 6px; }
+html.glas #ov-woche .ppv-k-labels { color: rgba(255,255,255,.75); }
+html.glas #ov-woche .ppv-k-col.today { background: rgba(255,255,255,.18); }
 /* Glas: wie im Kalender Gym 60-%-, Lauf 92-%-Weiss — sonst waeren die Haelften gleich. */
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-dot { background: rgba(255,255,255,.22); }
 html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .ppv-k-dot .kt.gym.erledigt  { background: rgba(255,255,255,.6); }
@@ -2259,24 +2260,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 /* ═══════════════════════════════════
    VERLAUF – Mockup v2
 ═══════════════════════════════════ */
-
-.hist-action-dd {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 8px 12px; border-radius: 12px;
-  background: var(--card); border: 1px solid var(--border);
-  font-size: var(--fs-neben); color: var(--accent); font-weight: 600;
-  cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: var(--shadow);
-}
-.hist-action-dd svg { width: 14px; height: 14px; }
-/* v629: Seit die Volumenentwicklung entfallen ist, steht die Zeitraum-Auswahl der Stats-Seite im
-   Kopf von „Volumen pro Muskelgruppe“ — dort wie die übrigen Angaben rechts im Abschnittskopf:
-   weiße Schrift ohne Fläche, Kalender-Symbol weg, Tippbereich per Polster/negativem Rand. */
-.abschnitt-kopf .hist-action-dd {
-  background: none !important; border: none; box-shadow: none !important; border-radius: 0;
-  padding: 8px 0; margin: -8px 0 -8px auto; gap: 3px; color: #fff; font-size: var(--fs-etikett); font-weight: 700;
-}
-.abschnitt-kopf .hist-action-dd svg { stroke: #fff !important; }
-.abschnitt-kopf .hist-action-dd svg:first-child { display: none; }
 .chart-card-v2 {
   margin: 0 12px 12px; background: var(--card); border-radius: 18px;
   box-shadow: var(--shadow); padding: 14px;
@@ -2305,10 +2288,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    statt sich zwischen die Buchstaben des Titels zu schieben. */
 .cal-stats { font-size: var(--fs-neben); color: var(--text3); white-space: nowrap; margin-left: auto; }
 .chart-card-v2-title { font-size: var(--fs-titel); font-weight: 700; }
-/* Muscle bars v2 (with icons + colors) */
-/* Liegt in einer `.chart-card-v2`, die bereits 14px polstert — seitlich also 0, sonst
-   staende der Inhalt 30px vom Kartenrand und damit weiter innen als der Titel darueber. */
-.muscle-bars-v2 { padding: 4px 0 8px; }
 
 /* ─── Zahlenblock ─── */
 .np-sheet { padding-bottom: calc(12px + var(--safe-b)); }
@@ -2354,36 +2333,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 .np-key:active { background: var(--border); transform: scale(.97); }
 .np-key-alt { font-size: calc(21px / var(--skala)); color: var(--text2); }
 .np-actions { padding: 12px 14px 0; }
-
-/* ─── Muskel-Landkarte ─── */
-/* Figuren links, Legende rechts daneben — so ist die Karte so hoch wie die
-   Volumenentwicklung, statt durch die untenliegende Legende deutlich hoeher zu werden
-   (Leonard-Wunsch 01.09.2026). */
-.mmap-body { display: flex; align-items: center; gap: 14px; width: 100%; }
-/* Die Figuren sind eingerueckt (`padding-left`): Das nimmt der Legende Breite weg, wodurch
-   Muskelname und Wert enger zusammenruecken (Leonard-Wunsch 01.09.2026). */
-/* Einzug links 2px statt 10px (21.09.2026): Mit 10px wurde „Schultern" in der Legende um 5px
-   abgeschnitten. Die Legende rueckt dadurch 8px nach links; Name und Wert stehen weiter nah
-   beieinander. */
-.mmap-figures { display: flex; justify-content: center; gap: 10px; padding: 6px 0 2px 2px; flex-shrink: 0; }
-.mmap-fig { display: flex; flex-direction: column; align-items: center; gap: 5px; }
-/* 84px ist praktisch das Maximum: Groesser fressen die beiden Figuren der Legende so viel
-   Breite weg, dass „Schultern" und der Wert daneben umbrechen. */
-.mmap-svg { width: 84px; height: auto; }
-/* Im Querformat streckt das Raster die Karte auf die Hoehe der PR-Karte daneben; der
-   Inhalt waechst mit und sitzt senkrecht mittig. */
-.muscle-card { display: flex; flex-direction: column; }
-.muscle-card > #muscle-bars { flex: 1; display: flex; align-items: center; }
-.mmap-cap { font-size: var(--fs-etikett); font-weight: 600; color: var(--text3); letter-spacing: .3px; }
-/* Eine Spalte neben den Figuren statt eines mehrspaltigen Rasters darunter. */
-.mmap-legend { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.mmap-legend-row { display: flex; align-items: center; gap: 7px; padding: 3px 0; }
-.mmap-legend-row.mmap-legend-off { opacity: .45; }
-.mmap-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
-.mmap-legend-name { flex: 1; min-width: 0; font-size: var(--fs-neben); color: var(--text2);
-  /* Notbremse bei ungewoehnlich breiten Werten: lieber „Schult…" als ein Name, der in den Wert laeuft. */
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mmap-legend-val { font-size: var(--fs-neben); font-weight: 600; color: var(--text); }
 
 /* ─── Laufen (Tab 5) ─── */
 .lauf-quelle { display: flex; align-items: center; gap: 12px; }
@@ -3336,39 +3285,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 .cal-head-right .cal-stats { margin-left: 0; }
 /* Die Legende `.cal-legend` ist mit der Lesehilfe `#modal-cal-info` entfallen (v521). */
 
-/* PR list v2 (with numbered colored circles) */
-/* Wie `.muscle-bars-v2`: Die umgebende Karte polstert schon, seitlich daher 0. */
-.pr-list-v2 { padding: 4px 0 8px; }
-.pr-v2-row {
-  display: grid; grid-template-columns: 36px 22px 1fr auto auto; gap: 10px;
-  align-items: center; padding: 12px 0;
-  border-bottom: 1px solid var(--border); cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
-.pr-v2-row:last-child { border-bottom: none; }
-.pr-v2-num {
-  width: 22px; height: 22px; border-radius: 50%; background: var(--border);
-  color: var(--text2); font-size: var(--fs-etikett); font-weight: 700;
-  display: flex; align-items: center; justify-content: center;
-}
-/* `color: var(--text)` ist noetig, obwohl die Karte die Variable im Glas-Modus auf Weiss
-   setzt: Eine Farbe wird als FERTIGER Wert vererbt. Ohne eigene Angabe erbt der Name die
-   am <body> ausgerechnete dunkle Farbe, und das Umdefinieren von --text auf der Karte
-   erreicht ihn gar nicht. */
-.pr-v2-name { font-size: var(--fs-text); font-weight: 600; color: var(--text); }
-/* Steigerung gegenüber der vorherigen Bestleistung — bewusst zurückgenommen, die
-   Bestleistung selbst steht hervorgehoben rechts. */
-.pr-v2-val { font-size: var(--fs-text); font-weight: 700; color: var(--green); }
-.pr-v2-arrow { color: var(--text3); font-size: var(--fs-betont); line-height: 1; }
-.sess-v2-row {
-  display: flex; align-items: center; gap: 12px; padding: 12px 0;
-  border-bottom: 1px solid var(--border); cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
-.sess-v2-row:last-child { border-bottom: none; }
-.sess-v2-info { flex: 1; min-width: 0; }
-.sess-v2-name { font-size: var(--fs-text); font-weight: 600; }
-.sess-v2-meta { font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; }
-.sess-v2-arrow { color: var(--text3); font-size: var(--fs-betont); }
-
 /* ═══════════════════════════════════
    ÜBUNGEN – Catalog tab
 ═══════════════════════════════════ */
@@ -3781,6 +3697,10 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 /* Folgt der Bottom-Nav, genau wie Laufanzeige und Satzpause (`setNavHidden`). */
 #seitenleiste.nav-hidden { bottom: calc(var(--safe-b) + 8px); }
 
+/* „Stats" im Bereich Health: über der Zeitleiste (v650). */
+#seitenleiste.ueber-zl { bottom: calc(var(--nav-h) + var(--safe-b) + var(--zl-h) + 12px); }
+#seitenleiste.ueber-zl.nav-hidden { bottom: calc(var(--safe-b) + var(--zl-h) + 14px); }
+
 /* AUFTAUCHEN VON UNTEN (Leonard-Wunsch 08.09.2026): Kommt man aus einem Tab OHNE
    Seitenleiste (Uebersicht, Vollbild-Overlays), faehrt sie vom unteren Bildschirmrand
    herein — dieselbe Bewegungsrichtung, mit der die Bottom-Nav ein- und ausgleitet.
@@ -3794,6 +3714,7 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    selbst, sobald die Klasse gesetzt wird. */
 #seitenleiste            { --sl-weg: calc(var(--sl-h) + var(--nav-h) + var(--safe-b) + 6px); }
 #seitenleiste.nav-hidden { --sl-weg: calc(var(--sl-h) + var(--safe-b) + 8px); }
+#seitenleiste.ueber-zl { --sl-weg: calc(var(--sl-h) + var(--nav-h) + var(--safe-b) + var(--zl-h) + 12px); }
 /* 0.3s — am 21.09.2026 kurz 0.2s und 0.25s, auf Leonards Wunsch („noch langsamer") zurueck.
    `SL_ANIM_MS` im JS muss zu `.sl-raus` passen. */
 #seitenleiste.sl-rein { animation: sl-auftauchen .3s cubic-bezier(0.2, 0.7, 0.2, 1); }
@@ -4029,18 +3950,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 .aex-v2.drop-target-above::before { top: -12px; }
 .aex-v2.drop-target-below::after { bottom: -12px; }
 
-/* Verlauf-Zeitraum-Dropdown-Optionen */
-.hist-range-option {
-  padding: 14px 16px; border-radius: 10px;
-  font-size: var(--fs-text); font-weight: 600; color: var(--text);
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
-  background: var(--card2); margin-bottom: 8px;
-  display: flex; align-items: center; justify-content: space-between;
-}
-.hist-range-option:active { transform: scale(.99); }
-.hist-range-option.active { background: var(--accent-bg); color: var(--accent-dark); border: 1.5px solid var(--accent); }
-.hist-range-option.active::after { content: '✓'; color: var(--accent); font-weight: 700; }
-
 /* ─── Skip-State auf Detail-Card (analog zum Done-State) ─── */
 .aex-v2.skipped {
   background: var(--card2);
@@ -4201,6 +4110,7 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
   #screen-overview.active > #ov-ziele,
   #screen-overview.active > .hcc-teil,
   #screen-overview.active > #ov-rueckblick,
+  #screen-overview.active > #ov-woche,
   #screen-overview.active > #ov-diese-woche { grid-column: 1 / -1; }
   /* Das Wochenraster nutzt die VOLLE Breite (Leonard-Wunsch 07.09.2026). Eine erste Fassung
      kappte es bei 480px, weil die Marken sonst weit auseinanderstehen — Leonard will die
@@ -4258,23 +4168,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
   #wo-view-laufen > #wo-lauf-hero { grid-column: 1 / -1; }   /* v448: ohne Wochenplan-Karte */
   #wo-view-laufen > .chart-card-v2, #wo-view-laufen > .mehr-section { grid-column: 1 / -1; }
 
-  /* STATS — Volumenentwicklung und Volumen pro Muskelgruppe teilen sich die erste Zeile
-     (Leonard-Wunsch 01.09.2026). Ohne `align-items` bleibt die Grid-Vorgabe `stretch`, und
-     beide Karten sind dadurch automatisch gleich hoch. Die uebrigen Karten darunter behalten
-     die volle Breite. */
-  #ex-view-stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 0;
-    align-content: start;
-  }
-  #ex-view-stats > *:nth-child(1) { grid-column: 1; }
-  #ex-view-stats > *:nth-child(2) { grid-column: 2; }
-  #ex-view-stats > *:nth-child(n+3) { grid-column: 1 / -1; }
-  /* v570: Die Abschnitte strecken sich im Grid, die Karte darin fuellt den Rest. */
-  #ex-view-stats > .mehr-section { display: flex; flex-direction: column; }
-  #ex-view-stats > .mehr-section > .abschnitt-karte { flex: 1; }
-
   /* WORKOUTS — Übungs-Liste 2-spaltig, SPALTENWEISE gefuellt (1-2-3-4 links, 5-6-7-8
      rechts) statt zeilenweise (1-3-5-7 links). Dafuer braucht das Grid die Zeilenzahl:
      `--ex-rows` wird beim Rendern als Inline-Variable gesetzt (ceil(Anzahl/2)) und ist
@@ -4300,7 +4193,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
   #screen-wettkaempfe.active,
   #screen-lauf-favoriten.active,
   #screen-exercises.active,
-  #screen-stats.active,
   #screen-runplan-detail.active,
   #screen-plan-detail.active { display: block; }
   /* Plan-Detail nutzt das gleiche Theme wie Plans-Liste (Amber). Die mehr-section-Logik mit
@@ -4498,7 +4390,6 @@ input, select, textarea { font-size: calc(19px / var(--skala)) !important; }
 .liste-fig { width: 40px; height: 40px; border-radius: 9px; }
 .sheet-item.mit-fig { justify-content: flex-start; gap: 12px; }
 .sheet-item.schon-drin { opacity: .5; cursor: default; }
-.pr-v2-row.mit-fig { grid-template-columns: 22px 40px 1fr auto auto; }
 .sum-pr-row { align-items: center; }
 .figur-sub { font-size: var(--fs-neben); color: var(--text3); margin: -4px 0 10px; }
 .figur-buehne { display: block; width: 100%; height: 300px; border-radius: 14px;
@@ -4574,18 +4465,18 @@ body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleis
 #rest-bar.show ~ #zeitleiste { --zl-off: var(--nav-h); }
 html.zl-an body.theme-overview { --sl-off: calc(var(--zl-h) + 6px); }
 
-/* Karte „Ziele": Symbol | sieben Tage (bzw. Abschnitte des Zeitraums). Kreise und Quadrate 30px (v646,
+/* Karte „Ziele": Bezeichnung | sieben Tage (bzw. Abschnitte des Zeitraums). Kreise und Quadrate 30px (v646,
    Leonard-Wunsch: kleiner, mehr Abstand; vorher 36px). */
 .zi-karte.abschnitt-karte { padding: 14px 8px; }
 .zi-raster {
   --zi-aus: #DCE2EA; --zi-leer: #F1F4F8;
   position: relative; display: grid; align-items: center; row-gap: 10px;
-  grid-template-columns: 28px repeat(var(--zi-n, 7), minmax(0, 1fr));
+  grid-template-columns: 44px repeat(var(--zi-n, 7), minmax(0, 1fr));
   grid-template-rows: auto repeat(4, minmax(30px, auto));
 }
 .zi-tag { text-align: center; font-size: var(--fs-text); font-weight: 600; color: var(--text3); white-space: nowrap; }
 .zi-tag.eng { font-size: var(--fs-etikett); }
-.zi-ic { font-size: calc(21px / var(--skala)); line-height: 1; text-align: center; }
+.zi-name { font-size: var(--fs-neben); font-weight: 600; color: var(--text2); text-align: left; white-space: nowrap; }
 .zi-filter { border: none; background: none; padding: 0; margin: 0; height: 30px; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .zi-filter:active { opacity: .6; }
 .zi-zelle { display: flex; justify-content: center; min-width: 0; }

@@ -5254,3 +5254,10 @@ grep -n "fittrack-v" sw.js
   Rahmen, eingeschleustes Skript blockiert, Import-Adresse erreichbar, fremde gesperrt, Update-Knopf lädt
   beide Welten neu, Start ohne Netz, Transparenzmodus. NICHT gesehen: iPhone, echte Google-Anmeldung,
   Wegräumen des alten Service Workers.
+- **v640 (23.12.2026, Leonard: „Ja, beginnen“, Etappe 3):** Eine Google-Anmeldung und eine
+  Einstellungsseite für beide Welten; die Einstellungen der Health-Welt samt Verlaufs-Wache sind entfernt.
+  Eine erneuerte Anmeldung holt eine stehen gebliebene Sicherung nach. GEMESSEN (Preset mobile und 957px,
+  Google nachgestellt): Anmelden, Abbrechen, Recht abgewählt, abgewiesener Zugang (401), Sicherung
+  einschalten, Gesundheitsdaten „Schon aktuell“/„Laden fehlgeschlagen“/erstes Laden, Zahnrad hin und
+  zurück; keine neuen Konsolenfehler. iPhone-Test
+  mit echter Anmeldung durch Leonard bestanden (23.12.2026).

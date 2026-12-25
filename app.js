@@ -825,8 +825,8 @@ let currentScreen = 'overview';
 
 // Drei Haupt-Tabs. „Mehr" (Sicherung, Import/Export, Diagnose) ist kein Tab mehr, sondern
 // ein Overlay hinter dem Zahnrad in der Übersicht — es wird selten und nie im Training gebraucht.
-// Seit v512 (04.11.2026, Leonard-Wunsch) ist auch „Übungen" kein Tab mehr: Katalog und Stats sind
-// Vollbildseiten hinter zwei Knoepfen auf der Seite „Gymplan" (`OVERLAY_SCREENS`).
+// Seit v512 (04.11.2026, Leonard-Wunsch) ist auch „Übungen" kein Tab mehr: Der Katalog ist
+// eine Vollbildseite hinter einem Knopf auf der Seite „Gymplan" (`OVERLAY_SCREENS`), Stats steht seit v650 in Health.
 // Seit v645 folgen auf die Übersicht je nach Bereichsschalter andere Tabs (`weltWechseln`): im Bereich
 // Health Herz, Schlaf und Stats. Sie liegen zu dritt in EINEM Rahmen (`#screen-health`, drei Seiten breit),
 // gewischt wird aber nur hier im Tab-Scroller (v646).
@@ -948,12 +948,9 @@ const OVERLAY_SCREENS = {
   // v512: der fruehere Tab „Übungen" — Katalog (Name bleibt 'exercises', viele Stellen fragen
   // `currentScreen === 'exercises'`) und Stats, beide hinter Knoepfen auf „Gymplan".
   'exercises':      'screen-exercises',
-  'stats':          'screen-stats',
 };
 function openUebungenSeite()   { showScreen('exercises'); }
 function closeUebungenSeite()  { showScreen('plans'); }
-function openStatsSeite()      { showScreen('stats'); }
-function closeStatsSeite()     { showScreen('plans'); }
 function openGymtageSeite()    { showScreen('gymtage'); }
 function closeGymtageSeite()   { showScreen('plans'); }
 function openWettkampfSeite()  { showScreen('wettkaempfe'); }
@@ -973,7 +970,6 @@ function _seiteZeichnen(name) {
   else if (name === 'mehr') renderMehr();
   else if (name === 'gymtage') renderLibDays();
   else if (name === 'wettkaempfe') { syncWkAnsichtBtn(); renderWettkaempfe(); }
-  else if (name === 'stats') renderStatsPage();
   else if (name === 'lauf-favoriten') renderLaufFavoriten();
 }
 
@@ -984,7 +980,7 @@ function _applyTabState(name) {
   if (navEl) navEl.classList.add('active');
 
   // Body-Theme: plan-detail UND day-detail teilen sich Theme + Akzentfarbe mit der Plans-Liste (Amber).
-  const themeName = ['plan-detail', 'day-detail', 'runplan-detail', 'gymtage', 'wettkaempfe', 'lauf-favoriten', 'exercises', 'stats'].includes(name) ? 'plans' : name;
+  const themeName = ['plan-detail', 'day-detail', 'runplan-detail', 'gymtage', 'wettkaempfe', 'lauf-favoriten', 'exercises'].includes(name) ? 'plans' : name;
   document.body.className = 'theme-' + themeName;
   // _applyTabState wird bei Tableisten-Klick + initialem App-Start aufgerufen —
   // dort ist KEIN Crossfade gewuenscht (sofortiger Wechsel). Beim Swipe-Snap
@@ -1099,20 +1095,20 @@ function renderOverview() {
 
   // ─ Karte „Ziele" mit der Trainingswoche ─ (siehe `renderZiele`)
   renderZiele();
-  // ─ Liste „Diese Woche" unter der Herocard ─ (siehe `renderUebersichtWoche`)
+  // ─ Karte „Diese Woche" ─ (siehe `renderOvWoche`)
+  renderOvWoche();
+  // ─ „Heute" samt Tageszeilen ─ (siehe `renderUebersichtWoche`)
   renderUebersichtWoche();
 
   // ─ Trainingskalender (ganzes Kalenderjahr) ─
-  // Wird hier gerendert, nicht in renderStatsPage: die Auswertungen liegen seit dem
-  // Umbau im Übungen-Tab, der Kalender bleibt in der Übersicht.
   renderTrainingCalendar();
 
 }
 
 // ─── Karte „Ziele" der Übersicht von Health (v645, Leonard-Wahl „Variante C") ───────
-// Vier Zeilen: ❤️ Ruhepuls, 💙 HRV, 🌙 Schlaf (Werte aus dem Rahmen `health/`, `hccUebersicht.ziele()`) und
-// 💪🏼 Training (laufende Woche aus Plan und Sessions, `_kombiTage`). Zeitraum = Zeitleiste unten.
-// Das 💪🏼 ist der Filter Trainings-/Gym-/Laufwoche, der bis v644 im Titel der Karte „Trainingswoche" lag;
+// Vier Zeilen: Puls, HRV, Schlaf (Werte aus dem Rahmen `health/`, `hccUebersicht.ziele()`) und
+// Sport (laufende Woche aus Plan und Sessions, `_kombiTage`). Zeitraum = Zeitleiste unten.
+// „Sport" (seit v650 Worte statt Emojis) ist der Filter Trainings-/Gym-/Laufwoche, der bis v644 im Titel der Karte „Trainingswoche" lag;
 // er gilt nur für diese Karte. BEWUSST nicht gespeichert.
 let _wochenFilter = 'beide';
 const _WOCHEN_FILTER_TITEL = { beide: 'Trainingswoche', gym: 'Gymwoche', lauf: 'Laufwoche' };
@@ -1288,14 +1284,55 @@ function _kombiTage() {
 // Ein Tag als Zeichen: eine Sportart fuellt das Quadrat, beide teilen es DIAGONAL (oben links Gym, unten
 // rechts Lauf); gefuellt = absolviert, Umriss = geplant, verschoben = hellgraues Quadrat, nichts = rund.
 function _kombiZeichen(g, l) {
-  if (_wochenFilter === 'lauf') g = '';
-  if (_wochenFilter === 'gym') l = '';
   const teil = (sport, z) => (z && z !== 'verschoben') ? `<i class="kt ${sport} ${z}"></i>` : '';
   return `<span class="ppv-k-dot${g || l ? ' hat' : ''}${g && l ? ' geteilt' : ''}">${teil('gym', g)}${teil('lauf', l)}</span>`;
 }
 
+// ─── Karte „Diese Woche" der Übersicht von FitTrack (v650, Leonard-Wunsch; bis v644 „Trainingswoche") ───
+// Je Wochentag ein Zeichen: beide Sportarten zusammen, nur der Gymplan oder nur der Laufplan (dann mit
+// „Woche N / M"). Ein Tipp auf den Titel schaltet weiter. Eigener Filter, unabhängig von der Karte „Ziele";
+// BEWUSST nicht gespeichert.
+let _ovWochenFilter = 'beide';
+const _OV_WOCHEN_TITEL = { beide: 'Diese Woche', gym: 'Diese Woche · Gym', lauf: 'Diese Woche · Laufen' };
+function toggleOvWochenFilter() {
+  _ovWochenFilter = _ovWochenFilter === 'beide' ? 'gym' : _ovWochenFilter === 'gym' ? 'lauf' : 'beide';
+  const huelle = document.getElementById('ov-woche');
+  _neuZeichnenEinblenden('ov-woche', huelle, () => huelle ? [...huelle.querySelectorAll('.plan-card-v2 > *')] : [], renderOvWoche);
+}
+function renderOvWoche() {
+  const el = document.getElementById('ov-woche');
+  if (!el) return;
+  const heute = (new Date().getDay() + 6) % 7;
+  if (_ovWochenFilter === 'gym') {
+    const p = getActivePlan();
+    el.innerHTML = p ? buildPlanCard(p, false, false, true, true)
+      : `<div class="plan-card-v2" onclick="setPlansView('plans');wischeZuTab('plans')" style="cursor:pointer">
+          <div class="ppv-name" style="color:var(--text2)">Kein aktiver Gymplan</div>
+          <div class="ppv-meta">Tippe, um einen Plan anzulegen oder zu aktivieren.</div>
+        </div>`;
+  } else if (_ovWochenFilter === 'lauf') {
+    el.innerHTML = buildRunPlanCard(runPlanAktiv() ? false : null);
+  } else {
+    el.innerHTML = `<div class="plan-card-v2 ppv-kombi karte-inert">
+      <div class="ppv-k-reihe ppv-k-labels">${WOCHENTAGE_KURZ.map(l => `<span>${l}</span>`).join('')}</div>
+      <div class="ppv-k-reihe">${_kombiTage().map((t, i) =>
+        `<div class="ppv-k-col${i === heute ? ' today' : ''}">${_kombiZeichen(t.g, t.l)}</div>`).join('')}</div>
+    </div>`;
+  }
+  const karte = el.querySelector('.plan-card-v2');
+  karte.querySelector(':scope > .ppv-head')?.remove();   // Planname: Der Titel steht über der Karte
+  const titel = document.createElement('button');
+  titel.type = 'button';
+  titel.className = 'cal-filter-btn';
+  titel.textContent = _OV_WOCHEN_TITEL[_ovWochenFilter];
+  titel.setAttribute('aria-label', titel.textContent + ' – zwischen Gym, Laufen und beidem umschalten');
+  titel.onclick = toggleOvWochenFilter;
+  karte.prepend(titel);
+  _alsAbschnitt(karte, titel);
+}
+
 const ZIELE_CACHE_KEY = 'ft_ziele_cache';   // reine Anzeige, nicht in der Sicherung
-const ZIELE_ZEILEN = [['restHR', '❤️', 'Ruhepuls'], ['hrv', '💙', 'HRV'], ['sleepTotal', '🌙', 'Schlaf']];
+const ZIELE_ZEILEN = [['restHR', 'Puls'], ['hrv', 'HRV'], ['sleepTotal', 'Schlaf']];
 let _zieleSpalte = null;      // aufgeklappte Spalte ausserhalb der laufenden Woche
 function _hcc() { try { return _healthRahmen()?.contentWindow?.hccUebersicht || null; } catch { return null; } }
 function _zieleModell() {
@@ -1334,7 +1371,7 @@ function renderZiele(bewegen) {
   if (kombi && m.training) kombi.forEach((t, i) => { if (m.training[i].gym) t.g = 'erledigt'; if (m.training[i].lauf) t.l = 'erledigt'; });
   const training = !woche ? punkte(5, m.training, 'zi-training zi-train')
     : spalten.map((s, i) => { const t = kombi ? kombi[i] : { g: m.training[i].gym ? 'erledigt' : '', l: m.training[i].lauf ? 'erledigt' : '' };
-        return `<span class="zi-zelle zi-training" style="${platz(5, i)}">${_kombiZeichen(t.g, t.l)}</span>`; }).join('');
+        return `<span class="zi-zelle zi-training" style="${platz(5, i)}">${_kombiZeichen(_wochenFilter === 'lauf' ? '' : t.g, _wochenFilter === 'gym' ? '' : t.l)}</span>`; }).join('');
   const felder = spalten.map((s, i) => {
     const an = i === wahl, h = woche && s.key === heute;
     return an || h ? `<span class="zi-feld" style="grid-column:${i + 2}"></span>` : '';
@@ -1354,8 +1391,8 @@ function renderZiele(bewegen) {
     <div class="chart-card-v2 abschnitt-karte zi-karte">
       <div class="zi-raster" style="--zi-n:${n}">
         ${felder}${spalten.map((s, i) => `<span class="zi-tag${n > 7 ? ' eng' : ''}" style="${platz(1, i)}">${escapeHtml(s.label)}</span>`).join('')}
-        ${ZIELE_ZEILEN.map(([k, ic, name], z) => `<span class="zi-ic" style="grid-area:${z + 2}/1" role="img" aria-label="${name}">${ic}</span>${punkte(z + 2, m[k], 'zi-' + k)}`).join('')}
-        <button type="button" class="zi-ic zi-filter" style="grid-area:5/1" onclick="toggleWochenFilter()" aria-label="${filter} – zwischen Gym, Läufen und beidem umschalten">💪🏼</button>${training}
+        ${ZIELE_ZEILEN.map(([k, name], z) => `<span class="zi-name" style="grid-area:${z + 2}/1">${name}</span>${punkte(z + 2, m[k], 'zi-' + k)}`).join('')}
+        <button type="button" class="zi-name zi-filter" style="grid-area:5/1" onclick="toggleWochenFilter()" aria-label="Sport, ${filter} – zwischen Gym, Läufen und beidem umschalten">Sport</button>${training}
         ${tipps}
       </div>
       ${d ? `<div class="zi-detail">${d}</div>` : ''}
@@ -1407,31 +1444,42 @@ function maybePromptBackup() {
   }, 900);
 }
 
-// Die drei letzten Einheiten als Einstieg in die Detailansicht. Steht seit dem
-// 20.08.2026 auf der Stats-Seite des Uebungen-Tabs, nicht mehr auf der Uebersicht.
-function renderRecentSessions() {
-  const container = document.getElementById('ov-recent-sessions-list');
-  if (!container) return;
-  const ws = DB.getWorkouts()
-    .slice(0, 3);
-  if (!ws.length) {
-    container.innerHTML = '<p style="font-size:var(--fs-neben);color:var(--text3);padding:8px 0;text-align:center;margin:0">Noch keine Gym Sessions</p>';
-    return;
-  }
-  // Tagname vergangener Sessions aus dem GLOBALEN Tag-Store auflösen (nicht aus dem aktiven
-  // Plan / DEFAULT-Fallback) — robust, da der Tag in irgendeinem Plan oder nur in der Bibliothek
-  // liegen kann. Fällt sonst auf den gespeicherten Snapshot-Namen zurück.
-  const allDays = DB.getTrainingDays();
-  container.innerHTML = ws.map((w, i) => {
-    const dayName = _einheitName(w, allDays);
-    return `<div class="sess-v2-row" onclick="showHistDetail(${i})">
+// ─── Gym-Karten im Tab „Stats" von Health (v650, Leonard-Wunsch; vorher eigene Seite im Plan-Tab) ───
+// FitTrack liefert die Inhalte, `health/app.js` setzt sie in seine Karten (`ftGymKarten`). KEIN `onclick`: Die
+// Schutzregel (CSP) des Rahmens verbietet es. Tipp-Ziele tragen `data-ft`, der Rahmen ruft damit `statsTipp`.
+// `imZeitraum(tag)` = Zeitleiste; gilt nur für die Muskelgruppen, Bestleistungen und letzte Sessions zeigen alles.
+let _statsSeite = 'gym';
+function statsSeiteLesen() { return _statsSeite; }
+function setStatsSeite(k) {
+  if (k === _statsSeite) return;
+  _statsSeite = k;
+  seitenleisteAktualisieren();
+  try { _healthRahmen()?.contentWindow?.hccStats?.seite(k); } catch (e) { console.warn('[Stats]', e); }
+}
+function statsGymTeile(imZeitraum) {
+  const ws = DB.getWorkouts();
+  const leer = t => `<p class="ft-leer">${t}</p>`;
+  const auswahl = imZeitraum ? ws.filter(w => imZeitraum(_dayKeyOf(w.startTs))) : ws;
+  const prs = getAllPRs().slice(0, 10);
+  // Tagname aus dem GLOBALEN Tag-Store — der Tag kann in irgendeinem Plan oder nur in der Bibliothek liegen.
+  const tage = DB.getTrainingDays();
+  return {
+    muskeln: muskelKarteHTML(calcMuscleVolume(auswahl)) || leer(ws.length ? 'Keine Gym Sessions im Zeitraum' : 'Noch keine Gym Sessions'),
+    prs: prs.map((pr, i) => prHTML(pr, i + 1)).join('') || leer('Noch keine Bestleistungen'),
+    sessions: ws.slice(0, 3).map((w, i) => `<div class="sess-v2-row" data-ft="session" data-nr="${i}" role="button">
       <div class="sess-v2-info">
-        <div class="sess-v2-name">${pd(escapeHtml(dayName))}</div>
+        <div class="sess-v2-name">${pd(escapeHtml(_einheitName(w, tage)))}</div>
         <div class="sess-v2-meta">${fmtDateShort(w.startTs)} • ${fmtDur(w.duration)}</div>
       </div>
       <div class="sess-v2-arrow">›</div>
-    </div>`;
-  }).join('');
+    </div>`).join('') || leer('Noch keine Gym Sessions'),
+  };
+}
+function statsTipp(d) {
+  if (d.ft === 'session') showHistDetail(+d.nr);
+  else if (d.ft === 'pr') showHistDetailForEx(d.id, +d.ts || 0);
+  else if (d.ft === 'figur') oeffneFigur(d.ex);
+  else if (d.ft === 'info') openModal('modal-muscle-info');
 }
 
 // Keep the active-session timer running across tabs (but not while paused).
@@ -4306,57 +4354,6 @@ function discardWorkout() {
 // ═══════════════════════════════════════════════
 // SCREEN: VERLAUF
 // ═══════════════════════════════════════════════
-
-let histRangeDays = 30;
-
-function openHistRangeDropdown() {
-  // aktive Auswahl visuell markieren
-  document.querySelectorAll('.hist-range-option').forEach(opt => {
-    const v = parseInt(opt.dataset.value);
-    opt.classList.toggle('active', v === histRangeDays);
-  });
-  openModal('modal-hist-range');
-}
-function setHistRange(days) {
-  histRangeDays = days;
-  const label = days === 365 ? '1 Jahr' : `${days} Tage`;
-  document.getElementById('hist-range-label').textContent = label;
-  closeModal('modal-hist-range');
-  renderStatsPage();
-}
-
-function filterWorkoutsByRange(ws, days) {
-  const cutoff = Date.now() - days * TAG_MS;
-  return ws.filter(w => w.startTs >= cutoff);
-}
-
-// Rendert die Stats-Karten (Muskelgruppen-Volumen, Letzte Gym Sessions, PRs).
-// Wird aus renderOverview aufgerufen — der frühere Verlauf-Tab existiert nicht mehr.
-function renderStatsPage() {
-  const allWs = DB.getWorkouts();
-  const ws = filterWorkoutsByRange(allWs, histRangeDays);
-
-  // ── Volumen pro Muskelgruppe ── (die Volumenentwicklung ist seit v629 entfallen;
-  // das Volumen steht als Verlauf in der Health-Welt, Tab Training)
-  const volEl = document.getElementById('muscle-bars');
-  if (volEl) {
-    if (ws.length) renderMuscleMap(calcMuscleVolume(ws), volEl);
-    else volEl.innerHTML = '<p style="font-size:var(--fs-neben);color:var(--text3);text-align:center;padding:8px 0">Noch keine Daten</p>';
-  }
-
-  // ── Karte 3: Letzte Einheiten ──
-  renderRecentSessions();
-
-  // ── Karte 4: PR-Liste ──
-  const prEl = document.getElementById('hist-pr-list');
-  if (prEl) {
-    const prs = getAllPRs();
-    prEl.innerHTML = prs.length
-      ? prs.slice(0,10).map((pr, idx) => prHTML(pr, idx+1)).join('')
-      : '<p style="font-size:var(--fs-neben);color:var(--text3);text-align:center;padding:8px 0">Noch keine PRs</p>';
-  }
-
-}
 
 // ═══════════════════════════════════════════════════════════════════
 //  LAUFEN
@@ -7693,7 +7690,6 @@ function _laufplanDeckt(key) {
 // Muskel-Landkarte: zwei Silhouetten (vorne/hinten), deren Regionen nach Volumenanteil
 // eingefärbt sind. Ersetzt die frühere Balkenliste — Ungleichgewichte sieht man als Bild
 // schneller als in einer Rangliste. Die Zahlen stehen darunter als Legende.
-// (Hieß früher renderMuscleBars; die Klassen .muscle-bars-v2 im Markup stammen noch daher.)
 // Vorne: Schultern, Brust, Bizeps, Bauch, Oberschenkel. Hinten: Rücken, Trizeps, Waden.
 function muscleMapSvg(vol, maxVol) {
   // Anteil → Deckkraft der Muskelfarbe (0 = unbenutzt, grau)
@@ -7746,13 +7742,10 @@ function muscleMapSvg(vol, maxVol) {
   </div>`;
 }
 
-function renderMuscleMap(vol, container) {
+function muskelKarteHTML(vol) {   // '' ohne Volumen
   const values = MUSCLE_ORDER.map(m => vol[m] || 0);
   const maxVol = Math.max(0, ...values);
-  if (!maxVol) {
-    container.innerHTML = '<p style="font-size:var(--fs-neben);color:var(--text3);text-align:center;padding:8px 0">Noch keine Daten</p>';
-    return;
-  }
+  if (!maxVol) return '';
   const legend = MUSCLE_ORDER.map(m => {
     const v = vol[m] || 0;
     const dim = v ? '' : ' mmap-legend-off';
@@ -7765,7 +7758,7 @@ function renderMuscleMap(vol, container) {
   // Figuren links, Legende rechts daneben (Leonard-Wunsch 01.09.2026) — vorher stand die
   // Legende UNTER den Figuren, wodurch die Karte deutlich hoeher war als die
   // Volumenentwicklung daneben.
-  container.innerHTML = `<div class="mmap-body">${muscleMapSvg(vol, maxVol)}<div class="mmap-legend">${legend}</div></div>`;
+  return `<div class="mmap-body">${muscleMapSvg(vol, maxVol)}<div class="mmap-legend">${legend}</div></div>`;
 }
 
 function getAllPRs() {
@@ -7797,9 +7790,9 @@ function prHTML(pr, number) {
   const valColor = muscleColor(muscleKey);
   // Unter dem Namen steht nichts mehr: Die Steigerung „(+5 kg)" fiel am 04.10.2026, der
   // Verlauf „45 → 50 kg" am 23.10.2026 (v459, beides Leonard-Wunsch).
-  return `<div class="pr-v2-row mit-fig" style="--mc:${valColor}" onclick="showHistDetailForEx('${pr.exId}', ${pr.date || 0})">
+  return `<div class="pr-v2-row mit-fig" style="--mc:${valColor}" data-ft="pr" data-id="${escapeHtml(pr.exId)}" data-ts="${pr.date || 0}" role="button">
     <div class="pr-v2-num">${num}</div>
-    ${figKleinHTML(pr.exId, 'liste-fig')}
+    ${figKleinHTML(pr.exId, 'liste-fig', true)}
     <div>
       <div class="pr-v2-name">${escapeHtml(pr.name)}</div>
     </div>
@@ -8911,7 +8904,6 @@ function renderPlansScreen() {
   // v480: Knopf „Gymtage" nur auf „Gymplan", Pokal „Wettkämpfe" nur auf „Laufplan".
   zeige(document.getElementById('plans-gymtage-btn'), plansViewMode === 'plans');
   zeige(document.getElementById('plans-uebungen-btn'), plansViewMode === 'plans');   // v512
-  zeige(document.getElementById('plans-stats-btn'), plansViewMode === 'plans');
   zeige(document.getElementById('plans-races-btn'), plansViewMode === 'runplans');
   zeige(document.getElementById('plans-favs-btn'), plansViewMode === 'runplans');   // v535
   const seite = PLANS_SEITEN[plansViewMode] || PLANS_SEITEN.plans;
@@ -10041,7 +10033,7 @@ function renderExercises() {
   figKatalogEinrichten();   // v597: Strichmaennchen je Zeile
 }
 
-// Katalog der Übungen (v512 eine Vollbildseite; die Stats haben ihre eigene, `renderStatsPage`).
+// Katalog der Übungen (v512 eine Vollbildseite).
 // ═══════════════════════════════════════════════
 // STRICHMAENNCHEN IM UEBUNGSKATALOG (v597, Leonard-Wahl „Stil B, Variante A")
 // ═══════════════════════════════════════════════
@@ -10886,7 +10878,9 @@ function _figSchleife(ts) {
   // sichtbar ist (im Bild laut IntersectionObserver und nicht in einem verborgenen Fenster).
   const blatt = !document.getElementById('modal-figur')?.classList.contains('hidden');
   const zeigen = [];
-  _figSichtbar.forEach(el => { if (!el.isConnected) { _figSichtbar.delete(el); return; } if (el.getClientRects().length) zeigen.push(el); });
+  _figSichtbar.forEach(el => { if (!el.isConnected) { _figSichtbar.delete(el); return; } 
+    if (el.ownerDocument !== document && currentScreen !== 'training') return;   // Rahmen gerade nicht zu sehen
+    if (el.getClientRects().length) zeigen.push(el); });
   if (!zeigen.length) return;
   if (ts - _figZuletzt >= 33) {
     const dt = Math.min(ts - _figZuletzt, 100);
@@ -10905,9 +10899,14 @@ function figStart() { if (!_figRaf) { _figZuletzt = performance.now(); _figRaf =
 // v611 (Leonard-Wahl „A, Abzeichen oben links"): Kleine Figur fuer JEDE Stelle mit einer Uebung.
 // `figKleinHTML` liefert nur die leere Huelle; eingerichtet wird sie von selbst (`_figAutoEinrichten`
 // beobachtet das Dokument), damit kein Renderer sich darum kuemmern muss. Tipp → grosses Blatt.
-function figKleinHTML(exId, cls) {
+// `imRahmen`: für die Health-Welt, dort ohne `onclick` (siehe `statsTipp`), eingerichtet über `figurenEinrichten`.
+function figKleinHTML(exId, cls, imRahmen) {
   return `<svg class="ex-fig${cls ? ' ' + cls : ''}" data-ex="${exId}" viewBox="${FIG_VIEWBOX}" role="button" aria-label="Bewegung ansehen"
-    onclick="event.stopPropagation();oeffneFigur('${exId}')" onpointerdown="event.stopPropagation()"></svg>`;
+    ${imRahmen ? 'data-ft="figur"' : `onclick="event.stopPropagation();oeffneFigur('${exId}')" onpointerdown="event.stopPropagation()"`}></svg>`;
+}
+function figurenEinrichten(wurzel) {
+  wurzel.querySelectorAll('svg.ex-fig[data-ex]').forEach(svg => _figEinrichten(svg, false));
+  figStart();
 }
 const _figAusschnittSpeicher = new Map();
 function _figEinrichten(svg, neu) {
@@ -13268,6 +13267,10 @@ const SEITEN_LEISTE = {
   plans:     { seiten: () => Object.keys(PLANS_SEITEN).map(k => [k, PLANS_SEITEN[k].schalter]),
                aktiv:  () => plansViewMode,
                setzen: (k) => setPlansView(k) },
+  // „Stats" im Bereich Health (v650): schaltet die Seite im Rahmen um.
+  training:  { seiten: () => [['gym', 'Gym'], ['laufen', 'Laufen']],
+               aktiv:  () => _statsSeite,
+               setzen: (k) => setStatsSeite(k) },
 };
 
 let _slPassiv = false;   // Schalter geschrumpft?
@@ -13352,6 +13355,7 @@ function seitenleisteAktualisieren(ziel) {
   // Beim Abtauchen bleibt sie stehen, bis die Bewegung durch ist (siehe oben).
   if (tab) document.documentElement.classList.add('sl-an');
   if (!tab) return;
+  el.classList.toggle('ueber-zl', tabName === 'training');   // über der Zeitleiste
 
   const seiten = tab.seiten();
   const jetzt  = tab.aktiv();
@@ -13904,7 +13908,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initOverlayEdgeSwipe('screen-wettkaempfe', closeWettkampfSeite);
   initOverlayEdgeSwipe('screen-lauf-favoriten', closeLaufFavoriten);
   initOverlayEdgeSwipe('screen-exercises', closeUebungenSeite);
-  initOverlayEdgeSwipe('screen-stats', closeStatsSeite);
 });
 
 // Edge-Swipe-Back fuer Plan-Detail-Overlay.
@@ -14112,7 +14115,8 @@ function healthTableiste(aus) {
 function _healthSeiteMelden(name) {
   // Auch ohne Daten (Anmeldebild) – `hccUebersicht` gibt es dann noch nicht.
   const wurzel = _healthRahmen()?.contentDocument?.documentElement;
-  if (wurzel) wurzel.style.setProperty('--tab-i', Math.max(0, TABS_HEALTH.indexOf(name) - 1));
+  if (wurzel) { wurzel.style.setProperty('--tab-i', Math.max(0, TABS_HEALTH.indexOf(name) - 1)); wurzel.dataset.tab = name; }
+  if (name === 'training') figStart();   // Figuren der Bestleistungen
   const h = _hcc();
   if (!h) return;
   try { if (name !== 'overview' && TABS_HEALTH.includes(name)) h.zeigen(name); else h.verlassen(); } catch (e) { console.warn('[Health]', e); }

@@ -109,6 +109,81 @@ const META_BLATT = 'Meta';
 const REFRESH_URL      = 'https://script.google.com/macros/s/AKfycbyN4HSh5ai3ZBpCkGjuxHVlE0IagpLtUT-gyLgzRfAXZT4wPahzRJUbZTMvUiaT0djA/exec';
 
 let accessToken = null, tokenExpiry = 0;
+// ── SEITEN IM TAB „STATS" (v650, Leonard-Wunsch) ──
+// „Gym" (Volumen, dazu die Karten aus FitTrack) und „Laufen" (Strecke, Pace, VO₂max, Einblicke). Umgeschaltet
+// wird mit FitTracks Seitenschalter (`setStatsSeite` dort). Steht hier oben, weil „Gym" auch ohne
+// Gesundheitsdaten zu sehen ist – dann läuft der Rest dieser Datei nicht (`statsOhneDaten`).
+let _statsSeite = EINGEBETTET ? window.parent.statsSeiteLesen() : 'laufen';
+window.hccStats = { seite: k => {
+  if (k === _statsSeite) return;
+  _statsSeite = k;
+  if (_gestartet) _gestartet.statsSeite(); else statsOhneDaten();
+} };
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ft]');
+  if (t && EINGEBETTET) window.parent.statsTipp({ ...t.dataset });
+});
+window.addEventListener('storage', e => {   // danach zieht der Listener bei `fitTrackGymTage` nach
+  if (!_gestartet && ['ft_workouts', 'ft_exercises', 'ft_trainingdays'].includes(e.key)) statsOhneDaten();
+});
+// Drei Karten aus FitTrack. `imZeitraum(tag)` = Zeitleiste, leer = alles.
+function ftGymKarten(imZeitraum) {
+  if (!EINGEBETTET) return '';
+  let t;
+  try { t = window.parent.statsGymTeile(imZeitraum); } catch (e) { console.warn('[Stats] Karten aus FitTrack fehlen:', e); return ''; }
+  return `<div class="chart-card ft-karte${imZeitraum ? ' mit-zeitraum' : ''}">
+      <div class="chart-head"><h3>Volumen pro Muskelgruppe</h3><button type="button" class="ft-info" data-ft="info" aria-label="Wie ist diese Auswertung zu lesen?">i</button></div>
+      ${t.muskeln}
+    </div>
+    <div class="chart-card ft-karte"><h3>PRs &amp; Bestleistungen</h3><div class="ft-liste">${t.prs}</div></div>
+    <div class="chart-card ft-karte"><h3>Letzte Gym Sessions</h3><div class="ft-liste">${t.sessions}</div></div>`;
+}
+// Kartentitel über die Karte setzen – Erklärung bei „KARTENTITEL ÜBER DER KARTE".
+function _kartenTitelAussen(root) {
+  root.querySelectorAll('.chart-card, .rec-card').forEach(karte => {
+    if (karte.parentElement && karte.parentElement.classList.contains('hcc-abschnitt')) return;
+    if (karte.closest('.overlay-screen')) return;
+    let titel = null;
+    if (karte.matches('.chart-card')) titel = karte.querySelector(':scope > .chart-head') || karte.querySelector(':scope > h3');
+    else titel = karte.querySelector(':scope > .rec-title');
+    if (!titel) return;
+    const abschnitt = document.createElement('div');
+    abschnitt.className = 'hcc-abschnitt';
+    const kopf = document.createElement('div');
+    kopf.className = 'hcc-abschnitt-kopf';
+    karte.before(abschnitt);
+    abschnitt.append(kopf, karte);
+    kopf.append(titel);
+    // Legende rechts neben den Titel (17.12.2026, Leonard-Wunsch), Zeitraum bzw. Bezug
+    // ganz nach rechts. Reicht der Platz nicht, kürzt die CSS die Legendentexte („…").
+    const legende = karte.matches('.chart-card') && karte.querySelector(':scope > .chart-legend');
+    if (legende) {
+      kopf.append(legende);
+      // Kurze Einträge („Ø", „HRV", „REM") werden nie gekürzt — sie verlören sonst ihren Sinn.
+      legende.querySelectorAll('.cl-item').forEach(i => i.classList.toggle('kurz', i.textContent.trim().length <= 3));
+    }
+    kopf.querySelectorAll(':scope > :is(h3, .chart-head, .rec-title) :is(.filter-titel, .scope-badge)')
+      .forEach(el => kopf.append(el));
+  });
+}
+function ftFiguren() {
+  if (EINGEBETTET) try { window.parent.figurenEinrichten(document.getElementById('screen-training')); } catch (e) { console.warn('[Stats]', e); }
+}
+function statsOhneDaten() {
+  if (!EINGEBETTET) return;
+  const h = document.documentElement, ft = window.parent.document.documentElement;
+  h.classList.toggle('nur-gym', _statsSeite === 'gym');
+  if (_statsSeite !== 'gym') return;
+  ['glas', 'glas-voll'].forEach(k => h.classList.toggle(k, ft.classList.contains(k)));
+  const el = document.getElementById('screen-training');
+  el.innerHTML = `<div class="pg-banner"><h1 class="pg-banner-symbol" aria-label="Stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13c2-4 5-4 7 0s5 4 7 0 4-2 4-2"/></svg></h1></div>${ftGymKarten()}`;
+  _kartenTitelAussen(el);
+  ftFiguren();
+}
+if (EINGEBETTET) document.getElementById('screen-training').addEventListener('click', e => {
+  if (!_gestartet && !e.target.closest('[data-ft]')) window.parent.healthTableiste();   // sonst `initScrollHideNav`
+});
+
 let _gestartet = null;   // Zugriffe von FitTrack auf die laufende Seite; null, solange nichts angezeigt wird
 // **Nur Lesen.** Die App schreibt nirgends mehr ins Sheet – mit dem Laufplan ist der
 // einzige Schreibweg entfallen. Der weitergehende Scope `…/spreadsheets` waere jetzt
@@ -334,11 +409,13 @@ function fehlerZeigen(meldung) {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('err-screen').style.display = 'flex';
   document.getElementById('err-txt').textContent = meldung;
+  statsOhneDaten();
   anFitTrack({ fittrack: 'lade-ergebnis', ok: false, text: meldung });
 }
 function anmeldungZeigen() {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
+  statsOhneDaten();
   anFitTrack({ fittrack: 'lade-ergebnis', ok: false, text: 'Anmeldung nötig' });
 }
 
@@ -3552,7 +3629,8 @@ function diagrammWischen() {
 const AUSKLAPP = Object.fromEntries(Object.keys(_weitereOffen).map(tab => [tab, {
   titel: 'Weitere Auswertungen',
   offen: () => _weitereOffen[tab],
-  um:    () => { _weitereOffen[tab] = !_weitereOffen[tab]; }
+  um:    () => { _weitereOffen[tab] = !_weitereOffen[tab]; },
+  sichtbar: () => tab !== 'training' || _statsSeite === 'laufen'   // auf „Gym" gibt es nichts aufzuklappen
 }]));
 
 // ── Schlaf ─────────────────────────────────────────────
@@ -3861,7 +3939,8 @@ window.addEventListener('storage', e => {
   _gymTage = null;
   clearTimeout(_gymNeuTimer);
   _gymNeuTimer = setTimeout(() => {
-    if (!allData.length || !workoutSheetReady) return;
+    if (!allData.length) return;
+    if (_statsSeite === 'laufen' && !workoutSheetReady) return;
     _renderTab('overview');
     _renderTab('training');
   }, 400);
@@ -3872,7 +3951,7 @@ async function pgTraining() {
   // 1) Auf den Abschluss des Workout-Ladevorgangs warten – begrenzt, damit ein
   //    fehlgeschlagener Abruf nicht in einem dauerhaften Ladezustand endet.
   //    Muss VOR der Auswertung stehen: sonst würde mit noch leerem workoutData gerechnet.
-  if(!workoutSheetReady){
+  if(!workoutSheetReady && _statsSeite === 'laufen'){
     document.getElementById("screen-training").innerHTML=`<div style="display:flex;align-items:center;justify-content:center;gap:.6rem;height:180px;color:var(--txt3);font-size:.88rem">⏳ Workout-Daten werden geladen…</div>`;
     await _awaitWorkoutSheet(10000);
   }
@@ -3880,8 +3959,9 @@ async function pgTraining() {
   return mitZeitstand('training', _statsBauen);
 }
 function _statsBauen() {
-  const D=filtered();
-  const woProblem = !workoutSheetReady
+  const D=filtered(), gym=_statsSeite==='gym';
+  // „Gym" lebt von FitTracks Daten und braucht das Workout-Sheet nicht.
+  const woProblem = gym ? null : !workoutSheetReady
     ? 'Die Workout-Daten konnten nicht rechtzeitig geladen werden.'
     : workoutLoadError;
   if(woProblem){
@@ -4010,9 +4090,9 @@ function _statsBauen() {
     <div class="field-hint" style="margin-top:.4rem">Quelle: <code>Workout Data</code>-Google-Sheet · erwartete Spalten: <code>Date</code> <code>Type</code> <code>Duration (min)</code> <code>Distance (km)</code> <code>Avg HR</code> <code>Speed (km/h)</code></div>
   </div>`;
 
-  const vo2 = vo2Abschnitt(D);
+  const vo2 = gym ? null : vo2Abschnitt(D);
 
-  document.getElementById("screen-training").innerHTML=`
+  document.getElementById("screen-training").innerHTML=gym?`${pgBanner('Stats')}${gymKarte}${ftGymKarten(_imZeitraum())}`:`
     ${pgBanner('Stats')}
       <div class="chart-card">
         <h3>Laufstrecke</h3>
@@ -4029,7 +4109,6 @@ function _statsBauen() {
           + (distWkndAvg!=null ? statZeile(`Ø Wochenende (Sa–So)`, `${zahl(distWkndAvg,1)} km`) : ''))}
         </div>
       </div>
-      ${gymKarte}
 
     <div class="chart-card">
       <h3>Pace pro Training</h3>
@@ -4046,6 +4125,7 @@ function _statsBauen() {
     ${!hasAny?noDataCard:''}
     ${vo2.html}
     ${hasAny && _weitereOffen.training ? einblickeHTML(trainingsInsights(), true) : ''}`;
+  if (gym) ftFiguren();
 
 
   // ── Laufstrecke ──
@@ -4136,7 +4216,16 @@ function _statsBauen() {
           ticks:{...achseY.ticks,callback:v=>fmtPace(v)}}}}});
   }
 
-  vo2.zeichnen();
+  vo2?.zeichnen();
+}
+// Liegt ein Tag im gezeigten Zeitraum? Am neuesten Stand nach hinten offen: Eine Session von heute soll
+// zählen, auch wenn die Gesundheitsdaten erst bis gestern reichen.
+function _imZeitraum() {
+  if (istYoY()) { const mm = referenceDate.slice(5, 7); return d => d.slice(5, 7) === mm; }
+  const w = is7D() ? weekDays7() : null, mw = w ? { s: w[0], e: w[6] } : moWindow();
+  if (!mw) return null;
+  const letzter = allData[allData.length - 1].date, bis = mw.e >= letzter ? '9999' : mw.e;
+  return d => d >= mw.s && d <= bis;
 }
 
 // ── Trainings-Einblicke (auf Wunsch, 18.09.2026) ─────────────────────────────
@@ -5224,7 +5313,8 @@ function _zeitleisteFuellen(el) {
 // jederzeit erreichbar bleiben — sie ist das einzige Bedienelement fuer den Zeitraum.
 let _zlPassiv = false;
 
-function zeitleistePassiv(ja) {
+function zeitleistePassiv(ja, nurLeiste) {
+  if (EINGEBETTET && ja && !nurLeiste && currentScreen === 'training') window.parent.seitenleistePassiv(true);   // der Seitenschalter darüber
   if (_zlPassiv === !!ja) return;   // nichts tun, wenn der Zustand schon stimmt
   _zlPassiv = !!ja;
   zlAlle().forEach(el => el.classList.toggle('passiv', _zlPassiv));
@@ -5284,7 +5374,7 @@ function _zeitraumEinsetzen(name) {
   const screenEl = tabScreen(name);
   if (!screenEl) return;
   screenEl.querySelectorAll('.chart-card').forEach(card => {
-    if (!card.querySelector('canvas')) return;         // nur echte Diagramm-Karten
+    if (!card.querySelector('canvas') && !card.classList.contains('mit-zeitraum')) return;   // nur, was der Zeitleiste folgt
     // Steht der Titel schon über der Karte (`_kartenTitelAussen`), kommt der Zeitraum dorthin.
     const kopf = card.parentElement && card.parentElement.classList.contains('hcc-abschnitt')
       ? card.parentElement.querySelector(':scope > .hcc-abschnitt-kopf') : null;
@@ -5302,33 +5392,7 @@ function _zeitraumEinsetzen(name) {
 // Tipp für die Datenbeschriftung hängen an der Delegation und laufen weiter). 
 // Läuft nach jedem Tab-Aufbau und über einen MutationObserver auch nach Teil-Neuzeichnungen
 // (Tagesdetail der Ziele, Aufklappen). Bereits umgebaute Karten werden übersprungen.
-function _kartenTitelAussen(root) {
-  root.querySelectorAll('.chart-card, .rec-card').forEach(karte => {
-    if (karte.parentElement && karte.parentElement.classList.contains('hcc-abschnitt')) return;
-    if (karte.closest('.overlay-screen')) return;
-    let titel = null;
-    if (karte.matches('.chart-card')) titel = karte.querySelector(':scope > .chart-head') || karte.querySelector(':scope > h3');
-    else titel = karte.querySelector(':scope > .rec-title');
-    if (!titel) return;
-    const abschnitt = document.createElement('div');
-    abschnitt.className = 'hcc-abschnitt';
-    const kopf = document.createElement('div');
-    kopf.className = 'hcc-abschnitt-kopf';
-    karte.before(abschnitt);
-    abschnitt.append(kopf, karte);
-    kopf.append(titel);
-    // Legende rechts neben den Titel (17.12.2026, Leonard-Wunsch), Zeitraum bzw. Bezug
-    // ganz nach rechts. Reicht der Platz nicht, kürzt die CSS die Legendentexte („…").
-    const legende = karte.matches('.chart-card') && karte.querySelector(':scope > .chart-legend');
-    if (legende) {
-      kopf.append(legende);
-      // Kurze Einträge („Ø", „HRV", „REM") werden nie gekürzt — sie verlören sonst ihren Sinn.
-      legende.querySelectorAll('.cl-item').forEach(i => i.classList.toggle('kurz', i.textContent.trim().length <= 3));
-    }
-    kopf.querySelectorAll(':scope > :is(h3, .chart-head, .rec-title) :is(.filter-titel, .scope-badge)')
-      .forEach(el => kopf.append(el));
-  });
-}
+// `_kartenTitelAussen` steht oben bei „SEITEN IM TAB STATS", damit es auch ohne Gesundheitsdaten da ist.
 (() => {
   const ziel = document.getElementById('tab-container');
   if (!ziel || !window.MutationObserver) return;
@@ -5721,7 +5785,7 @@ function initScrollHideNav() {
   if (_tapContainer) _tapContainer.addEventListener('click', (e) => {
     // Alles, was selbst etwas auslöst, ausnehmen: Bedienelemente, Diagramme (Markierung),
     // Kartentitel (Datenbeschriftung) und Tooltip-Anker.
-    if (e.target.closest('button, a, input, select, textarea, label, canvas, .chart-card h3, .hcc-abschnitt-kopf h3, [data-tag], ' + TT_TAP_SELECTOR)) return;
+    if (e.target.closest('button, a, input, select, textarea, label, canvas, .chart-card h3, .hcc-abschnitt-kopf h3, [data-tag], [data-ft], ' + TT_TAP_SELECTOR)) return;
     navAusblenden(nav, EINGEBETTET ? undefined : !nav.classList.contains('nav-hidden'));
   });
 }
@@ -5884,7 +5948,7 @@ document.body.addEventListener('click', (e) => {
 // Per Delegation auf document.body, weil die Seiten bei jedem Neuaufbau per
 // innerHTML ersetzt werden.
 // FitTracks Übersicht: ein Tipp ausserhalb der Teile dieser App schickt die Zeitleiste in den passiven Modus.
-if (EINGEBETTET) OV_DOC.addEventListener('click', e => { if (e.target.closest && !e.target.closest(OV_TEILE)) zeitleistePassiv(true); }, { signal: OV_SIGNAL.signal });
+if (EINGEBETTET) OV_DOC.addEventListener('click', e => { if (e.target.closest && !e.target.closest(OV_TEILE)) zeitleistePassiv(true, true); }, { signal: OV_SIGNAL.signal });
 lauschen('click', (e) => {
   const t = e.target;
   // Tipp auf den Kartentitel schaltet die Datenbeschriftungen ALLER Diagramme um.
@@ -6349,6 +6413,15 @@ _prerenderTabs(ALLE_TABS);
 if (_startAusCache) hintergrundLaden();
 
 _gestartet = {
+  statsSeite: () => {
+    const el = document.getElementById('screen-training');
+    el.scrollTop = 0;
+    Promise.resolve(_renderTab('training')).then(() => {
+      if (!bewegungAus()) [...el.children].slice(1).forEach(k => k.animate && k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' }));
+    });
+    _renderedTabs.add('training');
+    zeitleisteAktualisieren();
+  },
   stand: standSenden,
   laden: refreshData,
   // FitTrack hat die Laufdaten aktualisiert und schickt die ganze Tabelle mit. `_lastLoadTs` bleibt:

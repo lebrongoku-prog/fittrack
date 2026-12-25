@@ -601,3 +601,76 @@ html.glas .nav-btn.active svg  { stroke: #fff; color: #fff; }
 html.glas .nav-btn.active span { color: #fff; }
 /* Hinweisfenster nie breiter als EINE der drei Seiten. */
 html.eingebettet :is(.debt-tt, .info-tt) { max-width: calc(100vw / 3 - 24px); }
+
+/* ═══ GYM-KARTEN AUS FITTRACK (v650) ═══
+   Seite „Gym" im Tab Stats, Inhalte aus FitTracks `statsGymTeile` (app.js dort), Karten aus `ftGymKarten` hier.
+   Die Regeln kamen mit der Seite aus FitTracks style.css und nutzen dessen Variablennamen. */
+.ft-karte > * { --text: var(--txt); --text2: var(--txt2); --text3: var(--txt3); --card2: #F1F5F9; }
+html.glas .ft-karte > * { --card2: rgba(255,255,255,.14); }
+.ft-karte > .ft-liste { margin: -12px 0; }
+.ft-leer { font-size: var(--fs-neben); color: var(--txt3); text-align: center; margin: 0; padding: 8px 0; }
+.ft-liste > .ft-leer { padding: 20px 0; }
+.ex-fig { width: 40px; height: 40px; flex: none; border-radius: 9px; background: var(--card2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ex-fig:active { opacity: .7; }
+.ft-info { width: 19px; height: 19px; flex: none; padding: 0; border: none; border-radius: 50%; background: rgba(255,255,255,.22); color: #fff; font: 700 var(--fs-etikett)/1 Georgia, serif; cursor: pointer; }
+/* ─── Muskel-Landkarte ─── */
+/* Figuren links, Legende rechts daneben — so ist die Karte so hoch wie die
+   Volumenentwicklung, statt durch die untenliegende Legende deutlich hoeher zu werden
+   (Leonard-Wunsch 01.09.2026). */
+.mmap-body { display: flex; align-items: center; gap: 14px; width: 100%; }
+/* Die Figuren sind eingerueckt (`padding-left`): Das nimmt der Legende Breite weg, wodurch
+   Muskelname und Wert enger zusammenruecken (Leonard-Wunsch 01.09.2026). */
+/* Einzug links 2px statt 10px (21.09.2026): Mit 10px wurde „Schultern" in der Legende um 5px
+   abgeschnitten. Die Legende rueckt dadurch 8px nach links; Name und Wert stehen weiter nah
+   beieinander. */
+.mmap-figures { display: flex; justify-content: center; gap: 10px; padding: 6px 0 2px 2px; flex-shrink: 0; }
+.mmap-fig { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+/* 62px (v650, vorher 84): Seit der 115-%-Anzeige kürzte die Legende sonst jeden Namen. */
+.mmap-svg { width: 62px; height: auto; }
+.mmap-cap { font-size: var(--fs-etikett); font-weight: 600; color: var(--text3); letter-spacing: .3px; }
+/* Eine Spalte neben den Figuren statt eines mehrspaltigen Rasters darunter. */
+.mmap-legend { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mmap-legend-row { display: flex; align-items: center; gap: 7px; padding: 3px 0; }
+.mmap-legend-row.mmap-legend-off { opacity: .45; }
+.mmap-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+.mmap-legend-name { flex: 1; min-width: 0; font-size: var(--fs-neben); color: var(--text2);
+  /* Notbremse bei ungewoehnlich breiten Werten: lieber „Schult…" als ein Name, der in den Wert laeuft. */
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmap-legend-val { font-size: var(--fs-neben); font-weight: 600; color: var(--text); }
+
+/* PR list v2 (with numbered colored circles) */
+.pr-v2-row {
+  display: grid; grid-template-columns: 22px 40px 1fr auto auto; gap: 10px;
+  align-items: center; padding: 12px 0;
+  border-bottom: 1px solid var(--border); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.pr-v2-row:last-child { border-bottom: none; }
+.pr-v2-num {
+  width: 22px; height: 22px; border-radius: 50%; background: var(--border);
+  color: var(--text2); font-size: var(--fs-etikett); font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+/* `color: var(--text)` ist noetig, obwohl die Karte die Variable im Glas-Modus auf Weiss
+   setzt: Eine Farbe wird als FERTIGER Wert vererbt. Ohne eigene Angabe erbt der Name die
+   am <body> ausgerechnete dunkle Farbe, und das Umdefinieren von --text auf der Karte
+   erreicht ihn gar nicht. */
+.pr-v2-name { font-size: var(--fs-text); font-weight: 600; color: var(--text); }
+/* Steigerung gegenüber der vorherigen Bestleistung — bewusst zurückgenommen, die
+   Bestleistung selbst steht hervorgehoben rechts. */
+.pr-v2-val { font-size: var(--fs-text); font-weight: 700; color: var(--green); }
+.pr-v2-arrow { color: var(--text3); font-size: var(--fs-betont); line-height: 1; }
+.sess-v2-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 0;
+  border-bottom: 1px solid var(--border); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.sess-v2-row:last-child { border-bottom: none; }
+.sess-v2-info { flex: 1; min-width: 0; }
+.sess-v2-name { font-size: var(--fs-text); font-weight: 600; }
+.sess-v2-meta { font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; }
+.sess-v2-arrow { color: var(--text3); font-size: var(--fs-betont); }
+
+
+/* Platz für den Seitenschalter Gym/Laufen über der Zeitleiste (FitTracks `--sl-h` + 6px). */
+html.eingebettet #screen-training { padding-bottom: calc(var(--nav-h) + var(--zeit-h) + var(--safe-b) + 61px); }
+/* Ohne Gesundheitsdaten (nicht angemeldet): Die Seite „Gym" zeigt FitTracks Karten statt des Anmeldebilds. */
+html.nur-gym[data-tab="training"] .overlay-screen { display: none !important; }

@@ -94,7 +94,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
   zeichnet) · ausgeklappt „Zielerreichung“ und Muster.
   **Herz:** Ruhepuls & HRV · Ruhepuls-, HRV-, Herz-Kreislauf-Einordnung · Einblicke.
   **Schlaf:** Schlafdauer · Verteilung · Schlafschuld · Schlafphasen · Einblicke.
-  **Stats** (bis v642 „Training“, intern weiter `training`): Laufstrecke · Trainingsvolumen · Pace · VO₂max · Einblicke. Reihenfolge ist
+  **Stats** (bis v642 „Training“, intern weiter `training`), seit v650 zwei Seiten (`_statsSeite`, `window.hccStats.seite`): Gym = Trainingsvolumen + drei Karten aus FitTrack (`ftGymKarten`), Laufen = Laufstrecke · Pace · VO₂max · Einblicke. Reihenfolge ist
   Leonards Festlegung.
 - **Trainingsziel (v645):** 3 Trainingstage je Woche Mo–So, ab dem dritten gilt es für alle Tage der Woche.
   `istTrainingstag(d)` = Gym oder Lauf (`trainingsArt`), aus Workout-Blatt oder FitTrack, je Tag einmal. Die Einblicke rechnen weiter nur mit dem Workout-Blatt.
