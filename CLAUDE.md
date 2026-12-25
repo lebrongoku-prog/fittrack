@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v653**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v654**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v643 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v644 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -338,7 +338,7 @@ grep -n "fittrack-v" sw.js
   `statsTipp`. Nur Muskelgruppen und Trainingsvolumen folgen dem Zeitraum. Die Gym-Seite geht auch ohne Anmeldung
   (`statsOhneDaten`; was dort gebraucht wird, muss in `health/app.js` VOR der großen IIFE stehen). Figuren im Rahmen laufen nur
   bei offenem Tab (`figurenEinrichten`). Der Schalter liegt über der Zeitleiste (`.ueber-zl`) und wird mit ihr passiv.
-- **Karte „Ziele“** (`renderZiele`): Zeilen Puls · HRV · Schlaf · Sport (v650, vorher Emojis; rechtsbündig seit v651), Kreise 30px (v646), seitlich
+- **Karte „Ziele“** (`renderZiele`): Zeilen Puls · HRV · Schlaf · Sport (v650, vorher Emojis; rechtsbündig seit v651, in der Farbe ihrer Kreise `--zi-f` seit v654), Kreise 30px (v646), seitlich
   8px Polster. Trainingszeile der laufenden Woche aus `_kombiTage` (Plan und Sessions), vergangene Wochen nur
   Absolviertes, ab 1M Füllkreise. „Sport“ = Filter Trainings-/Gym-/Laufwoche (seit v649 nur für diese Karte). Tipp auf
   einen Tag klappt seine Werte auf (künftige Tage reagieren nicht), „Heute“ folgt ihm seit v649 nicht mehr. Ohne
@@ -641,13 +641,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v643) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v644) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v644 (23.12.2026, Leonard-Wunsch):** „Stats“ springt bei JEDEM Öffnen auf „Y“ (vorher nur beim
-  App-Start). Zurückgesetzt wird beim Verlassen des Tabs, neu gebaut im Hintergrund
-  (`statsZuruecksetzen`). GEMESSEN (Preset mobile): nach 1M + Blättern, YoY und Einzeljahr jeweils wieder
-  „Y“, die anderen Tabs behalten ihren Zeitraum; keine Fehler. NICHT gesehen: iPhone, Wischen.
 - **v645 (23.12.2026, Leonard-Wahl „Variante C“ mit eigenen Vorgaben):** Eine gemeinsame Übersicht: Ziele ·
   Heute · Trainingskalender, ausklappbar Zielerreichung und Muster, Zeitleiste immer sichtbar; Trainingsziel je
   Kalenderwoche; Schalter wechselt nur noch die folgenden Tabs. Entfallen: Karte „Trainingswoche“, eigene
@@ -693,5 +689,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
 - **v653 (25.12.2026, Leonard-Wunsch):** „Volumen pro Muskelgruppe“: Legende nur so breit wie nötig (Name nah am Wert),
   Figuren teilen sich den Rest; PR-Werte brechen nicht mehr um. GEMESSEN (375, 430, 1300px, Testdaten): nichts gekürzt,
   auch mit „140.4 t“; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v654 (25.12.2026, Leonard-Wunsch):** Beschriftungen in „Ziele“ in ihren Farben (Rot, Blau, Violett; Sport Orange wie in
+  „Zielerreichung“). GEMESSEN (Preset mobile, Testdaten): alle drei Transparenzstufen; keine neuen Konsolenfehler. NICHT
+  gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

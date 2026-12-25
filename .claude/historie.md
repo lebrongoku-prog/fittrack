@@ -5277,3 +5277,7 @@ grep -n "fittrack-v" sw.js
   mobile und 957px): Schalter in beiden Welten auf den Pixel gleich, mit und ohne Tableiste; Filter,
   Blättern und YoY in „Stats“ ändern die anderen Tabs nicht und umgekehrt; Einstellungen hin und zurück,
   Anmeldeseite; keine neuen Konsolenfehler. NICHT gesehen: iPhone, Wischen.
+- **v644 (23.12.2026, Leonard-Wunsch):** „Stats“ springt bei JEDEM Öffnen auf „Y“ (vorher nur beim
+  App-Start). Zurückgesetzt wird beim Verlassen des Tabs, neu gebaut im Hintergrund
+  (`statsZuruecksetzen`). GEMESSEN (Preset mobile): nach 1M + Blättern, YoY und Einzeljahr jeweils wieder
+  „Y“, die anderen Tabs behalten ihren Zeitraum; keine Fehler. NICHT gesehen: iPhone, Wischen.

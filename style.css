@@ -4482,7 +4482,7 @@ html.zl-an body.theme-overview { --sl-off: calc(var(--zl-h) + 6px); }
 }
 .zi-tag { text-align: center; font-size: var(--fs-text); font-weight: 600; color: var(--text3); white-space: nowrap; }
 .zi-tag.eng { font-size: var(--fs-etikett); }
-.zi-name { font-size: var(--fs-neben); font-weight: 600; color: var(--text2); text-align: right; white-space: nowrap; padding-right: 4px; }
+.zi-name { font-size: var(--fs-neben); font-weight: 600; color: var(--zi-f); text-align: right; white-space: nowrap; padding-right: 4px; }
 .zi-filter { border: none; background: none; padding: 0 4px 0 0; margin: 0; height: 30px; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .zi-filter:active { opacity: .6; }
 .zi-zelle { display: flex; justify-content: center; min-width: 0; }

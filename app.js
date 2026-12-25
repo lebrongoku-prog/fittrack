@@ -1391,8 +1391,8 @@ function renderZiele(bewegen) {
     <div class="chart-card-v2 abschnitt-karte zi-karte">
       <div class="zi-raster" style="--zi-n:${n}">
         ${felder}${spalten.map((s, i) => `<span class="zi-tag${n > 7 ? ' eng' : ''}" style="${platz(1, i)}">${escapeHtml(s.label)}</span>`).join('')}
-        ${ZIELE_ZEILEN.map(([k, name], z) => `<span class="zi-name" style="grid-area:${z + 2}/1">${name}</span>${punkte(z + 2, m[k], 'zi-' + k)}`).join('')}
-        <button type="button" class="zi-name zi-filter" style="grid-area:5/1" onclick="toggleWochenFilter()" aria-label="Sport, ${filter} – zwischen Gym, Läufen und beidem umschalten">Sport</button>${training}
+        ${ZIELE_ZEILEN.map(([k, name], z) => `<span class="zi-name zi-${k}" style="grid-area:${z + 2}/1">${name}</span>${punkte(z + 2, m[k], 'zi-' + k)}`).join('')}
+        <button type="button" class="zi-name zi-filter zi-train" style="grid-area:5/1" onclick="toggleWochenFilter()" aria-label="Sport, ${filter} – zwischen Gym, Läufen und beidem umschalten">Sport</button>${training}
         ${tipps}
       </div>
       ${d ? `<div class="zi-detail">${d}</div>` : ''}
