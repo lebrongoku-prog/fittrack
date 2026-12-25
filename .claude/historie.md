@@ -5247,3 +5247,10 @@ grep -n "fittrack-v" sw.js
   Mitternacht als „geplant“ (Umriss), erst danach rot „nicht trainiert“/„nicht gelaufen“ — wie in
   „Diese Woche“. GEMESSEN (Preset mobile): gestern verpasst, heute und morgen geplant, je Gym und
   Lauf; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v639 (23.12.2026, Leonard: „starte die nächste Etappe“, nutzt HCC nur über FitTrack):** Health-Welt ins
+  Projekt geholt (`health/`), gemeinsamer Service Worker und eine Version, Schutzregel, direkter Aufruf
+  von `/health/` leitet zu FitTrack. Entfernt: eigener Service Worker, Manifest, Symbole und
+  Google-Umleitung der Einzel-App. GEMESSEN (Preset mobile, Testdaten): alle Diagramme und Ziele im
+  Rahmen, eingeschleustes Skript blockiert, Import-Adresse erreichbar, fremde gesperrt, Update-Knopf lädt
+  beide Welten neu, Start ohne Netz, Transparenzmodus. NICHT gesehen: iPhone, echte Google-Anmeldung,
+  Wegräumen des alten Service Workers.

@@ -827,7 +827,7 @@ let currentScreen = 'overview';
 // ein Overlay hinter dem Zahnrad in der Übersicht — es wird selten und nie im Training gebraucht.
 // Seit v512 (04.11.2026, Leonard-Wunsch) ist auch „Übungen" kein Tab mehr: Katalog und Stats sind
 // Vollbildseiten hinter zwei Knoepfen auf der Seite „Gymplan" (`OVERLAY_SCREENS`).
-// Seit v645 folgen auf die gemeinsame Übersicht je nach Schalter andere Tabs (`weltWechseln`): im Bereich
+// Seit v645 folgen auf die Übersicht je nach Bereichsschalter andere Tabs (`weltWechseln`): im Bereich
 // Health Herz, Schlaf und Stats. Sie liegen zu dritt in EINEM Rahmen (`#screen-health`, drei Seiten breit),
 // gewischt wird aber nur hier im Tab-Scroller (v646).
 const TABS_FIT = ['overview', 'workouts', 'plans'], TABS_HEALTH = ['overview', 'herz', 'schlaf', 'training'];
@@ -1109,11 +1109,11 @@ function renderOverview() {
 
 }
 
-// ─── Karte „Ziele" der gemeinsamen Übersicht (v645, Leonard-Wahl „Variante C") ───────
+// ─── Karte „Ziele" der Übersicht von Health (v645, Leonard-Wahl „Variante C") ───────
 // Vier Zeilen: ❤️ Ruhepuls, 💙 HRV, 🌙 Schlaf (Werte aus dem Rahmen `health/`, `hccUebersicht.ziele()`) und
 // 💪🏼 Training (laufende Woche aus Plan und Sessions, `_kombiTage`). Zeitraum = Zeitleiste unten.
 // Das 💪🏼 ist der Filter Trainings-/Gym-/Laufwoche, der bis v644 im Titel der Karte „Trainingswoche" lag;
-// er gilt auch für „Heute" darunter. BEWUSST nicht gespeichert.
+// er gilt nur für diese Karte. BEWUSST nicht gespeichert.
 let _wochenFilter = 'beide';
 const _WOCHEN_FILTER_TITEL = { beide: 'Trainingswoche', gym: 'Gymwoche', lauf: 'Laufwoche' };
 // Beim Wechsel blendet nur die Trainingszeile neu ein.
@@ -1122,59 +1122,13 @@ function toggleWochenFilter() {
   _ovTag = null;
   const huelle = document.getElementById('ov-ziele');
   _neuZeichnenEinblenden('woche', huelle, () => huelle ? [...huelle.querySelectorAll('.zi-training')] : [], renderZiele);
-  // Die Liste „Diese Woche" folgt demselben Filter und blendet ebenso ein.
-  const liste = document.getElementById('ov-diese-woche');
-  _neuZeichnenEinblenden('ovWoche', liste, () => {
-    const k = liste && liste.querySelector('.lauf-wochenliste');
-    return k ? [k] : [];
-  }, renderUebersichtWoche);
 }
 
 // ─── Tagesauswahl in der Karte „Ziele" ─────
-// Ein Tipp auf einen Tag der LAUFENDEN Woche stellt „Heute" darunter auf diesen Tag um und klappt seine
-// Werte auf (künftige Tage: nur „Heute"). In anderen Zeiträumen klappt er nur die Werte auf. Zweiter
-// Tipp auf denselben Tag oder Filterwechsel hebt die Auswahl auf. BEWUSST nicht gespeichert.
+// Ein Tipp auf einen Tag klappt seine Werte auf, ein zweiter Tipp oder der Filterwechsel wieder zu.
+// Künftige Tage haben keine Werte und reagieren nicht. „Heute" steht seit v649 auf der Übersicht von
+// FitTrack und folgt der Auswahl nicht mehr. BEWUSST nicht gespeichert.
 let _ovTag = null;
-function waehleUebersichtTag(idx) {
-  _ovTag = (_ovTag === idx) ? null : idx;
-  renderZiele(true);
-  mitHeroFarbwechsel('#ov-diese-woche', renderUebersichtWoche);
-}
-
-// ─── Herocard-Knoepfe wechseln ihre Farbe weich (13.09.2026, Leonard-Wunsch) ─────────
-// Tippt man in der Wochenplan-Karte auf einen anderen Tag, kann ein Knopf von Grau (nichts
-// geplant) auf seine Sportfarbe springen oder umgekehrt. Die Karte wird dabei NEU GEBAUT — eine
-// CSS-Transition auf `background` liefe nie, und Verlaeufe lassen sich ohnehin nicht
-// ueberblenden. Deshalb: vor dem Neubau die Farbe jedes Knopfs merken (`data-sport` gym/lauf
-// als Schluessel), danach bekommt jeder Knopf, dessen Farbe sich geaendert hat, die Klasse
-// `.hero-farbe-von-<alt>`. Sie legt die ALTE Flaeche als `::before` ueber den Knopfgrund und
-// laesst sie ausblenden (CSS `hero-farbe-verblassen`) — die neue Farbe erscheint darunter.
-// Genutzt von der Kombi-Karte der Uebersicht und den Tagesauswahlen der Seiten „Gym" und
-// „Laufen". Bei `prefers-reduced-motion` springt die Farbe wie bisher.
-function _heroKnopfFarbe(btn) {
-  return btn.classList.contains('hero-v2-btn-grau') ? 'grau' : btn.dataset.sport;
-}
-function mitHeroFarbwechsel(huelle, zeichnen) {
-  const vorher = {};
-  document.querySelectorAll(huelle + ' .hero-v2-btn[data-sport]')
-    .forEach(b => { vorher[b.dataset.sport] = _heroKnopfFarbe(b); });
-  zeichnen();
-  if (_bewegungReduziert()) return;
-  document.querySelectorAll(huelle + ' .hero-v2-btn[data-sport]').forEach(b => {
-    const alt = vorher[b.dataset.sport];
-    if (alt && alt !== _heroKnopfFarbe(b)) b.classList.add('hero-farbe-von-' + alt);
-  });
-  // Der TEXT der Karte sprang bisher um, waehrend nur die Knopffarbe blendete (Leonard-Meldung
-  // 16.09.2026). Titel und Beschriftung blenden deshalb kurz ein — bewusst KEINE Kreuzblende mit
-  // einer Kopie des alten Textes: Die Karte wird bei jedem Tipp neu gebaut, und eine Kopie waere
-  // hier deutlich mehr Aufwand als der Gewinn. Die KNOEPFE bleiben aussen vor, sie haben mit der
-  // Farbblende schon ihre eigene Bewegung.
-  document.querySelectorAll(huelle + ' .hero-heute-titel, ' + huelle + ' .hero-heute-kopf')
-    .forEach(el => _animFahren(el, [{ opacity: 0 }, { opacity: 1 }],
-                               { duration: HERO_TEXT_MS, easing: SEITEN_EIN_KURVE, fill: 'backwards' })
-                     .then(() => el.getAnimations().forEach(a => a.cancel())));
-}
-const HERO_TEXT_MS = 180;
 
 // ═══════════════════════════════════════════════
 // WOCHENRUECKBLICK (27.09.2026, Leonard-Wunsch)
@@ -1366,9 +1320,9 @@ function renderZiele(bewegen) {
   const m = _zieleModell();
   const woche = m.art === 'woche';
   const heute = _dayKeyOf(Date.now());
-  const spalten = woche ? m.tage.map((t, i) => ({ key: t, label: WOCHENTAGE_KURZ[i], titel: WOCHENTAGE_LANG[i], leer: false })) : m.spalten;
+  const spalten = woche ? m.tage.map((t, i) => ({ key: t, label: WOCHENTAGE_KURZ[i], titel: WOCHENTAGE_LANG[i], leer: t > heute })) : m.spalten;
   let wahl;
-  if (m.laufend) wahl = _ovTag == null ? -1 : _ovTag;
+  if (m.laufend) wahl = _ovTag == null || spalten[_ovTag].leer ? -1 : _ovTag;
   else { wahl = spalten.findIndex(s => s.key === _zieleSpalte); if (wahl < 0) _zieleSpalte = null; }
   const n = spalten.length;
   const kreis = v => v == null || v === 'leer' ? 'leer' : v === 'an' || v >= 100 ? 'an' : v === 'aus' || v <= 0 ? 'aus' : 'teil';
@@ -1387,7 +1341,7 @@ function renderZiele(bewegen) {
   }).join('');
   const tipps = spalten.map((s, i) => s.leer ? '' :
     `<button type="button" class="zi-tipp" style="grid-column:${i + 2}" onclick="tippeZielSpalte(${i})" aria-pressed="${i === wahl}" aria-label="${escapeHtml(s.titel)}"></button>`).join('');
-  const detailKey = wahl >= 0 && !(woche && spalten[wahl].key > heute) ? spalten[wahl].key : null;
+  const detailKey = wahl >= 0 ? spalten[wahl].key : null;
   let detail = '';
   if (detailKey) { try { detail = _hcc()?.detail(detailKey) || ''; } catch (e) { console.warn('[Ziele]', e); } }
   const filter = _WOCHEN_FILTER_TITEL[_wochenFilter];
@@ -1424,8 +1378,8 @@ function tippeZielSpalte(i) {
   const el = document.getElementById('ov-ziele');
   const s = el && el._zieleSpalten && el._zieleSpalten[i];
   if (!s) return;
-  if (el._zieleLaufend) { waehleUebersichtTag(i); return; }
-  _zieleSpalte = _zieleSpalte === s.key ? null : s.key;
+  if (el._zieleLaufend) _ovTag = _ovTag === i ? null : i;
+  else _zieleSpalte = _zieleSpalte === s.key ? null : s.key;
   renderZiele(true);
 }
 
@@ -2593,10 +2547,6 @@ function _woHeroWelle(v) {
   // (hoehere Spezifitaet) sie nicht zurueckholt.
   alt.style.cssText = 'background:none;box-shadow:none;margin:0;height:auto';
   alt.innerHTML = v.karteInhalt;
-  // Die Farbblende eines frueheren Tagwechsels (`mitHeroFarbwechsel`) haengt als Klasse am Knopf —
-  // in der Kopie liefe sie sonst ein zweites Mal.
-  alt.querySelectorAll('[class*="hero-farbe-von-"]').forEach(el =>
-    [...el.classList].filter(c => c.startsWith('hero-farbe-von-')).forEach(c => el.classList.remove(c)));
   const w = karte.offsetWidth, hh = karte.offsetHeight;
   const k = v.knopf || { x: w / 2, y: hh / 2, farbe: 'var(--accent)' };
   const r = Math.hypot(Math.max(k.x, w - k.x), Math.max(k.y, hh - k.y));
@@ -4991,9 +4941,8 @@ function gymWochenZeilen() {
 }
 
 // ── KARTE „DIESE WOCHE" IN DER UEBERSICHT (04.10.2026, Leonard-Entscheidung „Variante A") ──
-// Unter der Herocard. Sie folgt dem Filter der Wochenkarte (`_wochenFilter`): beide Sportarten
-// gemischt nach Wochentag (Gym vor Lauf am selben Tag), nur Gym oder nur Lauf. NUR die laufende
-// Woche, NICHT wischbar (Leonard-Entscheidung): Ueber einem wischbaren Scroller liesse sich der
+// Beide Sportarten gemischt nach Wochentag (Gym vor Lauf am selben Tag; bis v648 nach dem Filter der
+// Wochenkarte). NUR die laufende Woche, NICHT wischbar (Leonard-Entscheidung): Ueber einem wischbaren Scroller liesse sich der
 // Tab nicht mehr wechseln. Die Seite „Laufen" behaelt ihre wischbare Liste unveraendert.
 // Ohne eine einzige Zeile entfaellt die Karte.
 // EIN- UND AUSKLAPPBAR (v445, 17.10.2026, Leonard-Wunsch): Eingeklappt stehen nur Titel und die
@@ -5029,8 +4978,8 @@ function renderUebersichtWoche() {
   const el = document.getElementById('ov-diese-woche');
   if (!el) return;
   const mo = _laufWochenMontag(new Date());
-  const gym = _wochenFilter !== 'lauf' ? gymWochenZeilen() : [];
-  const lauf = _wochenFilter !== 'gym' ? laufWochenZeilen(mo, true, _laufBezugKm()) : [];
+  const gym = gymWochenZeilen();
+  const lauf = laufWochenZeilen(mo, true, _laufBezugKm());
   const zeilen = [...gym.map(z => ({ ...z, s: 0 })), ...lauf.map(z => ({ ...z, s: 1 }))]
     .sort((a, b) => a.i - b.i || a.s - b.s);
   // EINE FLACHE ZEILE JE TAG (11.10.2026, Leonard-Entscheidung Variante B aus drei gezeichneten
@@ -5056,27 +5005,20 @@ function renderUebersichtWoche() {
   // Zeile). Er ersetzt die Herocard, die mit v428 aus der Uebersicht entfallen ist, und nutzt
   // deren Bausteine (`buildHeuteHero`): gleiche Knoepfe, gleiche Regeln — Gym grau, wenn heute
   // nichts ansteht oder schon trainiert wurde (dann „Freies Training"), Lauf grau, wenn kein Lauf
-  // geplant oder schon gelaufen; laeuft eine Einheit, fuehrt der Gymknopf dorthin. Er folgt dem
-  // Filter der Wochenkarte. Die Zeile von HEUTE steht deshalb nicht noch einmal in der Liste.
-  // SEIT DEM 11.10.2026 FOLGT ER DEM IN DER WOCHENKARTE GETIPPTEN TAG (`_ovTag`, Leonard-Wunsch),
-  // ohne Auswahl heute. Die Zeile dieses Tags steht wieder in der Liste und ist hervorgehoben
-  // (vorher fiel die Zeile von heute weg). Mit Auswahl gilt die Regel des Trainings-Tabs: der
-  // Trainingstag steht da, auch wenn er schon absolviert ist; ohne Auswahl wie bisher.
-  const gewaehlt = _ovTag != null;
-  const tagIdx = gewaehlt ? _ovTag : todayIdx;
-  const tagEintrag = getCurrentWeekDays()[tagIdx];
+  // geplant oder schon gelaufen; laeuft eine Einheit, fuehrt der Gymknopf dorthin.
+  // Seit v649 steht hier IMMER heute (vorher der in der Wochenkarte getippte Tag); die Zeile von heute
+  // ist in der Liste hervorgehoben.
+  const tagEintrag = getCurrentWeekDays()[todayIdx];
   // Seit v466 (Variante B) bleibt der Gymtag auch nach dem Training stehen — der Knopf zeigt dann
   // „Push erledigt" statt auf „Freies Training" zu wechseln.
   const gymTag = tagEintrag ? tagEintrag.planDay || null : null;
-  const sportHeute = _wochenFilter === 'beide' ? 'beide' : _wochenFilter === 'gym' ? 'gym' : 'lauf';
-  const titel = tagIdx === todayIdx ? 'Heute' : WOCHENTAGE_LANG[tagIdx];   // v447: ohne „· Sa“ (Leonard-Wunsch)
-  const heuteBlock = buildHeuteHero(gymTag, tagEintrag, { sport: sportHeute, erledigtGrau: true,
-      runIdx: tagIdx, titel, inhaltKnopf: true })
+  const heuteBlock = buildHeuteHero(gymTag, tagEintrag, { sport: 'beide', erledigtGrau: true,
+      runIdx: todayIdx, titel: 'Heute', inhaltKnopf: true })
     .replace('class="hero-v2 hero-heute', 'class="hero-heute wz-heute')
     // Der TITEL klappt die Tageszeilen auf und zu (v445, Leonard-Wunsch) — seit v446 ohne Pfeil.
     .replace(/<div class="hero-heute-titel">([\s\S]*?)<\/div>/, (m, t) =>
       `<button type="button" class="hero-heute-titel wz-titel-btn" aria-expanded="${_ovWocheOffen}" onclick="toggleOvWoche()">${t}</button>`);
-  const tageHTML = gruppen.map(g => `<div class="wz-flach${g.i === tagIdx ? ' gewaehlt' : ''}">
+  const tageHTML = gruppen.map(g => `<div class="wz-flach${g.i === todayIdx ? ' gewaehlt' : ''}">
       <span class="wz-flach-tag">${WOCHENTAGE_KURZ[g.i]}</span>
       <div class="wz-flach-teile">${g.teile.map(einheit).join('')}</div>
     </div>`).join('');
@@ -13317,17 +13259,9 @@ function _seitenWechsel(screenId, tabName, setzen) {
     });
 }
 
-// v643 (Leonard-Wunsch): Der Weltschalter FitTrack ↔ Health-Welt ist ein Seitenschalter wie in
-// „Training" und „Plan", mit Symbolen statt Text (drittes Feld; der Name steht im `aria-label`).
-// Seit v645 bleibt die Übersicht dabei stehen; er bestimmt, welche Tabs auf sie folgen.
-const WELT_SYMBOLE = {
-  fit:    '<svg viewBox="150 360 724 300" aria-hidden="true"><g fill="currentColor"><rect x="320" y="481" width="384" height="62" rx="14"/><rect x="240" y="411" width="84" height="202" rx="22"/><rect x="178" y="391" width="60" height="242" rx="22"/><rect x="700" y="411" width="84" height="202" rx="22"/><rect x="786" y="391" width="60" height="242" rx="22"/></g></svg>',
-  health: '<svg viewBox="130 320 760 440" aria-hidden="true"><polyline points="161,541 336,541 424,351 527,731 614,541 863,541" fill="none" stroke="currentColor" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-};
+// Die Übersicht hat keinen Seitenschalter: Ihr Bereichsschalter steht seit v649 (Leonard-Wunsch) wieder
+// in der Titelzeile (`.welt-schalter` in index.html, `weltWechseln`).
 const SEITEN_LEISTE = {
-  overview:  { seiten: () => [['health', 'Gesundheit', WELT_SYMBOLE.health], ['fit', 'FitTrack', WELT_SYMBOLE.fit]],
-               aktiv:  () => _welt,
-               setzen: (k) => weltWechseln(k) },
   workouts:  { seiten: () => [['gym', 'Gym'], ['laufen', 'Laufen']],
                aktiv:  () => workoutsViewMode,
                setzen: (k) => setWorkoutsView(k) },
@@ -13436,8 +13370,8 @@ function seitenleisteAktualisieren(ziel) {
     box.classList.toggle('seg-zwei', seiten.length === 2);
     // Eine noch ausblendende alte Beschriftung (`.sl-alt`, siehe `_slUeberblenden`) bleibt stehen.
     const alt = box.querySelector(':scope > .sl-alt');
-    box.innerHTML = seiten.map(([k, titel, symbol]) =>
-      `<button type="button" class="seg-btn${k === jetzt ? ' active' : ''}${symbol ? ' seg-symbol' : ''}" data-seite="${k}"${symbol ? ` aria-label="${escapeHtml(titel)}"` : ''}>${symbol || escapeHtml(titel)}</button>`
+    box.innerHTML = seiten.map(([k, titel]) =>
+      `<button type="button" class="seg-btn${k === jetzt ? ' active' : ''}" data-seite="${k}">${escapeHtml(titel)}</button>`
     ).join('');
     if (alt) box.appendChild(alt);
   };
@@ -13626,8 +13560,6 @@ function initSeitenleiste() {
     // nach ihrem Ausblenden. Kein eigenes `seitenleisteAktualisieren()` mehr hinter `setzen`: Das
     // lief, solange die Seite noch die alte war, und haette den Schalter mitten in der Bewegung
     // neu gefuellt. Die `set*View` rufen es selbst, sobald die neue Seite gesetzt ist.
-    // Nicht beim Weltschalter: Dort blendet die ganze Welt über, und beim Zurückkommen muss die
-    // Hantel wieder aktiv sein.
     if (!knopf.classList.contains('active')) _slSchalterGleiten(knopf.closest('.seg-toggle'), knopf);
     tab.setzen(knopf.dataset.seite);
   });
@@ -13851,9 +13783,9 @@ function initScrollHideNav() {
       // Ereignis danach bis hierher hochblubbert. Die fruehere Pruefung ueber composedPath
       // liess auch „tote" Karten ohne eigene Aktion durch — genau das war unerwuenscht.
       if (e.target !== screenEl) return;
-      // Übersicht (v647, Leonard-Wunsch): Der Tipp holt Tableiste UND Zeitleiste, der nächste nimmt beide
+      // Übersicht von Health (v647, Leonard-Wunsch): Der Tipp holt Tableiste UND Zeitleiste, der nächste nimmt beide
       // wieder weg. Scrollen blendet nur die Tableiste aus, deshalb zählt hier der Stand der Zeitleiste.
-      if (tabName === 'overview' && document.getElementById('zeitleiste')) {
+      if (tabName === 'overview' && _welt === 'health' && document.getElementById('zeitleiste')) {
         const an = document.documentElement.classList.toggle('zl-an');
         setNavHidden(!an);
         setTimeout(() => { try { _hcc()?.passiv(!an); } catch {} }, 0);   // nach dem Klick-Horcher der Health-Seite
@@ -14073,8 +14005,9 @@ function initOverlayEdgeSwipe(overlayId, closeFn) {
 
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ZWEI BEREICHE (v626; seit v645 mit EINER Übersicht, Leonard-Wahl „Variante C"). Der Schalter unten in der
-// Übersicht bestimmt, welche Tabs folgen: Training/Plan oder Herz/Schlaf/Stats. Letztere sind eine
+// ZWEI BEREICHE (v626), seit v649 wieder mit je eigener Übersicht: EIN Tab `#screen-overview`, der je nach
+// Bereich `.ov-health` oder `.ov-fit` zeigt. Der Schalter in seiner Titelzeile bestimmt auch,
+// welche Tabs folgen: Training/Plan oder Herz/Schlaf/Stats. Letztere sind eine
 // eigene Seite (Ordner `health/`) in einem Rahmen; der Rahmen ist die Tab-Seite `#screen-health`.
 // Er wird NIE im DOM verschoben — das lüde ihn neu. Gleicher Ursprung, deshalb zwei Wege:
 //   direkt      `contentWindow.hccUebersicht` (Ziele, Tab zeigen/verlassen); HCC zeichnet Warnung,
@@ -14154,7 +14087,15 @@ function weltWechseln(ziel, ohneNav) {
   TAB_ORDER = ziel === 'health' ? TABS_HEALTH : TABS_FIT;
   document.documentElement.classList.toggle('welt-health', ziel === 'health');
   if (ziel === 'health') { healthRahmenLaden(); _healthRaenderSenden(); }
-  seitenleisteAktualisieren();
+  document.documentElement.classList.remove('zl-an');   // die Zeitleiste gehört nur zur Übersicht von Health
+  document.querySelectorAll('.welt-seg').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.welt === ziel)));
+  const ov = document.getElementById('screen-overview');
+  ov.scrollTop = 0;
+  // Neu zeichnen: Verdeckt hatten Kalender und Knöpfe keine Breite zum Messen.
+  renderOverview();
+  if (currentScreen === 'overview' && !_bewegungReduziert()) {
+    ov.querySelectorAll(':scope > .ov-' + ziel).forEach(el => el.animate && el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' }));
+  }
   // Die Tableiste zeigen: Nur an ihr sieht man, dass jetzt andere Tabs folgen.
   if (!ohneNav) _navVerstecken(false);
 }

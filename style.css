@@ -443,12 +443,12 @@ body.theme-plans .hist-action-dd {
   /* Horizontale Overscroll-Bewegung soll am Snap-Container ankommen, nicht hier */
   overscroll-behavior-x: contain;
 }
-/* Alle drei Tabs haben einen Seitenschalter und damit eine Seitenleiste unten.
+/* Training und Plan haben einen Seitenschalter und damit eine Seitenleiste unten.
    Fest je Tab statt ueber `html.sl-an`: so aendert sich das Polster eines Tabs nie,
    auch nicht waehrend man in einem anderen steht — sonst spraenge beim Tabwechsel die
    gemerkte Scrollposition der Nachbartabs. */
-#screen-overview, #screen-workouts, #screen-plans { --sl-pad: calc(var(--sl-h) + 6px); }
-#screen-overview { --sl-pad: calc(var(--sl-h) + var(--zl-h) + 12px); }   /* dazu die Zeitleiste (v645) */
+#screen-workouts, #screen-plans { --sl-pad: calc(var(--sl-h) + 6px); }
+html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Übersicht von Health: Zeitleiste */
 
 /* `.screen.active` traegt keine Regeln — die Klasse ist nur ein Marker fuer die JS-Logik. */
 
@@ -1881,22 +1881,7 @@ html.glas.glas-voll .screen:not(#screen-mehr, #screen-plan-detail, #screen-runpl
 .hero-heute .hero-v2-btn-grau { background: #475569; color: #fff; }
 .hero-v2-btn-lauf .hero-btn-ic svg { fill: none; stroke: currentColor; }
 .hero-btn-ic.strich svg { fill: none; stroke: currentColor; }   /* Haken (v466): nur Strich */
-/* FARBWECHSEL VERBLASST (13.09.2026, Leonard-Wunsch): Die Karte wird bei jedem Tipp auf einen
-   Tag neu gebaut, `mitHeroFarbwechsel` setzt dann `.hero-farbe-von-<alte Farbe>`. Die ALTE
-   Flaeche liegt als `::before` ueber dem Knopfgrund und blendet aus, die neue kommt darunter
-   hervor. `isolation: isolate` macht den Knopf zum eigenen Stapelkontext — nur so malt sich das
-   `z-index: -1` UEBER seinen Hintergrund, aber UNTER Symbol und Schrift.
-   Die drei Flaechen muessen den Knopfregeln oben entsprechen; aendert sich dort eine Farbe,
-   hier mitziehen. */
 .hero-heute .hero-v2-btn { position: relative; isolation: isolate; }
-.hero-farbe-von-grau::before, .hero-farbe-von-gym::before, .hero-farbe-von-lauf::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
-  pointer-events: none; animation: hero-farbe-verblassen .35s ease forwards;
-}
-.hero-farbe-von-grau::before { background: #475569; }
-.hero-farbe-von-gym::before  { background: linear-gradient(135deg, #0B4F49, #14B8A6); }
-.hero-farbe-von-lauf::before { background: linear-gradient(135deg, #15803D, #4ADE80); }
-@keyframes hero-farbe-verblassen { from { opacity: 1; } to { opacity: 0; } }
 .hero-v2-btn:disabled { opacity: .55; }
 /* Die alten Knopfsymbole sind gefuellte Formen (Play, Stop). Die neuen in `.hero-btn-ic`
    sind STRICHZEICHNUNGEN — sie duerfen nicht mitgefuellt werden, sonst wird die Hantel zum
@@ -3784,7 +3769,7 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
       bei vier — beim Aendern von Schriftgroesse, Polster oder Rahmen nachmessen. */
 #seitenleiste {
   position: fixed; left: 0; right: 0;
-  bottom: calc(var(--nav-h) + var(--safe-b) + 6px + var(--sl-hoch, 0px));   /* --sl-hoch: eingeblendete Zeitleiste der Übersicht */
+  bottom: calc(var(--nav-h) + var(--safe-b) + 6px);
   z-index: 99;
   padding: 0 max(var(--safe-l), var(--safe-r));
   pointer-events: none;
@@ -3794,7 +3779,7 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    sonst das `hidden`-Attribut (siehe `.sl-optionen`-Vorgeschichte und den Zahlenblock). */
 #seitenleiste[hidden] { display: none; }
 /* Folgt der Bottom-Nav, genau wie Laufanzeige und Satzpause (`setNavHidden`). */
-#seitenleiste.nav-hidden { bottom: calc(var(--safe-b) + 8px + var(--sl-hoch, 0px)); }
+#seitenleiste.nav-hidden { bottom: calc(var(--safe-b) + 8px); }
 
 /* AUFTAUCHEN VON UNTEN (Leonard-Wunsch 08.09.2026): Kommt man aus einem Tab OHNE
    Seitenleiste (Uebersicht, Vollbild-Overlays), faehrt sie vom unteren Bildschirmrand
@@ -3807,8 +3792,8 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    ANIMATION statt Transition: Eine Transition braeuchte einen Startwert im DOM und einen
    erzwungenen Reflow, um zuverlaessig zu laufen. Eine Keyframe-Animation startet von
    selbst, sobald die Klasse gesetzt wird. */
-#seitenleiste            { --sl-weg: calc(var(--sl-h) + var(--nav-h) + var(--safe-b) + 6px + var(--sl-hoch, 0px)); }
-#seitenleiste.nav-hidden { --sl-weg: calc(var(--sl-h) + var(--safe-b) + 8px + var(--sl-hoch, 0px)); }
+#seitenleiste            { --sl-weg: calc(var(--sl-h) + var(--nav-h) + var(--safe-b) + 6px); }
+#seitenleiste.nav-hidden { --sl-weg: calc(var(--sl-h) + var(--safe-b) + 8px); }
 /* 0.3s — am 21.09.2026 kurz 0.2s und 0.25s, auf Leonards Wunsch („noch langsamer") zurueck.
    `SL_ANIM_MS` im JS muss zu `.sl-raus` passen. */
 #seitenleiste.sl-rein { animation: sl-auftauchen .3s cubic-bezier(0.2, 0.7, 0.2, 1); }
@@ -3839,8 +3824,8 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    `document.body` angehaengt und steht damit im Markup hinter `#rest-bar`.
    Die Laufanzeige-Pille bleibt darueber — sie zaehlt beide Zuschlaege zusammen
    (`--rest-off` + `--sl-off`). */
-#rest-bar.show ~ #seitenleiste { bottom: calc(var(--nav-h) * 2 + var(--safe-b) + 6px + var(--sl-hoch, 0px)); }
-#rest-bar.show ~ #seitenleiste.nav-hidden { bottom: calc(var(--nav-h) + var(--safe-b) + 8px + var(--sl-hoch, 0px)); }
+#rest-bar.show ~ #seitenleiste { bottom: calc(var(--nav-h) * 2 + var(--safe-b) + 6px); }
+#rest-bar.show ~ #seitenleiste.nav-hidden { bottom: calc(var(--nav-h) + var(--safe-b) + 8px); }
 
 /* Solange eine Leiste steht, muessen die beiden anderen schwebenden Elemente hoeher:
    die Laufanzeige-Pille und der Toast lagen sonst genau darauf. Die Klasse setzt
@@ -3938,10 +3923,6 @@ html.sl-an { --sl-off: calc(var(--sl-h) + 6px); }
 /* Die aktuelle Seite in der Tabfarbe mit weisser Schrift — HCCs `.zl-opt.aktiv`.
    Der durchsichtige Rahmen oben haelt die Knoepfe dabei gleich hoch. */
 .seg-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-/* Weltschalter der Übersicht (v643): Symbole statt Text. Polster und Symbolhöhe ergeben dieselbe
-   Knopfhöhe wie die Beschriftung der anderen Schalter. Gleiche Werte in health/style.css. */
-.seg-btn.seg-symbol { display: flex; align-items: center; justify-content: center; padding-top: 3px; padding-bottom: 3px; }
-.seg-btn.seg-symbol svg { width: 27px; height: 25px; display: block; }
 /* GLEITENDE PILLE beim Tipp auf eine andere Seite (21.09.2026, `_slSchalterGleiten`): Eine eigene
    Flaeche in der Farbe der aktiven Pille faehrt HINTER den Beschriftungen zur neuen Stelle.
    Die Knoepfe liegen dafuer eine Ebene hoeher (`z-index: 1`). Waehrend der Bewegung hat der neue
@@ -4536,7 +4517,25 @@ input, select, textarea { font-size: calc(19px / var(--skala)) !important; }
 .aktueller-plan.kein-plan { margin-bottom: 0; }
 .aktueller-plan.kein-plan .abschnitt-kopf { margin-bottom: 8px; }
 
-/* ═══ ZWEI BEREICHE, EINE ÜBERSICHT (v645) ═══ */
+/* ═══ ZWEI BEREICHE (v645), JE EIGENE ÜBERSICHT (v649) ═══ */
+/* EIN Tab `#screen-overview`; der Bereich bestimmt, welche Abschnitte er zeigt. */
+html.welt-health .ov-fit, html:not(.welt-health) .ov-health { display: none !important; }
+/* Bereichsschalter mittig in der Titelzeile, Fläche wie die Kopfknöpfe. */
+#screen-overview > .ph { position: relative; }
+.welt-schalter {
+  position: absolute; left: 0; right: 0; top: 18px; margin: 0 auto; width: max-content;   /* Oberkante der Kopfknöpfe */
+  display: flex; gap: 2px; padding: 2px; height: var(--ph-btn); box-sizing: border-box;
+  border-radius: 12px; background: rgba(255,255,255,0.18);
+}
+.welt-seg {
+  width: 48px; height: 100%; padding: 0; border: none; border-radius: 10px;
+  background: transparent; color: #fff; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+  transition: background-color .2s ease, color .2s ease;
+}
+.welt-seg[aria-pressed="true"] { background: #fff; color: #0C4A6E; cursor: default; }
+.welt-seg svg { width: 26px; height: 26px; display: block; }
+.welt-seg[aria-pressed="false"]:active { opacity: .6; }
 /* Die Tabs des anderen Bereichs liegen unsichtbar hinter dem Tab-Scroller: Sie behalten ihre Grösse
    (Diagramme, Rahmen), zählen aber nicht als Wischziel. */
 html:not(.welt-health) #screen-health,
@@ -4564,8 +4563,8 @@ body:is(.theme-herz, .theme-schlaf, .theme-training) :is(#workout-active-bar, #r
 }
 .hcc-teil { margin: 0 12px; }
 .hcc-teil .hcc-abschnitt, .hcc-teil .hcc-abschnitt:has(> .chart-card), .hcc-teil > .warn-card { margin-bottom: 14px; }
-/* EINE Zeitleiste für Übersicht, Herz, Schlaf und Stats. In der Übersicht ist sie ausgeblendet, bis ein Tipp
-   auf den Hintergrund sie holt (v647, `html.zl-an`); sie steht dann UNTER dem Seitenschalter (`--sl-hoch`). */
+/* EINE Zeitleiste für die Übersicht von Health, Herz, Schlaf und Stats. In der Übersicht ist sie ausgeblendet,
+   bis ein Tipp auf den Hintergrund sie holt (v647, `html.zl-an`). */
 #zeitleiste { transition: bottom .25s cubic-bezier(0.4, 0, 0.2, 1), opacity .2s ease, visibility 0s; }
 body:is(.theme-herz, .theme-schlaf, .theme-training) #zeitleiste { --zl-off: 0px !important; }
 html:not(.zl-an) body.theme-overview #zeitleiste,
@@ -4573,8 +4572,7 @@ body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleis
 html:not(.zl-an) body.theme-overview #zeitleiste *,
 body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste * { pointer-events: none; }
 #rest-bar.show ~ #zeitleiste { --zl-off: var(--nav-h); }
-html.zl-an body.theme-overview { --sl-hoch: calc(var(--zl-h) + 6px); }
-html.sl-an.zl-an body.theme-overview { --sl-off: calc(var(--sl-h) + var(--zl-h) + 12px); }
+html.zl-an body.theme-overview { --sl-off: calc(var(--zl-h) + 6px); }
 
 /* Karte „Ziele": Symbol | sieben Tage (bzw. Abschnitte des Zeitraums). Kreise und Quadrate 30px (v646,
    Leonard-Wunsch: kleiner, mehr Abstand; vorher 36px). */

@@ -28,7 +28,7 @@ FitTrack; Workflow, Deploy und Sprache wie dort. Vorgeschichte: `.claude/histori
 
 FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt über `EINGEBETTET` →
 `html.eingebettet`. Direkt aufgerufen leitet sie zu FitTrack; ohne Rahmen läuft nur der Prüfstand.
-- **Übersicht (v645):** steht in FitTrack (`OV_DOC`), hier gibt es nur `TAB_ORDER` = Herz, Schlaf, Stats.
+- **Übersicht von Health (v649):** steht in FitTrack (`OV_DOC`), hier gibt es nur `TAB_ORDER` = Herz, Schlaf, Stats.
   'overview' ist ein GEDACHTER Tab (`ALLE_TABS`, aktiv, solange der Rahmen nicht zu sehen ist). Elemente über
   `tabScreen(name)`/`_beideIds(id)` holen, Klick- und Touch-Listener über `lauschen()` (hört auch auf
   `.hcc-teil` und `#zeitleiste` in FitTracks Seite; hängt an `OV_SIGNAL`). Schnittstelle:
