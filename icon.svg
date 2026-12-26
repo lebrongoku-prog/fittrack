@@ -1,13 +1,7 @@
 <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
-  <!-- v666: die vier Zeichen der Karte „Ziele“ (Puls, HRV, Schlaf, Sport) in Weiß auf dunklem Blau,
+  <!-- v667: die vier Zeichen der Karte „Ziele“ (Puls, HRV, Schlaf, Sport) in Weiß auf EINFARBIGEM Blau (kein schräger Verlauf),
        damit iOS sie im transparenten Glasmodus so hell zeigt wie bei den anderen Apps von Leonard -->
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0A3D5C"/>
-      <stop offset="1" stop-color="#0B5F85"/>
-    </linearGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="#0C4A6E"/>
   <circle cx="342" cy="342" r="142" fill="#FFFFFF"/>
   <circle cx="682" cy="342" r="142" fill="#FFFFFF"/>
   <circle cx="342" cy="682" r="142" fill="#FFFFFF"/>

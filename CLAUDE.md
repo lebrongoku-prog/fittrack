@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v666**, gilt für FitTrack UND Health-Welt) |
-| `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol: vier Zeichen der Karte „Ziele“, seit v666 in reinem Weiß (Gym-Hälfte `#A9CCDD`) auf dunklem Blau, damit iOS sie im transparenten Glasmodus hell zeigt — keine bunten Zeichen; Quelle `icon.svg`, PNGs mit `python3 .claude/icon-png.py` (ohne Transparenz-Ebene) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v667**, gilt für FitTrack UND Health-Welt) |
+| `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol: vier Zeichen der Karte „Ziele“, seit v666 in reinem Weiß (Gym-Hälfte `#A9CCDD`) auf einfarbigem `#0C4A6E` (v667), damit iOS sie im transparenten Glasmodus hell auf dunkel zeigt — keine bunten Zeichen, kein schräger Verlauf; Quelle `icon.svg`, PNGs mit `python3 .claude/icon-png.py` (ohne Transparenz-Ebene) |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v656 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v657 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -652,13 +652,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v656) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v657) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v657 (25.12.2026, Leonard-Wunsch):** Gewichtsfeld linksbündig zu den Knöpfen; Aktualisieren-Knöpfe nach dem Tipp grün
-  (geklappt) oder rot (nicht); Beschriftungen in „Ziele“ zentriert. GEMESSEN (Preset mobile, nachgestellte Antworten):
-  gleiche linke Kante, alle vier Knöpfe in beiden Farben, echter Neustart über „Version“; keine neuen Konsolenfehler. NICHT
-  gesehen: iPhone, echte Google-Anmeldung, Sicherungs-Konflikt.
 - **v658 (25.12.2026, Leonard-Wunsch):** Der angetippte Aktualisieren-Knopf füllt sich mit dem Fortschritt grün von links
   nach rechts. GEMESSEN (Preset mobile, nachgestellte Antworten): Laufdaten, Gesundheitsdaten, Sicherung, Version bis voll/grün,
   Fehler wird rot; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echte Google-Abrufe, Sicherungs-Konflikt.
@@ -684,5 +680,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
 - **v666 (26.12.2026, Leonard-Wunsch, iPhone-Bild):** App-Symbol wirkte im iOS-Glasmodus heller und blasser als „Tesla Dashboard“ und
   „Arbeitsstundenerfassung“. Zeichen jetzt weiß, Hintergrund dunkler, PNGs ohne Transparenz-Ebene. GEMESSEN: hellster Punkt 100 % (vorher
   72 %), Hintergrund so dunkel wie dort. Glasmodus hier NICHT nachstellbar, iPhone NICHT gesehen.
+- **v667 (26.12.2026, Leonard-Wunsch, zweites iPhone-Bild):** Zeichen im Glasmodus gut, Hintergrund noch zu hell. GEMESSEN im Bild: Tesla dunkelt das
+  Hintergrundbild rund 10 % ab, FitTrack hellte leicht auf, obwohl die Datei nicht heller war. Einziger klarer Unterschied: Uhr einfarbig, Blitz gerader
+  Verlauf, FitTrack schräger. Hintergrund deshalb einfarbig. VERMUTUNG (Apple dokumentiert es nicht), iPhone NICHT gesehen.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

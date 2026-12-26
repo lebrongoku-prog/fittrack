@@ -5336,3 +5336,7 @@ grep -n "fittrack-v" sw.js
 - **v656 (25.12.2026, Leonard-Wunsch):** Einstellungen: Aktualisieren-Knöpfe (Sicherung, Gesundheits-, Laufdaten, Version) so
   breit wie „Anmelden“; „Einschalten“, „Trennen“, „Entfernen“ ebenso. GEMESSEN (Preset mobile): alle 94px, nichts
   abgeschnitten. NICHT gesehen: iPhone.
+- **v657 (25.12.2026, Leonard-Wunsch):** Gewichtsfeld linksbündig zu den Knöpfen; Aktualisieren-Knöpfe nach dem Tipp grün
+  (geklappt) oder rot (nicht); Beschriftungen in „Ziele“ zentriert. GEMESSEN (Preset mobile, nachgestellte Antworten):
+  gleiche linke Kante, alle vier Knöpfe in beiden Farben, echter Neustart über „Version“; keine neuen Konsolenfehler. NICHT
+  gesehen: iPhone, echte Google-Anmeldung, Sicherungs-Konflikt.
