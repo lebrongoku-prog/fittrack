@@ -5323,3 +5323,6 @@ grep -n "fittrack-v" sw.js
   Seitenschalter bleibt eckig); VO₂max ohne Ziellinie und Legende „Ziel“; Fusszeile „Schlafziel erreicht (7.5h)“, Wert aus
   `ZIELE.sleepTotal.ziel`. GEMESSEN (Preset mobile und 957px, Testdaten): Zeile auch bei 24M einzeilig; keine neuen
   Konsolenfehler. NICHT gesehen: iPhone.
+- **v653 (25.12.2026, Leonard-Wunsch):** „Volumen pro Muskelgruppe“: Legende nur so breit wie nötig (Name nah am Wert),
+  Figuren teilen sich den Rest; PR-Werte brechen nicht mehr um. GEMESSEN (375, 430, 1300px, Testdaten): nichts gekürzt,
+  auch mit „140.4 t“; keine neuen Konsolenfehler. NICHT gesehen: iPhone.

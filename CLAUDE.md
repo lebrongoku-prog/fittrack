@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v662**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v663**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v652 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v653 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -315,7 +315,7 @@ grep -n "fittrack-v" sw.js
   Bereichsschalter (EKG | Hantel, `.welt-schalter`) steht seit v649 wieder in der TITELZEILE, die Übersicht hat
   keinen Seitenschalter unten. Startbereich ist Health, mit laufender Gym Session FitTrack.
   `weltWechseln` (`_welt`) zeichnet die Übersicht neu (verdeckt fehlen Breiten) und bestimmt, welche Tabs folgen: `TAB_ORDER` = `TABS_FIT` oder `TABS_HEALTH`
-  (`overview`, `herz`, `schlaf`, `training`); er blendet die Tableiste ein, damit man den Wechsel sieht. Wer einen Tab des
+  (`overview`, `herz`, `schlaf`, `training`); die Tableiste blendet er seit v663 aus (vorher ein). Wer einen Tab des
   anderen Bereichs öffnet, wechselt von selbst mit (`_weltFuer`).
 - `#screen-health` enthält EINEN Rahmen (`health/?eingebettet=1`), der DREI Seiten breit ist (Herz, Schlaf,
   Stats nebeneinander). **Gewischt wird nur in FitTracks `#tab-container` (v646)**; Rastpunkte sind die drei
@@ -652,12 +652,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v652) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v653) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v653 (25.12.2026, Leonard-Wunsch):** „Volumen pro Muskelgruppe“: Legende nur so breit wie nötig (Name nah am Wert),
-  Figuren teilen sich den Rest; PR-Werte brechen nicht mehr um. GEMESSEN (375, 430, 1300px, Testdaten): nichts gekürzt,
-  auch mit „140.4 t“; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
 - **v654 (25.12.2026, Leonard-Wunsch):** Beschriftungen in „Ziele“ in ihren Farben (Rot, Blau, Violett; Sport Orange wie in
   „Zielerreichung“). GEMESSEN (Preset mobile, Testdaten): alle drei Transparenzstufen; keine neuen Konsolenfehler. NICHT
   gesehen: iPhone.
@@ -688,5 +685,7 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
 - **v662 (26.12.2026, Leonard-Wunsch):** Einstellungen: Reihenfolge Gesundheitsdaten · Gymdaten (vorher „Sicherung“) ·
   Laufdaten; Gymdaten zeigen „N Gym Sessions · gesichert <Zeitpunkt>“. GEMESSEN (Preset mobile, Testdaten): 0/1/42 Sessions,
   an, aus, nie, abgelaufen. NICHT gesehen: iPhone.
+- **v663 (26.12.2026, Leonard-Wunsch):** Bereichswechsel in der Titelzeile holt die Tableiste nicht mehr hervor (offen → geht
+  weg). GEMESSEN (Preset mobile): hin und zurück mit und ohne offene Leiste, danach Tipp auf den Hintergrund. NICHT gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

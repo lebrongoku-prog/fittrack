@@ -14235,8 +14235,8 @@ function weltWechseln(ziel, ohneNav) {
   if (currentScreen === 'overview' && !_bewegungReduziert()) {
     ov.querySelectorAll(':scope > .ov-' + ziel).forEach(el => el.animate && el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' }));
   }
-  // Die Tableiste zeigen: Nur an ihr sieht man, dass jetzt andere Tabs folgen.
-  if (!ohneNav) _navVerstecken(false);
+  // Wie jeder Tabwechsel: Die Tableiste erscheint nicht und geht weg, falls sie offen war (v663, Leonard-Wunsch).
+  if (!ohneNav) _navVerstecken(true);
 }
 // Wer einen Tab des anderen Bereichs öffnet (z. B. die Pille der laufenden Session), wechselt mit.
 function _weltFuer(name) {
