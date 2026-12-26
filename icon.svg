@@ -1,29 +1,16 @@
 <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+  <!-- v664: die vier Zeichen der Karte „Ziele“ (Puls, HRV, Schlaf, Sport) auf dem Blau der Übersicht -->
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0a2a6b"/>
-      <stop offset="100%" stop-color="#0066ff"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0C4A6E"/>
+      <stop offset="1" stop-color="#0891B2"/>
     </linearGradient>
   </defs>
-
-  <!-- Full background fills the maskable canvas -->
   <rect width="1024" height="1024" fill="url(#bg)"/>
-
-  <!-- Dumbbell (Kraft element) — horizontal, centered in the canvas (vertical + horizontal center = 512) -->
-  <g fill="#ffffff">
-    <!-- bar -->
-    <rect x="320" y="481" width="384" height="62" rx="14"/>
-    <!-- bar inner highlight for subtle depth -->
-    <rect x="332" y="491" width="360" height="6" rx="3" fill="#ffffff" opacity="0.55"/>
-
-    <!-- left inner plate -->
-    <rect x="240" y="411" width="84" height="202" rx="22"/>
-    <!-- left outer plate (smaller, further out) -->
-    <rect x="178" y="391" width="60" height="242" rx="22"/>
-
-    <!-- right inner plate -->
-    <rect x="700" y="411" width="84" height="202" rx="22"/>
-    <!-- right outer plate -->
-    <rect x="786" y="391" width="60" height="242" rx="22"/>
-  </g>
+  <circle cx="342" cy="342" r="142" fill="#EF4444"/>
+  <circle cx="682" cy="342" r="142" fill="#2563EB"/>
+  <circle cx="342" cy="682" r="142" fill="#7C3AED"/>
+  <!-- Sport: diagonal geteilt wie im Kalender, oben links Gym, unten rechts Lauf -->
+  <rect x="540" y="540" width="284" height="284" rx="56" fill="#0F766E"/>
+  <path d="M807.6 556.4A56 56 0 0 1 824 596V768A56 56 0 0 1 768 824H596A56 56 0 0 1 556.4 807.6Z" fill="#4ADE80"/>
 </svg>

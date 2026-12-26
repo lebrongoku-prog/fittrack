@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v663**, gilt für FitTrack UND Health-Welt) |
-| `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v664**, gilt für FitTrack UND Health-Welt) |
+| `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol seit v664: vier Zeichen der Karte „Ziele“ auf dem Blau der Übersicht; Quelle `icon.svg`, PNGs mit `sips -s format png -z N N icon.svg --out …` |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v653 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v654 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -652,12 +652,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v653) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v654) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v654 (25.12.2026, Leonard-Wunsch):** Beschriftungen in „Ziele“ in ihren Farben (Rot, Blau, Violett; Sport Orange wie in
-  „Zielerreichung“). GEMESSEN (Preset mobile, Testdaten): alle drei Transparenzstufen; keine neuen Konsolenfehler. NICHT
-  gesehen: iPhone.
 - **v655 (25.12.2026, Leonard-Wahl „Variante A“):** Einstellungen von sieben Abschnitten auf drei Gruppen verdichtet, alle
   Funktionen erhalten. GEMESSEN (Preset mobile und 957px, Testdaten): abgemeldet passt alles ohne Scrollen auf eine Seite;
   angemeldet, Sicherung an/aus/abgelaufen, Fächer samt schnellem Doppeltipp, Lesen und Fehler, Papierkorb voll/leer, Trennen;
@@ -687,5 +684,7 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   an, aus, nie, abgelaufen. NICHT gesehen: iPhone.
 - **v663 (26.12.2026, Leonard-Wunsch):** Bereichswechsel in der Titelzeile holt die Tableiste nicht mehr hervor (offen → geht
   weg). GEMESSEN (Preset mobile): hin und zurück mit und ohne offene Leiste, danach Tipp auf den Hintergrund. NICHT gesehen: iPhone.
+- **v664 (26.12.2026, Leonard-Wahl „E mit dem Hintergrund von A“ aus sechs Entwürfen):** neues App-Symbol (vorher weiße Hantel auf
+  Blau). GEMESSEN: 180/192/512 deckend, ohne Randfehler, im Browser geladen. NICHT gesehen: iPhone-Homescreen.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

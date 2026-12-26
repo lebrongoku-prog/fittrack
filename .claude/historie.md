@@ -5326,3 +5326,6 @@ grep -n "fittrack-v" sw.js
 - **v653 (25.12.2026, Leonard-Wunsch):** „Volumen pro Muskelgruppe“: Legende nur so breit wie nötig (Name nah am Wert),
   Figuren teilen sich den Rest; PR-Werte brechen nicht mehr um. GEMESSEN (375, 430, 1300px, Testdaten): nichts gekürzt,
   auch mit „140.4 t“; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v654 (25.12.2026, Leonard-Wunsch):** Beschriftungen in „Ziele“ in ihren Farben (Rot, Blau, Violett; Sport Orange wie in
+  „Zielerreichung“). GEMESSEN (Preset mobile, Testdaten): alle drei Transparenzstufen; keine neuen Konsolenfehler. NICHT
+  gesehen: iPhone.
