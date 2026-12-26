@@ -1,5 +1,5 @@
 <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
-  <!-- v664: die vier Zeichen der Karte „Ziele“ (Puls, HRV, Schlaf, Sport) auf dem Blau der Übersicht -->
+  <!-- v665: die vier Zeichen der Karte „Ziele“ (Puls, HRV, Schlaf, Sport) auf dem Blau der Übersicht; HRV, Schlaf und Gym heller als in der App, damit sie sich abheben -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0C4A6E"/>
@@ -8,9 +8,9 @@
   </defs>
   <rect width="1024" height="1024" fill="url(#bg)"/>
   <circle cx="342" cy="342" r="142" fill="#EF4444"/>
-  <circle cx="682" cy="342" r="142" fill="#2563EB"/>
-  <circle cx="342" cy="682" r="142" fill="#7C3AED"/>
+  <circle cx="682" cy="342" r="142" fill="#7CA1F3"/>
+  <circle cx="342" cy="682" r="142" fill="#B18AF4"/>
   <!-- Sport: diagonal geteilt wie im Kalender, oben links Gym, unten rechts Lauf -->
-  <rect x="540" y="540" width="284" height="284" rx="56" fill="#0F766E"/>
+  <rect x="540" y="540" width="284" height="284" rx="56" fill="#14B8A6"/>
   <path d="M807.6 556.4A56 56 0 0 1 824 596V768A56 56 0 0 1 768 824H596A56 56 0 0 1 556.4 807.6Z" fill="#4ADE80"/>
 </svg>

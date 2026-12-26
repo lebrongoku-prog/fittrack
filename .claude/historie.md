@@ -5329,3 +5329,7 @@ grep -n "fittrack-v" sw.js
 - **v654 (25.12.2026, Leonard-Wunsch):** Beschriftungen in „Ziele“ in ihren Farben (Rot, Blau, Violett; Sport Orange wie in
   „Zielerreichung“). GEMESSEN (Preset mobile, Testdaten): alle drei Transparenzstufen; keine neuen Konsolenfehler. NICHT
   gesehen: iPhone.
+- **v655 (25.12.2026, Leonard-Wahl „Variante A“):** Einstellungen von sieben Abschnitten auf drei Gruppen verdichtet, alle
+  Funktionen erhalten. GEMESSEN (Preset mobile und 957px, Testdaten): abgemeldet passt alles ohne Scrollen auf eine Seite;
+  angemeldet, Sicherung an/aus/abgelaufen, Fächer samt schnellem Doppeltipp, Lesen und Fehler, Papierkorb voll/leer, Trennen;
+  keine neuen Konsolenfehler. NICHT gesehen: iPhone, echte Google-Anmeldung, Export-/Import-Datei.
