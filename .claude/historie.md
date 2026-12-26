@@ -5333,3 +5333,6 @@ grep -n "fittrack-v" sw.js
   Funktionen erhalten. GEMESSEN (Preset mobile und 957px, Testdaten): abgemeldet passt alles ohne Scrollen auf eine Seite;
   angemeldet, Sicherung an/aus/abgelaufen, Fächer samt schnellem Doppeltipp, Lesen und Fehler, Papierkorb voll/leer, Trennen;
   keine neuen Konsolenfehler. NICHT gesehen: iPhone, echte Google-Anmeldung, Export-/Import-Datei.
+- **v656 (25.12.2026, Leonard-Wunsch):** Einstellungen: Aktualisieren-Knöpfe (Sicherung, Gesundheits-, Laufdaten, Version) so
+  breit wie „Anmelden“; „Einschalten“, „Trennen“, „Entfernen“ ebenso. GEMESSEN (Preset mobile): alle 94px, nichts
+  abgeschnitten. NICHT gesehen: iPhone.

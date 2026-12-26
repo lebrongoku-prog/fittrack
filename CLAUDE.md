@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v665**, gilt für FitTrack UND Health-Welt) |
-| `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol seit v664: vier Zeichen der Karte „Ziele“ auf dem Blau der Übersicht (HRV `#7CA1F3`, Schlaf `#B18AF4`, Gym `#14B8A6` seit v665 bewusst heller als in der App); Quelle `icon.svg`, PNGs mit `sips -s format png -z N N icon.svg --out …` |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v666**, gilt für FitTrack UND Health-Welt) |
+| `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol: vier Zeichen der Karte „Ziele“, seit v666 in reinem Weiß (Gym-Hälfte `#A9CCDD`) auf dunklem Blau, damit iOS sie im transparenten Glasmodus hell zeigt — keine bunten Zeichen; Quelle `icon.svg`, PNGs mit `python3 .claude/icon-png.py` (ohne Transparenz-Ebene) |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v655 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v656 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -652,12 +652,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v655) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v656) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v656 (25.12.2026, Leonard-Wunsch):** Einstellungen: Aktualisieren-Knöpfe (Sicherung, Gesundheits-, Laufdaten, Version) so
-  breit wie „Anmelden“; „Einschalten“, „Trennen“, „Entfernen“ ebenso. GEMESSEN (Preset mobile): alle 94px, nichts
-  abgeschnitten. NICHT gesehen: iPhone.
 - **v657 (25.12.2026, Leonard-Wunsch):** Gewichtsfeld linksbündig zu den Knöpfen; Aktualisieren-Knöpfe nach dem Tipp grün
   (geklappt) oder rot (nicht); Beschriftungen in „Ziele“ zentriert. GEMESSEN (Preset mobile, nachgestellte Antworten):
   gleiche linke Kante, alle vier Knöpfe in beiden Farben, echter Neustart über „Version“; keine neuen Konsolenfehler. NICHT
@@ -684,5 +681,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   Blau). GEMESSEN: 180/192/512 deckend, ohne Randfehler, im Browser geladen. NICHT gesehen: iPhone-Homescreen.
 - **v665 (26.12.2026, Leonard: „Ja, heller“):** App-Symbol: Blau, Violett und Gym-Grün heller, weil sie auf dem Blau untergingen.
   Bilddateien angesehen. NICHT gesehen: iPhone-Homescreen.
+- **v666 (26.12.2026, Leonard-Wunsch, iPhone-Bild):** App-Symbol wirkte im iOS-Glasmodus heller und blasser als „Tesla Dashboard“ und
+  „Arbeitsstundenerfassung“. Zeichen jetzt weiß, Hintergrund dunkler, PNGs ohne Transparenz-Ebene. GEMESSEN: hellster Punkt 100 % (vorher
+  72 %), Hintergrund so dunkel wie dort. Glasmodus hier NICHT nachstellbar, iPhone NICHT gesehen.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.
