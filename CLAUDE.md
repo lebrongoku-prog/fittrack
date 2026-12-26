@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v661**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v662**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v651 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v652 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -487,7 +487,7 @@ steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymp
 „… Laufplan“ (`_keinPlanTitel`, `.kein-plan`, 8px bis zur nächsten Karte), auch ganz ohne Pläne.
 
 **Einstellungen** (`#screen-mehr`, v655): drei Gruppen, eine Karte je Gruppe, keine Emojis, kurze Texte. „Google und
-Daten“ (Konto · Sicherung · Gesundheitsdaten · Laufdaten, je eigenes Aktualisieren-Symbol) · „Training“ (Körpergewicht,
+Daten“ (Konto · Gesundheitsdaten · Gymdaten · Laufdaten, je eigenes Aktualisieren-Symbol; „Gymdaten“ hiess bis v661 „Sicherung“ und sichert weiter ALLES) · „Training“ (Körpergewicht,
 bei Bedarf „Übersprungene Übungen“) · „App“ (Version · Papierkorb · Export und Import). Zeile = `.mehr-block`/`.mehr-row`,
 rechts `.mehr-knopf` (Symbol, dreht mit `.dreht`) oder `.mehr-textknopf`, alle gleich breit (94px, v656; auch Gewichtsfeld samt „kg“, `.kg-huelle`); Zusätzliches im Fach `.mehr-fach` darunter
 (`mehrFach`, startet zu). Debug-Info, Sync-Log und Ausschalten liegen im Fach der Sicherung. Angetippte
@@ -652,13 +652,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v651) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v652) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v652 (25.12.2026, Leonard-Wunsch):** Zeitleiste und ihre Auswahl wieder als Kapseln/Kreise wie vor `hcc-v263` (der
-  Seitenschalter bleibt eckig); VO₂max ohne Ziellinie und Legende „Ziel“; Fusszeile „Schlafziel erreicht (7.5h)“, Wert aus
-  `ZIELE.sleepTotal.ziel`. GEMESSEN (Preset mobile und 957px, Testdaten): Zeile auch bei 24M einzeilig; keine neuen
-  Konsolenfehler. NICHT gesehen: iPhone.
 - **v653 (25.12.2026, Leonard-Wunsch):** „Volumen pro Muskelgruppe“: Legende nur so breit wie nötig (Name nah am Wert),
   Figuren teilen sich den Rest; PR-Werte brechen nicht mehr um. GEMESSEN (375, 430, 1300px, Testdaten): nichts gekürzt,
   auch mit „140.4 t“; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
@@ -689,5 +685,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   NICHT gesehen: iPhone.
 - **v661 (25.12.2026, Leonard-Wunsch):** „Ziele“: graues Aufblitzen der Tagesspalte und Verblassen von „Sport“ wieder da, nur
   das Zucken der Karte bleibt weg. GEMESSEN (Preset mobile, gedrückt). NICHT gesehen: iPhone.
+- **v662 (26.12.2026, Leonard-Wunsch):** Einstellungen: Reihenfolge Gesundheitsdaten · Gymdaten (vorher „Sicherung“) ·
+  Laufdaten; Gymdaten zeigen „N Gym Sessions · gesichert <Zeitpunkt>“. GEMESSEN (Preset mobile, Testdaten): 0/1/42 Sessions,
+  an, aus, nie, abgelaufen. NICHT gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

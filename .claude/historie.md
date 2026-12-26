@@ -5319,3 +5319,7 @@ grep -n "fittrack-v" sw.js
   1024px) einspaltig statt 2x2; Beschriftungen in „Ziele“ rechtsbündig; Wochenziel „Training“ heisst „Sport“ (nur Gruppe A der
   Liste). GEMESSEN (375, 402, 957 und 1300px, Testdaten): beide Karten 91.6px in allen drei Ansichten und ohne Plan, Stats
   Gym/Laufen je volle Breite, Transparenz; keine neuen Konsolenfehler. NICHT gesehen: iPhone, iPad, echte Daten.
+- **v652 (25.12.2026, Leonard-Wunsch):** Zeitleiste und ihre Auswahl wieder als Kapseln/Kreise wie vor `hcc-v263` (der
+  Seitenschalter bleibt eckig); VO₂max ohne Ziellinie und Legende „Ziel“; Fusszeile „Schlafziel erreicht (7.5h)“, Wert aus
+  `ZIELE.sleepTotal.ziel`. GEMESSEN (Preset mobile und 957px, Testdaten): Zeile auch bei 24M einzeilig; keine neuen
+  Konsolenfehler. NICHT gesehen: iPhone.

@@ -12226,6 +12226,7 @@ function renderTrash() {
   const wrap = document.getElementById('trash-card');
   const info = document.getElementById('trash-info');
   if (!wrap || !info) return;
+  renderDriveStatus();   // Wiederhergestelltes zaehlt bei den Gymdaten mit
   const trash = DB.getTrash();
   info.disabled = !trash.length;
   document.getElementById('trash-sub').textContent = trash.length
@@ -12942,8 +12943,11 @@ function renderDriveStatus() {
   // nicht, dass die Sicherung seitdem nicht mehr läuft.
   const abgelaufen = an && driveReauthNeeded();
   sub.classList.toggle('fehler', abgelaufen);
-  sub.textContent = !an ? 'Ausgeschaltet'
-    : (abgelaufen ? 'Anmeldung abgelaufen, zuletzt ' : 'Zuletzt ') + (last ? _standText(last) : 'noch nie');
+  // Aufbau wie bei den Laufdaten (v662). „Gymdaten" ist nur der Name der Zeile: gesichert wird alles.
+  const n = DB.getWorkouts().length;
+  sub.textContent = `${n} ${n === 1 ? 'Gym Session' : 'Gym Sessions'} · `
+    + (!an ? 'Sicherung aus' : last ? `gesichert ${_standText(last)}` : 'noch nie gesichert')
+    + (abgelaufen ? ' · Anmeldung abgelaufen' : '');
   if (!an) _mehrFachZu(info);
   renderDriveDebug();
   renderDriveLog();
