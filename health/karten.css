@@ -178,7 +178,7 @@
 #zeitleiste .nav-arrow.inaktiv { opacity: .35; cursor: default; }
 
 /* Auswahl ueber der Pille, seit 12.09.2026 in ZWEI Zeilen: oben die Befehle
-   („YoY" und die Jahres-Knoepfe), darunter die Bereiche. Vorher stand alles in einer Zeile,
+   („YoY" und „Y"), darunter die Bereiche. Vorher stand alles in einer Zeile,
    getrennt durch einen senkrechten Strich — die war bei 375 px mit 332 von 332 px
    aber schon randvoll, und der zweite Befehl haette sie an beliebiger Stelle
    umbrechen lassen. Die Trennung nach Zeilen trennt zugleich nach Bedeutung: oben
@@ -232,11 +232,7 @@
    In ihrer eigenen Zeile ist Platz, deshalb duerfen sie breiter greifen als die
    Chips (.75rem statt .55rem) — sie sind damit die groessten Tippflaechen der
    Auswahl. Der frueher noetige senkrechte `.zl-trenner` ist mit der Zeile entfallen. */
-/* Die Jahres-Knoepfe (Einzeljahr, 28.09.2026) sehen aus wie „YoY": ebenfalls Befehle
-   mit Zustand in der Befehlszeile. Ihre Huelle `.zl-jahre` loest sich im Layout auf,
-   damit alle Knoepfe gleichberechtigt in der Zeile umbrechen und denselben Abstand
-   (`gap` von `.zl-zeile`) haben. */
-.zl-jahre { display: contents; }
+/* „Y" (Einzeljahr, v671) sieht aus wie „YoY": ebenfalls ein Befehl mit Zustand. */
 .zl-yoy, .zl-jahr {
   height: 34px; padding: 0 .75rem;
   border-radius: 999px;

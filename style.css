@@ -1200,13 +1200,10 @@ body.theme-plans .plan-detail-ph .sheet-back-btn svg { stroke: var(--accent-dark
 .del-confirm-btn { width: 100%; margin-top: 12px; background: var(--red); color: #fff; border: none; border-radius: 12px; padding: 13px; font-size: var(--fs-text); font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .del-confirm-btn:active { transform: scale(0.98); }
 .del-edit-hint { text-align: center; font-size: var(--fs-neben); color: var(--text3); padding: 12px 8px 4px; }
-/* Einstellungen (v655): Zeile = kleines Symbol oder kurzer Textknopf LINKS, der Text direkt daneben (seit v670,
-   Leonard-Wunsch; v668 stand er am rechten Rand). Im Markup steht der Text zuerst (Vorlesen), getauscht wird
-   ueber `order`. Alle Texte beginnen in EINER Spalte: Ohne Knopf steht dort der Pfeil in Knopfbreite, ohne
-   beides bleibt der Platz frei. Nur bei „Gymdaten" (Knopf UND Pfeil) steht der Pfeil am rechten Rand. */
-.mehr-row > .mehr-knopf, .mehr-row > .mehr-textknopf, .mehr-row > .kg-huelle, button.mehr-row > .aex-v2-chev, .trash-row > .trash-btn:not(.trash-btn-del) { order: -1; }
-button.mehr-row > .aex-v2-chev { width: 94px; }
-button.mehr-row > :first-child:last-child { padding-left: 104px; }
+/* Einstellungen (v655): Zeile = kleines Symbol oder kurzer Textknopf LINKS, der Text direkt daneben (v670,
+   Leonard-Wunsch). Im Markup steht der Text zuerst (Vorlesen), getauscht wird ueber `order`. Zeilen ohne
+   Knopf (Papierkorb, Export und Import, Faecher) beginnen ganz links; der Pfeil steht immer rechts (v671). */
+.mehr-row > .mehr-knopf, .mehr-row > .mehr-textknopf, .mehr-row > .kg-huelle, .trash-row > .trash-btn:not(.trash-btn-del) { order: -1; }
 .mehr-block + .mehr-block { border-top: 1px solid var(--border); }
 .mehr-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 64px; }
 .mehr-row-text { flex: 1; min-width: 0; display: block; }
@@ -1226,7 +1223,6 @@ button.mehr-row-info {
 button.mehr-row-info:not(.mehr-row) { padding: 0; align-self: stretch; }
 button.mehr-row-info:disabled { cursor: default; }
 button.mehr-row-info:disabled .aex-v2-chev { display: none; }
-button.mehr-row:disabled > .aex-v2-chev { display: flex; visibility: hidden; }   /* leerer Papierkorb: Spalte halten */
 button.mehr-row-info > .mehr-row-label { flex: 1; }
 button.mehr-row-info[aria-expanded="true"] .aex-v2-chev { transform: rotate(180deg); }
 button.mehr-row-info.rot .mehr-row-label { color: var(--red); }

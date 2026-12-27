@@ -108,14 +108,14 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
   Tabfarbe nur über `themaSetzen()`, nie `body.className =` (nähme `nav-weg` mit).
 - **Tableiste** startet eingeklappt, Scrollen blendet nur aus, zurück nur per Tipp auf den Hintergrund.
 - **Zeitleiste** (`#zeitleiste`): Heute · ‹ · Pille · › · Ausklapp-Knopf, darüber Auswahl (Zeile 1 YoY
-  und Jahre, Zeile 2 Bereiche). Startet passiv (70 %, 50 % Deckkraft), verschwindet nie. Leere Fläche
+  und Y, Zeile 2 Bereiche). Startet passiv (70 %, 50 % Deckkraft), verschwindet nie. Leere Fläche
   lässt Tipps durch (`pointer-events: none`). Nicht mögliche Schritte: Klasse `.inaktiv`, **nie
   `disabled`** (iOS liesse den Tipp durch). „Heute“ ist ein Sprung, kein Bereich; am neuesten Tag
   schaltet er auf 7T. Die Breiten sind eng gerechnet — jede Änderung bei 360/375px nachmessen.
 - **Wischen im Diagramm** blättert (`touch-action: pan-y` auf `.chart-wrap` ist Voraussetzung), ausgelöst
   beim Loslassen; bei Monatsbalken 1:1 über mehrere Monate.
-- **YoY** = derselbe Monat über alle Jahre: keine Ø-Zeilen, dafür „2026 vs. 2025“. **Einzeljahr** =
-  Jan–Dez. **Y** = je Kalenderjahr ein Wert.
+- **YoY** = derselbe Monat über alle Jahre: keine Ø-Zeilen, dafür „2026 vs. 2025“. **Einzeljahr** (Knopf „Y“, v671) =
+  Jan–Dez, ein Tipp zeigt immer das aktuelle Jahr, frühere über ‹. **Total** = je Kalenderjahr ein Wert.
 
 ---
 

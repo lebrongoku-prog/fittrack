@@ -764,14 +764,13 @@ if (!_startAusCache) {
 function istYoY() { return timeRange === 'yoy'; }
 
 // ── Einzeljahr (28.09.2026, auf Wunsch) ────────────────────────────────────────
-// Knoepfe „2024", „2025", „2026" in der Befehlszeile der Zeitleiste zeigen EIN
-// Kalenderjahr, Januar bis Dezember als Monatsbalken. `timeRange` ist dann 'jahr';
+// Der Knopf „Y" (Year, seit v671; vorher je Jahr ein Knopf) in der Befehlszeile der Zeitleiste
+// zeigt EIN Kalenderjahr, Januar bis Dezember als Monatsbalken. `timeRange` ist dann 'jahr';
 // WELCHES Jahr, sagt `referenceDate` – so blaettern die Pfeile ohne Sonderweg ein
 // Jahr weiter (`_navZiel`). Das Fenster (`moWindow`) wird auf den Datenbestand
 // geklemmt: fuer das laufende Jahr endet es am neuesten Tag, sonst teilte „Ø pro
 // Woche" durch Wochen, die noch gar nicht stattgefunden haben.
-// `_jahrVorher` merkt sich Bereich, Bezugsdatum und `_datumSelbstGewaehlt` von vor
-// dem Einschalten; ein zweiter Tipp auf das aktive Jahr stellt alles wieder her.
+// Ein Tipp auf „Y" zeigt IMMER das aktuelle Jahr, auch aus einem frueheren heraus.
 function istJahr() { return timeRange === 'jahr'; }
 
 // ── Bereich „Total" (03.10.2026 als „1Y", ab 23.10.2026 „Y", seit v670 „Total", auf Wunsch) ──
@@ -782,29 +781,18 @@ function istJahr() { return timeRange === 'jahr'; }
 // sind dort entsprechend kleiner.
 function ist1Y() { return timeRange === '1y'; }
 function jahrVon(ds) { return ds ? +ds.slice(0, 4) : null; }
-// Die Jahre, fuer die Gesundheitsdaten vorliegen – daraus entstehen die Knoepfe.
+// Die Jahre, fuer die Gesundheitsdaten vorliegen – so weit reichen die Pfeile.
 function datenJahre() { return [...new Set(allData.map(r => r.date.slice(0, 4)))].sort().map(Number); }
 // Bezugsdatum fuer ein Jahr: sein letzter Tag, im laufenden Jahr der neueste Datentag.
 function jahresBezug(jahr) {
   const letzter = allData[allData.length - 1].date, ende = jahr + '-12-31';
   return letzter < ende ? letzter : ende;
 }
-let _jahrVorher = null;
-function jahrUmschalten(jahr) {
-  if (istJahr() && jahrVon(referenceDate) === jahr) {
-    // Zweiter Tipp auf das aktive Jahr: zurueck in den Zustand von vorher.
-    const v = _jahrVorher || { range: '1y', ref: allData[allData.length - 1].date, selbst: false };
-    _jahrVorher = null;
-    referenceDate = v.ref || allData[allData.length - 1].date; _datumSelbstGewaehlt = v.selbst;
-    bereichSetzen(v.range);
-    return;
-  }
-  if (!istJahr()) _jahrVorher = { range: timeRange, ref: referenceDate, selbst: _datumSelbstGewaehlt };
-  referenceDate = jahresBezug(jahr);
-  // Ein Nachladen im Hintergrund darf nicht auf den neuesten Tag – also ins
-  // laufende Jahr – zurueckspringen.
-  _datumSelbstGewaehlt = true;
-  bereichSetzen('jahr');
+function aktuellesJahrZeigen() {
+  if (!allData.length) return;
+  const schonDa = istJahr() && referenceDate === allData[allData.length - 1].date;
+  aufHeuteSpringen();
+  if (!schonDa) bereichSetzen('jahr');
 }
 
 // ── Jahresvergleich: Fusszeilen „2025 vs. 2024" (auf Wunsch, 14.09.2026) ──────
@@ -874,17 +862,17 @@ let _yoyVorher = '1m';
 // uebrigen Tabs. Die Angaben `timeRange`, `referenceDate`, … gehoeren stets dem SICHTBAREN Tab;
 // der Stand der anderen Gruppe liegt solange in `_zeitStand`. Wer einen Tab im Hintergrund
 // aufbaut, tut das in `mitZeitstand(tab, fn)`.
-// Ohne `ref` gilt der neueste Tag, also sein Jahr. `jahr`: Dorthin fuehrt ein zweiter Tipp auf das Jahr.
-const _statsStart = () => ({ range: 'jahr', ref: '', selbst: false, jahr: { range: '1y', ref: '', selbst: false }, yoy: 'jahr' });
+// Ohne `ref` gilt der neueste Tag, also sein Jahr.
+const _statsStart = () => ({ range: 'jahr', ref: '', selbst: false, yoy: 'jahr' });
 const _zeitStand = { stats: _statsStart() };
 let _zeitGruppe = 'rest';
 function zeitStandWaehlen(tab) {
   const g = tab === 'training' ? 'stats' : 'rest';
   if (g === _zeitGruppe) return false;
-  _zeitStand[_zeitGruppe] = { range: timeRange, ref: referenceDate, selbst: _datumSelbstGewaehlt, jahr: _jahrVorher, yoy: _yoyVorher };
+  _zeitStand[_zeitGruppe] = { range: timeRange, ref: referenceDate, selbst: _datumSelbstGewaehlt, yoy: _yoyVorher };
   const s = _zeitStand[g];
   _zeitGruppe = g;
-  timeRange = s.range; referenceDate = s.ref; _datumSelbstGewaehlt = s.selbst; _jahrVorher = s.jahr; _yoyVorher = s.yoy;
+  timeRange = s.range; referenceDate = s.ref; _datumSelbstGewaehlt = s.selbst; _yoyVorher = s.yoy;
   // Nicht selbst gewaehlt = neuester Tag; inzwischen koennen neue Daten da sein.
   if ((!s.selbst || !s.ref) && allData.length) referenceDate = allData[allData.length - 1].date;
   return true;
@@ -5208,9 +5196,9 @@ function zeitleisteBauen(doc = document) {
   // ohne `data-range`, mit eigener Klasse und in einer EIGENEN Zeile ueber den
   // Bereichs-Chips – das trennt, was etwas tut, von dem, was den Zeitraum waehlt, und
   // haelt die Chip-Zeile bei 375 px ohne Umbruch.
-  // Die Jahres-Knoepfe fuellt zeitleisteAktualisieren() – sie haengen am Datenbestand.
+  // „Y" (Einzeljahr) steht daneben: auch dort nennt die Pille das Jahr statt des Knopfs.
   const aktionen = `<button class="zl-yoy" aria-pressed="false" title="Jahresvergleich">YoY</button>`
-    + `<span class="zl-jahre"></span>`;
+    + `<button class="zl-jahr" aria-pressed="false" title="Aktuelles Jahr, frühere Jahre über die Pfeile" aria-label="Jahr">Y</button>`;
   const el = doc.createElement('div');
   el.id = 'zeitleiste';
   el.innerHTML = `<button class="zl-ausklapp" hidden></button>`
@@ -5274,22 +5262,10 @@ function _zeitleisteFuellen(el) {
   // Im Jahresvergleich und im Einzeljahr gehoert keiner der Bereiche zum
   // Zustand – dann nennt die Pille den Modus bzw. das Jahr.
   if (pille) pille.textContent = bereichKurz();
-  // Ein Knopf je Jahr mit Daten. Neu gebaut nur, wenn sich die Jahre aendern (etwa
-  // am 1. Januar nach dem Nachladen).
-  const jahre = el.querySelector('.zl-jahre');
-  if (jahre) {
-    const liste = datenJahre();
-    if (jahre.dataset.jahre !== liste.join(',')) {
-      jahre.dataset.jahre = liste.join(',');
-      jahre.innerHTML = liste.map(j =>
-        `<button class="zl-jahr" data-jahr="${j}" aria-pressed="false" title="Nur das Jahr ${j}">${j}</button>`).join('');
-    }
-    const aktiv = istJahr() ? jahrVon(referenceDate) : null;
-    jahre.querySelectorAll('.zl-jahr').forEach(b => {
-      const an = +b.dataset.jahr === aktiv;
-      b.classList.toggle('aktiv', an);
-      b.setAttribute('aria-pressed', an ? 'true' : 'false');
-    });
+  const jahr = el.querySelector('.zl-jahr');
+  if (jahr) {
+    jahr.classList.toggle('aktiv', istJahr());
+    jahr.setAttribute('aria-pressed', istJahr() ? 'true' : 'false');
   }
   const yoy = el.querySelector('.zl-yoy');
   if (yoy) {
@@ -5991,7 +5967,7 @@ lauschen('click', (e) => {
   if (t.closest('.zl-heute')) {
     zeitleisteAuswahl(false);
     if (t.closest('.zl-heute').classList.contains('inaktiv')) {
-      if (!is7D()) { blickAnkerMerken(t); _jahrVorher = null; bereichSetzen('7d'); }
+      if (!is7D()) { blickAnkerMerken(t); bereichSetzen('7d'); }
       return;
     }
     blickAnkerMerken(t);
@@ -6010,12 +5986,10 @@ lauschen('click', (e) => {
     else { _yoyVorher = timeRange; bereichSetzen('yoy'); }
     return;
   }
-  // Einzeljahr ein/aus bzw. wechseln (siehe jahrUmschalten).
-  const zlJahr = t.closest('.zl-jahr');
-  if (zlJahr) {
+  if (t.closest('.zl-jahr')) {
     zeitleisteAuswahl(false);
     blickAnkerMerken(t);
-    jahrUmschalten(+zlJahr.dataset.jahr);
+    aktuellesJahrZeigen();
     return;
   }
   const zlOpt = t.closest('.zl-opt');

@@ -5351,3 +5351,5 @@ grep -n "fittrack-v" sw.js
 - **v660 (25.12.2026, Leonard-Wunsch):** Karte „Ziele“ ohne Tipp-Animation (Zucken der Karte, graues Aufblitzen der Spalte,
   Verblassen von „Sport“). GEMESSEN (Preset mobile, gedrückte Maustaste): keine Verformung, Tagestipp und Filter gehen weiter.
   NICHT gesehen: iPhone.
+- **v661 (25.12.2026, Leonard-Wunsch):** „Ziele“: graues Aufblitzen der Tagesspalte und Verblassen von „Sport“ wieder da, nur
+  das Zucken der Karte bleibt weg. GEMESSEN (Preset mobile, gedrückt). NICHT gesehen: iPhone.
