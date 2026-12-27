@@ -107,8 +107,8 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **Tabs:** waagrechter Snap-Scroller; ein Grössenwechsel wechselt nie den Tab (`groesseGeaendert`).
   Tabfarbe nur über `themaSetzen()`, nie `body.className =` (nähme `nav-weg` mit).
 - **Tableiste** startet eingeklappt, Scrollen blendet nur aus, zurück nur per Tipp auf den Hintergrund.
-- **Zeitleiste** (`#zeitleiste`): Heute · ‹ · Pille · › · Ausklapp-Knopf, darüber Auswahl (Zeile 1 YoY
-  und Y, Zeile 2 Bereiche). Startet passiv (70 %, 50 % Deckkraft), verschwindet nie. Leere Fläche
+- **Zeitleiste** (`#zeitleiste`): Heute · ‹ · Pille · › · Ausklapp-Knopf, darüber Auswahl (Zeile 1 YoY,
+  Y, Total, Zeile 2 Bereiche). Startet passiv (70 %, 50 % Deckkraft), verschwindet nie. Leere Fläche
   lässt Tipps durch (`pointer-events: none`). Nicht mögliche Schritte: Klasse `.inaktiv`, **nie
   `disabled`** (iOS liesse den Tipp durch). „Heute“ ist ein Sprung, kein Bereich; am neuesten Tag
   schaltet er auf 7T. Die Breiten sind eng gerechnet — jede Änderung bei 360/375px nachmessen.

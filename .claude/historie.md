@@ -5353,3 +5353,6 @@ grep -n "fittrack-v" sw.js
   NICHT gesehen: iPhone.
 - **v661 (25.12.2026, Leonard-Wunsch):** „Ziele“: graues Aufblitzen der Tagesspalte und Verblassen von „Sport“ wieder da, nur
   das Zucken der Karte bleibt weg. GEMESSEN (Preset mobile, gedrückt). NICHT gesehen: iPhone.
+- **v662 (26.12.2026, Leonard-Wunsch):** Einstellungen: Reihenfolge Gesundheitsdaten · Gymdaten (vorher „Sicherung“) ·
+  Laufdaten; Gymdaten zeigen „N Gym Sessions · gesichert <Zeitpunkt>“. GEMESSEN (Preset mobile, Testdaten): 0/1/42 Sessions,
+  an, aus, nie, abgelaufen. NICHT gesehen: iPhone.

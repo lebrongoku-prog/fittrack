@@ -774,7 +774,7 @@ function istYoY() { return timeRange === 'yoy'; }
 function istJahr() { return timeRange === 'jahr'; }
 
 // ── Bereich „Total" (03.10.2026 als „1Y", ab 23.10.2026 „Y", seit v670 „Total", auf Wunsch) ──
-// Rechts neben „6M": der GANZE Datenbestand, je Kalenderjahr ein Balken bzw. Punkt
+// Oben neben „Y": der GANZE Datenbestand, je Kalenderjahr ein Balken bzw. Punkt
 // (2024, 2025, 2026 …). Das Fenster (`moWindow`) reicht vom ersten bis zum neuesten
 // Tag – damit gibt es nichts zu blaettern (die Pfeile verblassen von selbst), und
 // „Ø pro Woche" teilt durch die Wochen des ganzen Bestands. Im laufenden Jahr steht nur der bisherige Teil – Summen (Strecke, Zeit)
@@ -5190,15 +5190,17 @@ function zlAktiv() { return OV_DOC.getElementById('zeitleiste'); }
 function zeitleisteBauen(doc = document) {
   doc.getElementById('zeitleiste')?.remove();
   // Aus _RANGE_OPTS erzeugt — die Liste der Zeiträume bleibt damit an einer Stelle.
-  const opts = _RANGE_OPTS.map(([k,lbl]) =>
-    `<button class="zl-opt" data-range="${k}">${lbl}</button>`).join('');
+  // „Total" steht oben rechts neben „Y" (v672, Leonard-Wunsch), die uebrigen in der unteren Zeile.
+  const knopf = ([k,lbl]) => `<button class="zl-opt" data-range="${k}">${lbl}</button>`;
+  const opts = _RANGE_OPTS.filter(([k]) => k !== '1y').map(knopf).join('');
+  const total = _RANGE_OPTS.filter(([k]) => k === '1y').map(knopf).join('');
   // „YoY" ist KEIN Bereich, sondern ein Befehl (Jahresvergleich ein/aus). Deshalb
   // ohne `data-range`, mit eigener Klasse und in einer EIGENEN Zeile ueber den
   // Bereichs-Chips – das trennt, was etwas tut, von dem, was den Zeitraum waehlt, und
   // haelt die Chip-Zeile bei 375 px ohne Umbruch.
   // „Y" (Einzeljahr) steht daneben: auch dort nennt die Pille das Jahr statt des Knopfs.
   const aktionen = `<button class="zl-yoy" aria-pressed="false" title="Jahresvergleich">YoY</button>`
-    + `<button class="zl-jahr" aria-pressed="false" title="Aktuelles Jahr, frühere Jahre über die Pfeile" aria-label="Jahr">Y</button>`;
+    + `<button class="zl-jahr" aria-pressed="false" title="Aktuelles Jahr, frühere Jahre über die Pfeile" aria-label="Jahr">Y</button>` + total;
   const el = doc.createElement('div');
   el.id = 'zeitleiste';
   el.innerHTML = `<button class="zl-ausklapp" hidden></button>`
