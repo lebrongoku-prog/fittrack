@@ -199,14 +199,15 @@
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
 }
-.zl-opt {
-  height: 34px; padding: 0 .55rem;
+/* EINE Formatierung fuer alle Zeitfilter beider Zeilen: Umrandung, Schrift, Farbe, Polster (v673, Leonard-Wunsch). */
+.zl-opt, .zl-yoy, .zl-jahr {
+  height: 34px; padding: 0 .75rem;
   border-radius: 999px;
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   background: transparent;
-  color: var(--txt);   /* alle Zeitfilter gleich schwarz (v672) */
-  font-family: inherit; font-size: .84rem; font-weight: 600;
-  cursor: pointer;
+  color: var(--txt);
+  font-family: inherit; font-size: .84rem; font-weight: 700;
+  cursor: pointer; flex: 0 0 auto;
 }
 /* Eine Zeile der Auswahl. Die Bereichs-Chips (7T, 1M, 3M, 6M; „Total" steht seit v672 oben) passen
    auf iPhone-Breite in eine Zeile. Auf schmaleren Geraeten brechen sie
@@ -223,25 +224,8 @@
    `#hinweis-oben[hidden]` und `.weitere-inhalt[hidden]`. */
 .zl-optionen[hidden] { display: none; }
 
-/* „Heute" und „YoY" sind keine Zeitraeume, sondern Befehle: „Heute" springt ans Ende
-   des Datenbestands (der gewaehlte Bereich bleibt), „YoY" schaltet den
-   Jahresvergleich ein und aus. Deshalb sehen sie anders aus als die Bereichs-Chips
-   (Umrandung statt Fuellung) und stehen in einer eigenen Zeile darueber: als weitere
-   Chips in derselben Optik erwartete man von „Heute" eine Tagesansicht, und genau
-   die gibt es nicht mehr.
-   In ihrer eigenen Zeile ist Platz, deshalb duerfen sie breiter greifen als die
-   Chips (.75rem statt .55rem) — sie sind damit die groessten Tippflaechen der
-   Auswahl. Der frueher noetige senkrechte `.zl-trenner` ist mit der Zeile entfallen. */
-/* „Y" (Einzeljahr, v671) sieht aus wie „YoY": ebenfalls ein Befehl mit Zustand. */
-.zl-yoy, .zl-jahr, .zl-zeile:first-child > .zl-opt {
-  height: 34px; padding: 0 .75rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--txt);
-  font-family: inherit; font-size: .84rem; font-weight: 700;
-  cursor: pointer; flex: 0 0 auto;
-}
+/* „YoY" und „Y" sind Befehle mit Zustand (Jahresvergleich, Einzeljahr) und stehen mit „Total" in der oberen
+   Zeile; sie sehen seit v673 genauso aus wie die uebrigen Zeitfilter. */
 
 /* Der gewaehlte Zeitraum in der Tabfarbe – dieselbe Sprache wie sonst in der App.
    „YoY" traegt sie ebenfalls, denn anders als „Heute" HAT es einen Zustand: der

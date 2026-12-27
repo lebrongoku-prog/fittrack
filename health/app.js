@@ -5199,8 +5199,9 @@ function zeitleisteBauen(doc = document) {
   // Bereichs-Chips – das trennt, was etwas tut, von dem, was den Zeitraum waehlt, und
   // haelt die Chip-Zeile bei 375 px ohne Umbruch.
   // „Y" (Einzeljahr) steht daneben: auch dort nennt die Pille das Jahr statt des Knopfs.
-  const aktionen = `<button class="zl-yoy" aria-pressed="false" title="Jahresvergleich">YoY</button>`
-    + `<button class="zl-jahr" aria-pressed="false" title="Aktuelles Jahr, frühere Jahre über die Pfeile" aria-label="Jahr">Y</button>` + total;
+  // Reihenfolge Y · YoY · Total (v673, Leonard-Wunsch).
+  const aktionen = `<button class="zl-jahr" aria-pressed="false" title="Aktuelles Jahr, frühere Jahre über die Pfeile" aria-label="Jahr">Y</button>`
+    + `<button class="zl-yoy" aria-pressed="false" title="Jahresvergleich">YoY</button>` + total;
   const el = doc.createElement('div');
   el.id = 'zeitleiste';
   el.innerHTML = `<button class="zl-ausklapp" hidden></button>`

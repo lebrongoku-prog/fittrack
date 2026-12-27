@@ -5356,3 +5356,5 @@ grep -n "fittrack-v" sw.js
 - **v662 (26.12.2026, Leonard-Wunsch):** Einstellungen: Reihenfolge Gesundheitsdaten · Gymdaten (vorher „Sicherung“) ·
   Laufdaten; Gymdaten zeigen „N Gym Sessions · gesichert <Zeitpunkt>“. GEMESSEN (Preset mobile, Testdaten): 0/1/42 Sessions,
   an, aus, nie, abgelaufen. NICHT gesehen: iPhone.
+- **v663 (26.12.2026, Leonard-Wunsch):** Bereichswechsel in der Titelzeile holt die Tableiste nicht mehr hervor (offen → geht
+  weg). GEMESSEN (Preset mobile): hin und zurück mit und ohne offene Leiste, danach Tipp auf den Hintergrund. NICHT gesehen: iPhone.
