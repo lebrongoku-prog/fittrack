@@ -208,10 +208,8 @@
   font-family: inherit; font-size: .84rem; font-weight: 600;
   cursor: pointer;
 }
-/* Eine Zeile der Auswahl. Die sechs Bereichs-Chips passen auf iPhone-Breite (375 px)
-   knapp nebeneinander — nachgemessen brauchen sie mit ihren fuenf Luecken 254 von
-   337 px. Dafuer sind `gap: 3px` und `.zl-opt{padding:0 .55rem}` noetig; mit den
-   Ausgangswerten (4 px / .6rem) waren es 265 px. Auf schmaleren Geraeten brechen sie
+/* Eine Zeile der Auswahl. Die Bereichs-Chips (seit v669 fuenf: 7T, 1M, 3M, 6M, Y) passen
+   auf iPhone-Breite in eine Zeile. Auf schmaleren Geraeten brechen sie
    weiterhin um und bleiben zentriert, die Tipphoehe von 34 px bleibt unberuehrt. */
 .zl-zeile {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 3px;

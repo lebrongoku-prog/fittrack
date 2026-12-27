@@ -5343,3 +5343,8 @@ grep -n "fittrack-v" sw.js
 - **v658 (25.12.2026, Leonard-Wunsch):** Der angetippte Aktualisieren-Knopf füllt sich mit dem Fortschritt grün von links
   nach rechts. GEMESSEN (Preset mobile, nachgestellte Antworten): Laufdaten, Gesundheitsdaten, Sicherung, Version bis voll/grün,
   Fehler wird rot; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echte Google-Abrufe, Sicherungs-Konflikt.
+- **v659 (25.12.2026, Leonard-Wunsch):** Health-Tabs ausgeklappt: im Hochformat jede Karte auf eigener Zeile, Querformat
+  unverändert. Zwei Spalten im Hochformat liessen sich hier NICHT nachstellen; vermutete Ursache: `medienAngleichen` blieb nach dem
+  Drehen auf dem Querformat-Stand. Abgesichert mit `@media (max-aspect-ratio: 3/1)` (health/style.css) und 'change'-Listenern.
+  GEMESSEN (Chromium und WebKit am Mac, Testdaten): Hoch 375, 383, 1032; Quer 832, 957, 1300; Drehen hin und zurück; absichtlich
+  hängen gebliebener Stand. NICHT gesehen: iPhone (Xcode/Simulator nicht installiert).

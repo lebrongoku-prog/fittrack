@@ -775,7 +775,7 @@ function istYoY() { return timeRange === 'yoy'; }
 function istJahr() { return timeRange === 'jahr'; }
 
 // ── Bereich „Y" (03.10.2026 als „1Y", seit 23.10.2026 „Y", auf Wunsch) ──────────
-// Rechts neben „24M": der GANZE Datenbestand, je Kalenderjahr ein Balken bzw. Punkt
+// Rechts neben „6M": der GANZE Datenbestand, je Kalenderjahr ein Balken bzw. Punkt
 // (2024, 2025, 2026 …). Das Fenster (`moWindow`) reicht vom ersten bis zum neuesten
 // Tag – damit gibt es nichts zu blaettern (die Pfeile verblassen von selbst), und
 // „Ø pro Woche" teilt durch die Wochen des ganzen Bestands. Im laufenden Jahr steht nur der bisherige Teil – Summen (Strecke, Zeit)
@@ -793,7 +793,7 @@ let _jahrVorher = null;
 function jahrUmschalten(jahr) {
   if (istJahr() && jahrVon(referenceDate) === jahr) {
     // Zweiter Tipp auf das aktive Jahr: zurueck in den Zustand von vorher.
-    const v = _jahrVorher || { range: '12m', ref: allData[allData.length - 1].date, selbst: false };
+    const v = _jahrVorher || { range: '1y', ref: allData[allData.length - 1].date, selbst: false };
     _jahrVorher = null;
     referenceDate = v.ref || allData[allData.length - 1].date; _datumSelbstGewaehlt = v.selbst;
     bereichSetzen(v.range);
@@ -906,7 +906,7 @@ function mitZeitstand(tab, fn) {
 }
 
 function windowDays() { return {'7d':7}[timeRange] || null; }
-function windowMonths() { return {'1m':1,'3m':3,'6m':6,'12m':12,'24m':24,'jahr':12}[timeRange] || null; }
+function windowMonths() { return {'1m':1,'3m':3,'6m':6,'jahr':12}[timeRange] || null; }
 
 // Always format as local YYYY-MM-DD (avoids UTC-offset-off-by-one bug)
 function toLocalDateStr(dt) {
@@ -1265,8 +1265,7 @@ function allMonths(rows) { return [...new Set(rows.map(r=>r.date.slice(0,7)))].s
 // "7:60" – dieselbe Falle, die fmtPace bei 5'60" abfaengt.
 // Das Zeichen fuer "nur Minuten" ist dasselbe wie in fmtPace ('), damit Pace und
 // Dauer dieselbe Sprache sprechen.
-// Der Zeilenumbruch bei 24M ist damit entfallen (auf Wunsch): das Format ist rund
-// 40 % schmaler als "7h 25m" und passt auch neben 24 Nachbarn in eine Zeile.
+// Das Format ist rund 40 % schmaler als "7h 25m" und passt auch bei vielen Balken in eine Zeile.
 // alsStdMin() bleibt daneben bestehen – Tooltips, Fusszeilen und Kacheln schreiben
 // weiter "7h 25m", wo genug Platz ist und der Text fuer sich stehen muss.
 // Stunden → [ganze Stunden, Minuten]; eine auf 60 gerundete Minute laeuft ueber.
@@ -2566,8 +2565,8 @@ function zielTagHTML(tag, byDate) {
 
 // ── Zielkarte ab 1M: Spalten folgen dem Zeitfilter (Variante A, auf Wunsch 04.11.2026)
 // Bei 7T bleibt die Wochenbilanz (`zielWocheHTML`). In allen übrigen Bereichen stehen
-// statt Mo–So die Abschnitte des Zeitraums: 1M Kalenderwochen, 3M/6M/12M und das
-// Einzeljahr Monate, 24M Quartale, Y und YoY Jahre. Jeder Punkt ist ein FÜLLKREIS in der
+// statt Mo–So die Abschnitte des Zeitraums: 1M Kalenderwochen, 3M/6M und das
+// Einzeljahr Monate, Y und YoY Jahre. Jeder Punkt ist ein FÜLLKREIS in der
 // Farbe seiner Kategorie, gefüllt mit dem Anteil der Tage, an denen das Ziel erreicht
 // war – bei Ruhepuls, HRV und Schlaf von den Tagen MIT Messwert (wie die Woche), beim
 // Training von den Tagen mit Daten, deren Woche das Wochenziel erreicht (dieselbe Regel
@@ -2587,11 +2586,10 @@ function zielSpalten() {
     const ende = istJahr() ? jahrVon(referenceDate) + '-12-31' : mw.e;
     for (let d = mw.s; d <= ende; d = addDays(d, 1)) tage.push(d);
   } else tage = D.map(r => r.date);
-  const art = timeRange === '1m' ? 'woche' : timeRange === '24m' ? 'quartal'
+  const art = timeRange === '1m' ? 'woche'
     : (ist1Y() || istYoY()) ? 'jahr' : 'monat';
   const schluessel = d => art === 'woche' ? getWeekMonday(d)
     : art === 'monat' ? d.slice(0, 7)
-    : art === 'quartal' ? d.slice(0, 4) + '-Q' + (Math.floor((+d.slice(5, 7) - 1) / 3) + 1)
     : d.slice(0, 4);
   const gruppen = new Map();
   tage.forEach(d => { const k = schluessel(d); if (!gruppen.has(k)) gruppen.set(k, []); gruppen.get(k).push(d); });
@@ -2605,7 +2603,6 @@ function zielSpalten() {
       label = n > 6 ? m[0] : m;   // ab 7 Spalten nur der Anfangsbuchstabe – sonst zu breit
       titel = MONAT_LANG[+key.slice(5, 7) - 1] + ' ' + key.slice(0, 4);
     }
-    else if (art === 'quartal') { label = key.slice(5); titel = key.slice(5) + ' ' + key.slice(0, 4); }
     else { label = key; titel = istYoY() ? MONAT_LANG[+referenceDate.slice(5, 7) - 1] + ' ' + key : key; }
     return { key, label, titel, tage: t, zukunft: t[0] > heute };
   });
@@ -3168,7 +3165,7 @@ function pgHerz() {
   // „Ziel erreicht" wie beim Schlaf (auf Wunsch, 30.09.2026): Tage mit erreichtem Ziel
   // von allen Tagen mit Messwert. Grün, sobald mindestens ein Tag das Ziel erreicht.
   // Kürzer als beim Schlaf („25/30" statt „25 von 30"): zwei Reihen in einer Zeile
-  // brachen bei 12M (dreistellige Zahlen) auf 375 px sonst um.
+  // brachen beim Einzeljahr (dreistellige Zahlen) auf 375 px sonst um.
   const zielTeil=(rows,key)=>{
     if(!rows.length) return '—';
     const n=rows.filter(r=>zielErfuellt(key,r[key])).length;
@@ -4048,7 +4045,7 @@ function _statsBauen() {
   // Die Fusszeile „Ø 1M" zeigt denselben Wert wie die gestrichelte Ø-Linie: den
   // Mittelwert der Balken, also je Tag (7T, 1M) bzw. je Monat (ab 3M). Tage ohne
   // Einheit fehlen in der Reihe (null) und zaehlen deshalb nicht mit.
-  // AUSNAHME Monatsbalken – 3M bis 24M und Einzeljahr (auf Wunsch, 28.09.2026): dort
+  // AUSNAHME Monatsbalken – 3M, 6M und Einzeljahr (auf Wunsch, 28.09.2026): dort
   // zaehlt JEDER Monat mit Daten, ein Monat ohne Training mit 0 – „Ø 6M" ist das
   // Monatsmittel ueber das Fenster. Die Reihe enthaelt nur Monate mit Gesundheitsdaten
   // (die Schluessel kommen aus allMonths(D)), im laufenden Monat bzw. Jahr also nur
@@ -5122,7 +5119,7 @@ const tabCharts = { overview:[], herz:[], schlaf:[], training:[] };
 // Die wählbaren Bereiche: [timeRange-Wert, Beschriftung].
 const _RANGE_OPTS = [
   ['7d','7T'],['1m','1M'],['3m','3M'],
-  ['6m','6M'],['12m','12M'],['24m','24M'],['1y','Y']
+  ['6m','6M'],['1y','Y']   // 12M und 24M entfernt (v669, Leonard-Wunsch)
 ];
 // Label der Durchschnittszeile unter einem Diagramm (auf Wunsch, 18.09.2026):
 // „Ø 7T", „Ø 1M" … – das Zeitfenster heisst dort genau wie in der Pille der
@@ -5274,7 +5271,7 @@ function zeitleisteAktualisieren() {
 }
 function _zeitleisteFuellen(el) {
   const pille = el.querySelector('.zl-pille');
-  // Im Jahresvergleich und im Einzeljahr gehoert keiner der sechs Bereiche zum
+  // Im Jahresvergleich und im Einzeljahr gehoert keiner der Bereiche zum
   // Zustand – dann nennt die Pille den Modus bzw. das Jahr.
   if (pille) pille.textContent = bereichKurz();
   // Ein Knopf je Jahr mit Daten. Neu gebaut nur, wenn sich die Jahre aendern (etwa
