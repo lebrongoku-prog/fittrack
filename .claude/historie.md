@@ -5348,3 +5348,6 @@ grep -n "fittrack-v" sw.js
   Drehen auf dem Querformat-Stand. Abgesichert mit `@media (max-aspect-ratio: 3/1)` (health/style.css) und 'change'-Listenern.
   GEMESSEN (Chromium und WebKit am Mac, Testdaten): Hoch 375, 383, 1032; Quer 832, 957, 1300; Drehen hin und zurück; absichtlich
   hängen gebliebener Stand. NICHT gesehen: iPhone (Xcode/Simulator nicht installiert).
+- **v660 (25.12.2026, Leonard-Wunsch):** Karte „Ziele“ ohne Tipp-Animation (Zucken der Karte, graues Aufblitzen der Spalte,
+  Verblassen von „Sport“). GEMESSEN (Preset mobile, gedrückte Maustaste): keine Verformung, Tagestipp und Filter gehen weiter.
+  NICHT gesehen: iPhone.

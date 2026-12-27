@@ -774,7 +774,7 @@ function istYoY() { return timeRange === 'yoy'; }
 // dem Einschalten; ein zweiter Tipp auf das aktive Jahr stellt alles wieder her.
 function istJahr() { return timeRange === 'jahr'; }
 
-// ── Bereich „Y" (03.10.2026 als „1Y", seit 23.10.2026 „Y", auf Wunsch) ──────────
+// ── Bereich „Total" (03.10.2026 als „1Y", ab 23.10.2026 „Y", seit v670 „Total", auf Wunsch) ──
 // Rechts neben „6M": der GANZE Datenbestand, je Kalenderjahr ein Balken bzw. Punkt
 // (2024, 2025, 2026 …). Das Fenster (`moWindow`) reicht vom ersten bis zum neuesten
 // Tag – damit gibt es nichts zu blaettern (die Pfeile verblassen von selbst), und
@@ -2566,7 +2566,7 @@ function zielTagHTML(tag, byDate) {
 // ── Zielkarte ab 1M: Spalten folgen dem Zeitfilter (Variante A, auf Wunsch 04.11.2026)
 // Bei 7T bleibt die Wochenbilanz (`zielWocheHTML`). In allen übrigen Bereichen stehen
 // statt Mo–So die Abschnitte des Zeitraums: 1M Kalenderwochen, 3M/6M und das
-// Einzeljahr Monate, Y und YoY Jahre. Jeder Punkt ist ein FÜLLKREIS in der
+// Einzeljahr Monate, Total und YoY Jahre. Jeder Punkt ist ein FÜLLKREIS in der
 // Farbe seiner Kategorie, gefüllt mit dem Anteil der Tage, an denen das Ziel erreicht
 // war – bei Ruhepuls, HRV und Schlaf von den Tagen MIT Messwert (wie die Woche), beim
 // Training von den Tagen mit Daten, deren Woche das Wochenziel erreicht (dieselbe Regel
@@ -5119,7 +5119,7 @@ const tabCharts = { overview:[], herz:[], schlaf:[], training:[] };
 // Die wählbaren Bereiche: [timeRange-Wert, Beschriftung].
 const _RANGE_OPTS = [
   ['7d','7T'],['1m','1M'],['3m','3M'],
-  ['6m','6M'],['1y','Y']   // 12M und 24M entfernt (v669, Leonard-Wunsch)
+  ['6m','6M'],['1y','Total']   // 12M und 24M entfernt (v669), „Total" hiess bis v669 „Y" (Leonard-Wunsch)
 ];
 // Label der Durchschnittszeile unter einem Diagramm (auf Wunsch, 18.09.2026):
 // „Ø 7T", „Ø 1M" … – das Zeitfenster heisst dort genau wie in der Pille der

@@ -80,7 +80,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 
 ## Aufbau der App
 
-- **Zustand:** `timeRange` (`7d`,`1m`,`3m`,`6m`,`1y` = „Y“, `yoy`, `jahr`) und
+- **Zustand:** `timeRange` (`7d`,`1m`,`3m`,`6m`,`1y` = „Total“, bis v669 „Y“, `yoy`, `jahr`) und
   `referenceDate`. `filtered()` liefert die Zeilen, `timeDim()` die Achse (Tag/Woche/Monat/Jahr),
   `moWindow()` das Fenster (im YoY null), `_navZiel()` die EINE Quelle für mögliche Schritte.
 - **„Stats“ hat einen eigenen Zeitfilter** (v643) und zeigt bei jedem Öffnen das aktuelle Jahr (v647, `statsZuruecksetzen` beim Verlassen). `timeRange`/`referenceDate` usw.

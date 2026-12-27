@@ -1200,14 +1200,17 @@ body.theme-plans .plan-detail-ph .sheet-back-btn svg { stroke: var(--accent-dark
 .del-confirm-btn { width: 100%; margin-top: 12px; background: var(--red); color: #fff; border: none; border-radius: 12px; padding: 13px; font-size: var(--fs-text); font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .del-confirm-btn:active { transform: scale(0.98); }
 .del-edit-hint { text-align: center; font-size: var(--fs-neben); color: var(--text3); padding: 12px 8px 4px; }
-/* Einstellungen (v655): Zeile = kleines Symbol oder kurzer Textknopf LINKS, Text rechtsbuendig (seit v668,
-   Leonard-Wunsch). Im Markup steht der Text weiter zuerst (Vorlesen), getauscht wird ueber `order`; der
-   Pfeil steht links vom Text, damit alle Texte an derselben rechten Kante enden. */
-.mehr-row > .mehr-knopf, .mehr-row > .mehr-textknopf, .mehr-row > .kg-huelle, button.mehr-row-info > .aex-v2-chev, .trash-row > .trash-btn { order: -1; }
+/* Einstellungen (v655): Zeile = kleines Symbol oder kurzer Textknopf LINKS, der Text direkt daneben (seit v670,
+   Leonard-Wunsch; v668 stand er am rechten Rand). Im Markup steht der Text zuerst (Vorlesen), getauscht wird
+   ueber `order`. Alle Texte beginnen in EINER Spalte: Ohne Knopf steht dort der Pfeil in Knopfbreite, ohne
+   beides bleibt der Platz frei. Nur bei „Gymdaten" (Knopf UND Pfeil) steht der Pfeil am rechten Rand. */
+.mehr-row > .mehr-knopf, .mehr-row > .mehr-textknopf, .mehr-row > .kg-huelle, button.mehr-row > .aex-v2-chev, .trash-row > .trash-btn:not(.trash-btn-del) { order: -1; }
+button.mehr-row > .aex-v2-chev { width: 94px; }
+button.mehr-row > :first-child:last-child { padding-left: 104px; }
 .mehr-block + .mehr-block { border-top: 1px solid var(--border); }
 .mehr-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 64px; }
-.mehr-row-text { flex: 1; min-width: 0; display: block; text-align: right; }
-.mehr-row-label { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: var(--fs-text); font-weight: 600; color: var(--text); }
+.mehr-row-text { flex: 1; min-width: 0; display: block; }
+.mehr-row-label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-text); font-weight: 600; color: var(--text); }
 .mehr-row-sub { display: block; font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; line-height: 1.35; overflow-wrap: anywhere; }
 .mehr-row-sub .alt { color: #B45309; }
 .mehr-row-sub.ok { color: #15803D; }
@@ -1217,12 +1220,13 @@ body.theme-plans .plan-detail-ph .sheet-back-btn svg { stroke: var(--accent-dark
 /* Antippbarer Teil einer Zeile (klappt auf oder loest aus) — ein Knopf ohne Knopf-Aussehen. */
 button.mehr-row-info {
   flex: 1; min-width: 0; width: 100%; display: flex; align-items: center; gap: 10px;
-  background: none; border: none; color: inherit; font-family: inherit; text-align: right;
+  background: none; border: none; color: inherit; font-family: inherit; text-align: left;
   cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 button.mehr-row-info:not(.mehr-row) { padding: 0; align-self: stretch; }
 button.mehr-row-info:disabled { cursor: default; }
 button.mehr-row-info:disabled .aex-v2-chev { display: none; }
+button.mehr-row:disabled > .aex-v2-chev { display: flex; visibility: hidden; }   /* leerer Papierkorb: Spalte halten */
 button.mehr-row-info > .mehr-row-label { flex: 1; }
 button.mehr-row-info[aria-expanded="true"] .aex-v2-chev { transform: rotate(180deg); }
 button.mehr-row-info.rot .mehr-row-label { color: var(--red); }
@@ -1683,17 +1687,17 @@ html.glas.glas-voll .screen:not(#screen-mehr, #screen-plan-detail, #screen-runpl
   display: flex; align-items: center; gap: 10px;
   padding: 11px 14px; border-bottom: 1px solid var(--border);
 }
-.trash-info { flex: 1; min-width: 0; text-align: right; }
+.trash-info { flex: 1; min-width: 0; }
 .trash-name { font-size: var(--fs-text); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .trash-meta { font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; line-height: 1.35; }
 .trash-btn {
-  flex-shrink: 0; border: none; border-radius: 9px;
+  flex-shrink: 0; width: 94px; border: none; border-radius: 9px;
   background: var(--card2); color: var(--accent-dark);
-  padding: 8px 11px; font-size: var(--fs-neben); font-weight: 700;
+  padding: 8px 0; font-size: var(--fs-neben); font-weight: 700;
   font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .trash-btn:active { transform: scale(.95); }
-.trash-btn-del { background: transparent; color: var(--text3); padding: 8px 6px; font-size: var(--fs-text); }
+.trash-btn-del { width: auto; background: transparent; color: var(--text3); padding: 8px 6px; font-size: var(--fs-text); }
 
 /* Gewichtsentwicklung im Übungs-Detail */
 .ex-chart-wrap { height: 150px; margin: 2px 0 12px; }

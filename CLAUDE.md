@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v669**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v670**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol: vier Zeichen der Karte „Ziele“, seit v666 in reinem Weiß (Gym-Hälfte `#A9CCDD`) auf einfarbigem `#0C4A6E` (v667), damit iOS sie im transparenten Glasmodus hell auf dunkel zeigt — keine bunten Zeichen, kein schräger Verlauf; Quelle `icon.svg`, PNGs mit `python3 .claude/icon-png.py` (ohne Transparenz-Ebene) |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v659 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v660 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -329,7 +329,7 @@ grep -n "fittrack-v" sw.js
   Gemeinsames CSS: `health/karten.css` (lädt FitTrack VOR `style.css`), Variablen dafür an `.hcc-teil`.
 - **Zeitleiste in der Übersicht von Health (v647):** ausgeblendet, bis ein Tipp auf den blanken Hintergrund sie samt
   Tableiste holt (`html.zl-an`), der nächste Tipp nimmt beide weg. In FitTracks Übersicht gibt es sie nie. Scrollen blendet nur die Tableiste aus. Verlassen der Übersicht setzt zurück. In Herz,
-  Schlaf und Stats ist sie immer sichtbar. „Stats“ öffnet immer mit dem aktuellen Jahr (`_statsStart`). Bereiche seit v669: 7T · 1M · 3M · 6M · Y, dazu YoY und Einzeljahre (12M und 24M entfernt).
+  Schlaf und Stats ist sie immer sichtbar. „Stats“ öffnet immer mit dem aktuellen Jahr (`_statsStart`). Bereiche seit v669: 7T · 1M · 3M · 6M · Total (bis v669 „Y“), dazu YoY und Einzeljahre (12M und 24M entfernt).
 - `health/takt.js` leitet den Bildtakt an FitTrack um: Safari drosselt rAF in Rahmen ausserhalb des Bildes.
 - **Tab „Stats“ (v650):** zwei Seiten über den Seitenschalter: Gym (Trainingsvolumen · Volumen pro Muskelgruppe · PRs &
   Bestleistungen · Letzte Gym Sessions) und Laufen (Laufstrecke · Pace · VO₂max · Einblicke, nur dort der
@@ -488,8 +488,8 @@ steht seit v614 an derselben Stelle nur der Titel „Aktuell kein laufender Gymp
 
 **Einstellungen** (`#screen-mehr`, v655): drei Gruppen, eine Karte je Gruppe, keine Emojis, kurze Texte. „Google und
 Daten“ (Konto · Gesundheitsdaten · Gymdaten · Laufdaten, je eigenes Aktualisieren-Symbol; „Gymdaten“ hiess bis v661 „Sicherung“ und sichert weiter ALLES) · „Training“ (Körpergewicht,
-bei Bedarf „Übersprungene Übungen“) · „App“ (Version · Papierkorb · Export und Import). Zeile = `.mehr-block`/`.mehr-row`, Text rechtsbündig,
-LINKS davon (v668, über `order`, auch Aufklapp-Pfeil und Papierkorb-Knöpfe) `.mehr-knopf` (Symbol, dreht mit `.dreht`) oder `.mehr-textknopf`, alle gleich breit (94px, v656; auch Gewichtsfeld samt „kg“, `.kg-huelle`); Zusätzliches im Fach `.mehr-fach` darunter
+bei Bedarf „Übersprungene Übungen“) · „App“ (Version · Papierkorb · Export und Import). Zeile = `.mehr-block`/`.mehr-row`, LINKS (über `order`) der Knopf, direkt daneben der
+Text, alle Texte in EINER Spalte (v670; ohne Knopf steht dort der Aufklapp-Pfeil, nur bei „Gymdaten“ rechts): `.mehr-knopf` (Symbol, dreht mit `.dreht`) oder `.mehr-textknopf`, alle gleich breit (94px, v656; auch Gewichtsfeld samt „kg“, `.kg-huelle`); Zusätzliches im Fach `.mehr-fach` darunter
 (`mehrFach`, startet zu). Debug-Info, Sync-Log und Ausschalten liegen im Fach der Sicherung. Angetippte
 Aktualisieren-Knöpfe werden grün/rot (`.ok`/`.fehler`, v657), bis die Seite verlassen wird (`_knopfErgebnisseLeeren`). Während
 des Abrufs füllt sich der Knopf grün von links (v658, `_FORT`/`_fortSchritt`/`_fortEnde`): echte Schritte, dazwischen geschätzt nach
@@ -652,12 +652,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v659) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v660) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v660 (25.12.2026, Leonard-Wunsch):** Karte „Ziele“ ohne Tipp-Animation (Zucken der Karte, graues Aufblitzen der Spalte,
-  Verblassen von „Sport“). GEMESSEN (Preset mobile, gedrückte Maustaste): keine Verformung, Tagestipp und Filter gehen weiter.
-  NICHT gesehen: iPhone.
 - **v661 (25.12.2026, Leonard-Wunsch):** „Ziele“: graues Aufblitzen der Tagesspalte und Verblassen von „Sport“ wieder da, nur
   das Zucken der Karte bleibt weg. GEMESSEN (Preset mobile, gedrückt). NICHT gesehen: iPhone.
 - **v662 (26.12.2026, Leonard-Wunsch):** Einstellungen: Reihenfolge Gesundheitsdaten · Gymdaten (vorher „Sicherung“) ·
@@ -679,5 +676,7 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   Testdaten): eine linke Kante für Knöpfe, eine rechte für Texte, Fächer und Papierkorb offen. NICHT gesehen: iPhone.
 - **v669 (27.12.2026, Leonard-Wunsch):** Zeitfilter 12M und 24M entfernt, samt Quartals-Spalten in „Ziele“. GEMESSEN (Preset mobile, Testdaten): alle
   übrigen Bereiche, Einzeljahr und YoY hin und zurück in Übersicht, Herz, Schlaf, Stats; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v670 (27.12.2026, Leonard-Wunsch):** Einstellungen: Beschriftungen direkt neben den Knöpfen statt am rechten Rand; Zeitfilter „Y“ heisst „Total“.
+  GEMESSEN (Preset mobile und 957px, Testdaten): eine Textkante, Fächer und Papierkorb offen, Zeitleiste gleich breit. NICHT gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.
