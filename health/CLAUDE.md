@@ -99,6 +99,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **Trainingsziel (v645):** 3 Trainingstage je Woche Mo–So, ab dem dritten gilt es für alle Tage der Woche.
   `istTrainingstag(d)` = Gym oder Lauf (`trainingsArt`), aus Workout-Blatt oder FitTrack, je Tag einmal. Die Einblicke rechnen weiter nur mit dem Workout-Blatt.
 - **Belastungswarnung** nur, wenn der neueste Datentag heute oder gestern ist (v266).
+  Karte „Belastung“ (`belastungsKarte`, v674): Puls und HRV gegen den 30-Tage-Schnitt, Schlaf gegen das Ziel (7.5 h, ausgelöst erst unter 6 h).
 - **Ruhepuls-Stufen** überall < 50 / 60 / 70 / 80 (Bezeichnung und Verteilung, gleiche Farben, v266).
 - **Ausklappen:** ein Knopf in der Zeitleiste für alle Tabs (`AUSKLAPP`, `_weitereOffen`, Start zu).
   Alles, was er zeigt, trägt `ausklapp-teil`. Verborgene Diagramme haben Breite 0 → neu aufbauen.

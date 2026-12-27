@@ -5358,3 +5358,5 @@ grep -n "fittrack-v" sw.js
   an, aus, nie, abgelaufen. NICHT gesehen: iPhone.
 - **v663 (26.12.2026, Leonard-Wunsch):** Bereichswechsel in der Titelzeile holt die Tableiste nicht mehr hervor (offen → geht
   weg). GEMESSEN (Preset mobile): hin und zurück mit und ohne offene Leiste, danach Tipp auf den Hintergrund. NICHT gesehen: iPhone.
+- **v664 (26.12.2026, Leonard-Wahl „E mit dem Hintergrund von A“ aus sechs Entwürfen):** neues App-Symbol (vorher weiße Hantel auf
+  Blau). GEMESSEN: 180/192/512 deckend, ohne Randfehler, im Browser geladen. NICHT gesehen: iPhone-Homescreen.

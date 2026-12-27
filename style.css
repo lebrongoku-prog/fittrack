@@ -4446,7 +4446,7 @@ body:is(.theme-herz, .theme-schlaf, .theme-training) :is(#workout-active-bar, #r
   --r: var(--radius); --tab-color: var(--accent); --zeit-h: var(--zl-h);
 }
 .hcc-teil { margin: 0 12px; }
-.hcc-teil .hcc-abschnitt, .hcc-teil .hcc-abschnitt:has(> .chart-card), .hcc-teil > .warn-card { margin-bottom: 14px; }
+.hcc-teil .hcc-abschnitt, .hcc-teil .hcc-abschnitt:has(> .chart-card) { margin-bottom: 14px; }
 /* EINE Zeitleiste für die Übersicht von Health, Herz, Schlaf und Stats. In der Übersicht ist sie ausgeblendet,
    bis ein Tipp auf den Hintergrund sie holt (v647, `html.zl-an`). */
 #zeitleiste { transition: bottom .25s cubic-bezier(0.4, 0, 0.2, 1), opacity .2s ease, visibility 0s; }

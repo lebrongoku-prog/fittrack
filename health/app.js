@@ -2705,8 +2705,8 @@ const COACHING_THRESHOLDS = {
 };
 
 // ── Belastungswarnung ──────────────────────────────────
-// null oder {signals:[], text}. Sie erscheint erst, wenn alle drei Signale
-// gleichzeitig vorliegen.
+// null oder {tag, restHR, hrv, sleepTotal, abwPuls, abwHrv}. Sie erscheint erst, wenn alle drei
+// Signale gleichzeitig vorliegen; die Karte zeigt deshalb Werte und Abweichung statt der Signale (v674).
 // Nur mit frischen Daten (auf Wunsch, 23.12.2026): der Text raet, was HEUTE zu tun ist –
 // aus Werten von vor drei Tagen folgt das nicht. Gueltig ist der letzte Datentag heute
 // oder gestern. Die Pruefung steht ausserhalb von `_memo`, das ueber Mitternacht haelt.
@@ -2718,18 +2718,30 @@ function detectWarningSignals() {
 function _computeWarningSignals() {
   const last = allData[allData.length-1];
   if (!last) return null;
-  const signals = [];
-  if (last.sleepTotal != null && last.sleepTotal < COACHING_THRESHOLDS.sleepBadH) signals.push('Schlafdauer unter Ziel');
   const devHRV = calculateDeviation(last.hrv, calculateBaseline('hrv', 30));
-  if (devHRV != null && devHRV <= COACHING_THRESHOLDS.hvDevBad) signals.push('HRV unter Baseline');
   const devHR = calculateDeviation(last.restHR, calculateBaseline('restHR', 30));
-  if (devHR != null && devHR >= COACHING_THRESHOLDS.hrDevBad) signals.push('Ruhepuls erhöht');
-
-  if (signals.length < 3) return null;
-  return {
-    signals,
-    text: `${signals.length} Signale deuten gleichzeitig auf erhöhte körperliche Belastung hin. Reduziere heute die Intensität und beobachte, ob sich die Werte morgen normalisieren.`
-  };
+  const alleDrei = last.sleepTotal != null && last.sleepTotal < COACHING_THRESHOLDS.sleepBadH
+    && devHRV != null && devHRV <= COACHING_THRESHOLDS.hvDevBad
+    && devHR != null && devHR >= COACHING_THRESHOLDS.hrDevBad;
+  if (!alleDrei) return null;
+  return { tag: last.date, restHR: last.restHR, hrv: last.hrv, sleepTotal: last.sleepTotal, abwPuls: devHR, abwHrv: devHRV };
+}
+// Karte „Belastung" (v674, Leonard-Wahl „Variante B"): drei Werte in den Farben der Karte „Ziele", darunter
+// die Abweichung – Puls und HRV vom Schnitt der letzten 30 Tage, Schlaf vom Ziel.
+function belastungsKarte(w) {
+  if (!w) return '';
+  const pro = v => (v < 0 ? '−' : '+') + Math.round(Math.abs(v)) + '%';
+  const wert = (key, name, zahlTxt, abw) =>
+    `<div class="warn-wert zi-${key}"><span class="zi-name">${name}</span><b>${zahlTxt}</b><span class="warn-abw">${abw}</span></div>`;
+  return `<div class="chart-card warn-card">
+      <div class="chart-head"><h3>Belastung</h3>${scopeBadge(w.tag === toLocalDateStr(new Date()) ? 'Heute' : 'Gestern')}</div>
+      <div class="warn-werte">
+        ${wert('restHR', 'Puls', Math.round(w.restHR), pro(w.abwPuls))}
+        ${wert('hrv', 'HRV', Math.round(w.hrv), pro(w.abwHrv))}
+        ${wert('sleepTotal', 'Schlaf', alsStdMin(w.sleepTotal), '−' + alsStdMin(ZIELE.sleepTotal.ziel - w.sleepTotal))}
+      </div>
+      <div class="warn-text">Stärker belastet als üblich. Trainiere heute lockerer.</div>
+    </div>`;
 }
 
 // ── Pattern Insights (correlation-based text insights) ─
@@ -3048,13 +3060,7 @@ function pgOverview() {
   // ausklappbaren Karten (ganz unten).
   const oben = _beideIds('ov-warnung'), unten = _beideIds('ov-mehr');
   if (!oben || !unten) return;
-  oben.innerHTML = warnSig ? `<div class="warn-card">
-      <div>
-        <div class="warn-title">Belastungssignal erkannt ${scopeBadge('letzter Tag')}</div>
-        <div class="warn-text">${warnSig.text}</div>
-        <div class="warn-signals">${warnSig.signals.map(s=>`<span class="warn-sig">${s}</span>`).join('')}</div>
-      </div>
-    </div>` : '';
+  oben.innerHTML = belastungsKarte(warnSig);
   const offen = _weitereOffen.overview;
   unten.innerHTML = offen ? `<div class="ausklapp-teil">
     <div class="chart-card">

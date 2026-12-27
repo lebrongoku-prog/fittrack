@@ -374,12 +374,12 @@
 .zt-status.gut{color:#10B981}
 .zt-status.offen{color:#D97706}
 
-/* Warning Card */
-.warn-card{background:var(--card);border-radius:var(--r);padding:.8rem 1rem;box-shadow:var(--shadow);margin-bottom:.7rem;border-left:4px solid #F97316;display:flex;gap:.7rem;align-items:flex-start}
-.warn-title{font-size:var(--fs-titel);font-weight:700;margin-bottom:.2rem}
-.warn-text{font-size:var(--fs-text);color:var(--txt2);line-height:1.55}
-.warn-signals{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}
-.warn-sig{font-size:var(--fs-etikett);padding:.1rem .4rem;border-radius:999px;background:#FFF7ED;color:#C2410C;font-weight:600}
+/* Karte „Belastung" (v674): Puls | HRV | Schlaf mit Abweichung, darunter ein Satz. Farben der Namen: `.zi-…` (FitTracks style.css). */
+.warn-werte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.warn-wert{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;white-space:nowrap}
+.warn-wert b{font-size:var(--fs-betont);font-weight:700;line-height:1.3;color:var(--txt)}
+.warn-abw{font-size:var(--fs-neben);font-weight:600;color:#C2410C}
+.warn-text{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:var(--fs-text);color:var(--txt2);line-height:1.5}
 /* Pattern Insights */
 .pi-grid{display:grid;grid-template-columns:1fr;gap:.6rem;margin-bottom:.7rem}
 .pi-grid>*{min-width:0;overflow:hidden}
@@ -399,7 +399,7 @@
 /* Zwei Stufen (auf Wunsch, 13.11.2026): `html.glas` = halb transparent, 12-%-Weiss mit
    Schatten; `html.glas.glas-voll` = ganz transparent, ohne Fläche, Schatten und Kante
    (Regel weiter unten). Farben und Schrift sind in beiden Stufen dieselben. */
-html.glas .screen :is(.chart-card, .pi-card, .rec-card, .warn-card, .no-data){
+html.glas .screen :is(.chart-card, .pi-card, .rec-card, .no-data){
   background:rgba(255,255,255,.12);
   box-shadow:0 1px 6px rgba(0,0,0,.18);
   --txt:#fff;
@@ -414,7 +414,7 @@ html.glas .screen :is(.chart-card, .pi-card, .rec-card, .warn-card, .no-data){
 /* Ganz transparent: die Inhalte stehen direkt auf dem Tab-Verlauf, Innenabstände
    bleiben. !important an der Kante: die farbige Oberkante der Muster-Karten steht
    inline (`style`). */
-html.glas.glas-voll .screen :is(.chart-card, .pi-card, .rec-card, .warn-card, .no-data){
+html.glas.glas-voll .screen :is(.chart-card, .pi-card, .rec-card, .no-data){
   background:transparent;
   box-shadow:none;
   border-color:transparent !important;
@@ -424,7 +424,7 @@ html.glas .screen .pi-card{border-top-color:rgba(255,255,255,.24)}
 html.glas .screen .stat-row{border-bottom-color:rgba(255,255,255,.1)}
 html.glas .screen .goal-bar-bg,
 html.glas .screen .debt-bar-bg{background:rgba(255,255,255,.18)}
-html.glas .screen .warn-sig{background:rgba(251,146,60,.28);color:#FED7AA}
+html.glas .screen .warn-abw{color:#FDBA74}
 /* Hinweiskasten der „Keine Daten"-Karten: seine helle Flaeche traegt im Glas-Modus
    weisse Schrift (--txt2, --accent) – weiss auf fast weiss. */
 html.glas .screen .field-hint{background:rgba(255,255,255,.12)}
@@ -478,7 +478,7 @@ html.glas .screen .field-hint code{background:rgba(255,255,255,.18)}
 html.glas .zt-status.gut { color: #34D399; } html.glas .zt-status.offen { color: #FBBF24; }
 
 /* Schriftgrössen der Karten in FitTracks Übersicht (`.hcc-teil`); in `health/` setzt sie `style.css`. */
-.hcc-teil :is(.warn-title, .chart-card h3) { font-size: var(--fs-titel); line-height: 1.3; }
+.hcc-teil .chart-card h3 { font-size: var(--fs-titel); line-height: 1.3; }
 .hcc-teil :is(.pi-text, .warn-text) { font-size: var(--fs-text); line-height: 1.5; }
 :is(.hcc-teil, .zi-detail) :is(.stat-lbl, .stat-val) { font-size: var(--fs-neben); line-height: 1.4; }
-.hcc-teil :is(.cl-item, .warn-sig, .warn-signals) { font-size: var(--fs-etikett); line-height: 1.4; }
+.hcc-teil .cl-item { font-size: var(--fs-etikett); line-height: 1.4; }

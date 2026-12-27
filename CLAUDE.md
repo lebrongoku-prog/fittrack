@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v673**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v674**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol: vier Zeichen der Karte „Ziele“, seit v666 in reinem Weiß (Gym-Hälfte `#A9CCDD`) auf einfarbigem `#0C4A6E` (v667), damit iOS sie im transparenten Glasmodus hell auf dunkel zeigt — keine bunten Zeichen, kein schräger Verlauf; Quelle `icon.svg`, PNGs mit `python3 .claude/icon-png.py` (ohne Transparenz-Ebene) |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v663 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v664 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -452,7 +452,7 @@ iOS ab) und das unsichtbare sticky Kind `.cal-sticky-anchor`.
 
 ## Was wo steht (aktueller Aufbau)
 
-**Übersicht Health** (`.ov-health`): Belastungswarnung (falls ausgelöst) · „Ziele" (`#ov-ziele`,
+**Übersicht Health** (`.ov-health`): „Belastung" (nur falls ausgelöst; v674 Puls · HRV · Schlaf mit Abweichung) · „Ziele" (`#ov-ziele`,
 `renderZiele`) · ausgeklappt über den Pfeil der Zeitleiste „Zielerreichung" und Muster (`#ov-mehr`).
 **Übersicht FitTrack** (`.ov-fit`): Rückblick „Letzte Woche" (`renderRueckblick`, ab Montag)
 · „Diese Woche“ (v650, `#ov-woche`, `renderOvWoche`: Wochentage mit Wochenzeichen; Tipp auf den Titel wechselt beide →
@@ -652,11 +652,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v663) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v664) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v664 (26.12.2026, Leonard-Wahl „E mit dem Hintergrund von A“ aus sechs Entwürfen):** neues App-Symbol (vorher weiße Hantel auf
-  Blau). GEMESSEN: 180/192/512 deckend, ohne Randfehler, im Browser geladen. NICHT gesehen: iPhone-Homescreen.
 - **v665 (26.12.2026, Leonard: „Ja, heller“):** App-Symbol: Blau, Violett und Gym-Grün heller, weil sie auf dem Blau untergingen.
   Bilddateien angesehen. NICHT gesehen: iPhone-Homescreen.
 - **v666 (26.12.2026, Leonard-Wunsch, iPhone-Bild):** App-Symbol wirkte im iOS-Glasmodus heller und blasser als „Tesla Dashboard“ und
@@ -677,5 +675,7 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   mobile und 360px, Testdaten): Farben, Reihenfolge, Total/Y/YoY schalten. NICHT gesehen: iPhone.
 - **v673 (27.12.2026, Leonard-Wunsch):** Zeitleiste: Reihenfolge Y · YoY · Total, alle Zeitfilter identisch formatiert. GEMESSEN (Preset mobile und
   360px, Testdaten): Umrandung, Schrift, Farbe, Höhe gleich, kein Umbruch. NICHT gesehen: iPhone.
+- **v674 (27.12.2026, Leonard-Wahl „Variante B“ aus vier Entwürfen):** Karte „Belastung“ im Stil der übrigen Karten: Titel darüber, drei Werte mit
+  Abweichung, ein Satz. Auslöser unverändert. GEMESSEN (Preset mobile, 957px, drei Glasstufen, Testdaten): Heute, Gestern, ohne Signal. NICHT gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.
