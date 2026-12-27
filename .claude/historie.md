@@ -5340,3 +5340,6 @@ grep -n "fittrack-v" sw.js
   (geklappt) oder rot (nicht); Beschriftungen in „Ziele“ zentriert. GEMESSEN (Preset mobile, nachgestellte Antworten):
   gleiche linke Kante, alle vier Knöpfe in beiden Farben, echter Neustart über „Version“; keine neuen Konsolenfehler. NICHT
   gesehen: iPhone, echte Google-Anmeldung, Sicherungs-Konflikt.
+- **v658 (25.12.2026, Leonard-Wunsch):** Der angetippte Aktualisieren-Knopf füllt sich mit dem Fortschritt grün von links
+  nach rechts. GEMESSEN (Preset mobile, nachgestellte Antworten): Laufdaten, Gesundheitsdaten, Sicherung, Version bis voll/grün,
+  Fehler wird rot; keine neuen Konsolenfehler. NICHT gesehen: iPhone, echte Google-Abrufe, Sicherungs-Konflikt.

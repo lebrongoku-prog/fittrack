@@ -1200,11 +1200,14 @@ body.theme-plans .plan-detail-ph .sheet-back-btn svg { stroke: var(--accent-dark
 .del-confirm-btn { width: 100%; margin-top: 12px; background: var(--red); color: #fff; border: none; border-radius: 12px; padding: 13px; font-size: var(--fs-text); font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .del-confirm-btn:active { transform: scale(0.98); }
 .del-edit-hint { text-align: center; font-size: var(--fs-neben); color: var(--text3); padding: 12px 8px 4px; }
-/* Einstellungen (v655): Zeile = Text links, kleines Symbol oder kurzer Textknopf rechts. */
+/* Einstellungen (v655): Zeile = kleines Symbol oder kurzer Textknopf LINKS, Text rechtsbuendig (seit v668,
+   Leonard-Wunsch). Im Markup steht der Text weiter zuerst (Vorlesen), getauscht wird ueber `order`; der
+   Pfeil steht links vom Text, damit alle Texte an derselben rechten Kante enden. */
+.mehr-row > .mehr-knopf, .mehr-row > .mehr-textknopf, .mehr-row > .kg-huelle, button.mehr-row-info > .aex-v2-chev, .trash-row > .trash-btn { order: -1; }
 .mehr-block + .mehr-block { border-top: 1px solid var(--border); }
 .mehr-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 64px; }
-.mehr-row-text { flex: 1; min-width: 0; display: block; }
-.mehr-row-label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-text); font-weight: 600; color: var(--text); }
+.mehr-row-text { flex: 1; min-width: 0; display: block; text-align: right; }
+.mehr-row-label { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: var(--fs-text); font-weight: 600; color: var(--text); }
 .mehr-row-sub { display: block; font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; line-height: 1.35; overflow-wrap: anywhere; }
 .mehr-row-sub .alt { color: #B45309; }
 .mehr-row-sub.ok { color: #15803D; }
@@ -1214,7 +1217,7 @@ body.theme-plans .plan-detail-ph .sheet-back-btn svg { stroke: var(--accent-dark
 /* Antippbarer Teil einer Zeile (klappt auf oder loest aus) — ein Knopf ohne Knopf-Aussehen. */
 button.mehr-row-info {
   flex: 1; min-width: 0; width: 100%; display: flex; align-items: center; gap: 10px;
-  background: none; border: none; color: inherit; font-family: inherit; text-align: left;
+  background: none; border: none; color: inherit; font-family: inherit; text-align: right;
   cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 button.mehr-row-info:not(.mehr-row) { padding: 0; align-self: stretch; }
@@ -1223,7 +1226,7 @@ button.mehr-row-info:disabled .aex-v2-chev { display: none; }
 button.mehr-row-info > .mehr-row-label { flex: 1; }
 button.mehr-row-info[aria-expanded="true"] .aex-v2-chev { transform: rotate(180deg); }
 button.mehr-row-info.rot .mehr-row-label { color: var(--red); }
-/* v656 (Leonard-Wunsch): alle Knoepfe rechts gleich breit — Mass ist „Anmelden". */
+/* v656 (Leonard-Wunsch): alle Knoepfe gleich breit — Mass ist „Anmelden". */
 .mehr-knopf {
   width: 94px; height: 40px; flex-shrink: 0; border: none; border-radius: 10px; padding: 0;
   display: flex; align-items: center; justify-content: center;
@@ -1326,7 +1329,7 @@ button.mehr-row-info.rot .mehr-row-label { color: var(--red); }
 .form-check input { width: 20px; height: 20px; margin: 2px 0 0; flex-shrink: 0; accent-color: var(--accent); }
 .form-check b { display: block; font-size: var(--fs-text); font-weight: 600; color: var(--text); }
 .form-check small { display: block; margin-top: 2px; font-size: var(--fs-neben); color: var(--text2); line-height: 1.4; }
-/* Feld samt „kg" so breit wie die Knoepfe rechts (94px) — die linke Kante steht in einer Flucht (v657). */
+/* Feld samt „kg" so breit wie die Knoepfe (94px) — die linke Kante steht in einer Flucht (v657). */
 .kg-huelle { display: flex; align-items: center; gap: 6px; width: 94px; flex-shrink: 0; }
 .kg-zeile .kg-feld { flex: 1; width: 0; min-width: 0; padding: 8px 6px; text-align: right; }
 .kg-einheit { font-size: var(--fs-text); color: var(--text3); }
@@ -1680,7 +1683,7 @@ html.glas.glas-voll .screen:not(#screen-mehr, #screen-plan-detail, #screen-runpl
   display: flex; align-items: center; gap: 10px;
   padding: 11px 14px; border-bottom: 1px solid var(--border);
 }
-.trash-info { flex: 1; min-width: 0; }
+.trash-info { flex: 1; min-width: 0; text-align: right; }
 .trash-name { font-size: var(--fs-text); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .trash-meta { font-size: var(--fs-neben); color: var(--text3); margin-top: 2px; line-height: 1.35; }
 .trash-btn {
