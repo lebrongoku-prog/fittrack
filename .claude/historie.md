@@ -5362,3 +5362,6 @@ grep -n "fittrack-v" sw.js
   Blau). GEMESSEN: 180/192/512 deckend, ohne Randfehler, im Browser geladen. NICHT gesehen: iPhone-Homescreen.
 - **v665 (26.12.2026, Leonard: „Ja, heller“):** App-Symbol: Blau, Violett und Gym-Grün heller, weil sie auf dem Blau untergingen.
   Bilddateien angesehen. NICHT gesehen: iPhone-Homescreen.
+- **v666 (26.12.2026, Leonard-Wunsch, iPhone-Bild):** App-Symbol wirkte im iOS-Glasmodus heller und blasser als „Tesla Dashboard“ und
+  „Arbeitsstundenerfassung“. Zeichen jetzt weiß, Hintergrund dunkler, PNGs ohne Transparenz-Ebene. GEMESSEN: hellster Punkt 100 % (vorher
+  72 %), Hintergrund so dunkel wie dort. Glasmodus hier NICHT nachstellbar, iPhone NICHT gesehen.

@@ -1164,14 +1164,12 @@ function bereichSetzen(bereich) {
 
 // ── Helpers ────────────────────────────────────────────
 const MONAT_KURZ = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
-// Tab Training (auf Wunsch, 17.12.2026): Monatsachsen ohne zweistelliges Jahr („Aug“ statt
+// Alle Diagramme (seit v676, vorher nur Tab Training): Monatsachsen ohne zweistelliges Jahr („Aug“ statt
 // „Aug 26“) – das Jahr steht oben rechts im Zeitraum. NICHT im Jahresvergleich: dort
 // unterscheidet das Jahr die Saeulen desselben Monats.
 function ohneJahr(labels, keyTyp) {
   return keyTyp === 'monat' && !istYoY() ? labels.map(l => String(l).replace(/ \d{2}$/, '')) : labels;
 }
-// Uebersicht, Herz und Schlaf: dasselbe nur beim Filter „Y“ (v675, Leonard-Wunsch).
-function ohneJahrBeiY(labels, keyTyp) { return istJahr() ? ohneJahr(labels, keyTyp) : labels; }
 function fmtM(ym) { if (!ym) return '—'; const [y,m] = ym.split('-').map(Number); return MONAT_KURZ[m-1]+' '+String(y).slice(-2); }
 
 // Wochen in einem Zeitraum – als Kommazahl. Ein Monat ist NICHT "vier Wochen":
@@ -3054,7 +3052,7 @@ function pgOverview() {
     return z;
   });
   const { labels: zLabelsRoh, align: zAlign, hasData: zHas, keys: zKeys, keyTyp: zKeyTyp } = timeDim(zielRows);
-  const zLabels = ohneJahrBeiY(zLabelsRoh, zKeyTyp);
+  const zLabels = ohneJahr(zLabelsRoh, zKeyTyp);
   const zTage = zKeyTyp === 'tag';
   const oeZiele = mittelArr(zielRows.map(z => z._zSumme));
   const alleVier = zielRows.filter(z => z._zSumme === 4).length;
@@ -3324,7 +3322,7 @@ function pgHerz() {
       // Puls in bpm, HRV in ms – beide ganzzahlig, eine Nachkommastelle waere
       // hier Scheingenauigkeit.
       __werteFmt:v=>String(Math.round(v)),
-      type:'line',data:{labels:ohneJahrBeiY(tdL.labels,tdL.keyTyp),datasets:[
+      type:'line',data:{labels:ohneJahr(tdL.labels,tdL.keyTyp),datasets:[
       {label:'Ruhepuls',data:hrMaL,borderColor:'#EF4444',backgroundColor:'rgba(239,68,68,.07)',tension:.3,fill:true,pointRadius:3,spanGaps:true,yAxisID:'yL',hidden:!reiheAn('c-herz','Ruhepuls')},
       {label:'HRV',data:hvMaL,borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,.07)',tension:.3,fill:true,pointRadius:3,spanGaps:true,yAxisID:'yR',hidden:!reiheAn('c-herz','HRV')},
       // Ø-Linien in der Farbe ihrer Reihe statt der beiden grauen Ziellinien: bei zwei
@@ -3668,7 +3666,7 @@ function pgSchlaf() {
     return `<div class="debt-tt-row"><span class="debt-tt-date">${wochentagKurz(r.date)} ${fmtWeek(r.date)}</span><span class="debt-tt-slept">${alsStdMin(r.sleepTotal)}</span><span class="debt-tt-d ${d>0?'neg':'pos'}">${d>0?'-'+alsStdMin(d):'+'+alsStdMin(-d)}</span></div>`;
   }).join('');
   const {labels:_tLroh,align:tA,hasData:tHD,keys:tKeys,keyTyp:tKeyTyp}=timeDim(D);
-  const tL=ohneJahrBeiY(_tLroh,tKeyTyp);
+  const tL=ohneJahr(_tLroh,tKeyTyp);
   const slMa=tA('sleepTotal');
   const dpMa=tA('sleepDeep');
   const remMa=tA('sleepRem');
