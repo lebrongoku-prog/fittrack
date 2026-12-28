@@ -1016,17 +1016,7 @@ function _applyTabState(name) {
   _seiteZeichnen(name);
 
   ensureTimerActive();
-
-  // Bottom-Nav-Zustand wird beim Tab-Wechsel BEWUSST NICHT zurückgesetzt (Leonard-Wunsch):
-  // ist die Leiste ausgeblendet, bleibt sie es auch beim Tabwechsel. Wieder einblenden nur
-  // über Hintergrund-Tipp (Toggle) oder Hochscrollen (beides in initScrollHideNav).
 }
-
-// Die Tableiste minimieren (v677, vorher ausblenden), von ausserhalb von `initScrollHideNav` aus. Dort ist
-// `setNavMini` eine lokale Funktion; hier steht der Zeiger darauf, damit der Tabwechsel
-// sie erreicht (12.09.2026, Leonard-Wunsch: „beim Swipen und Wechseln zwischen den Tabs soll
-// die Tableiste verschwinden"). Vor dem Einrichten tut sie nichts.
-let _navMini = () => {};
 
 function showScreen(name) {
   if (name !== 'mehr') _knopfErgebnisseLeeren();
@@ -1056,12 +1046,6 @@ function showScreen(name) {
   _weltFuer(name);
   // Wenn der Ziel-Tab nicht in der TAB_ORDER ist, ignorieren
   if (!TAB_ORDER.includes(name)) return;
-
-  // Tabwechsel minimiert die Tableiste (Leonard-Wunsch 12.09.2026). NUR zwischen zwei
-  // Tabs — die Rueckkehr aus einem Vollbild-Overlay (Einstellungen, Plan-Detail) ist kein
-  // Tabwechsel und soll die Leiste stehen lassen. Der Wisch hat seinen eigenen Ausloeser in
-  // `initTabScrollSync`; beide enden im selben Zustand.
-  if (currentScreen !== name && TAB_ORDER.includes(currentScreen)) _navMini(true);
 
   currentScreen = name;
   // Programmatisch zum Tab scrollen (instant, kein smooth — Nutzer-Praeferenz)
@@ -4909,7 +4893,7 @@ function laufWochenZeilen(mo, istAktuell, maxKm) {
         ${_laufWzBalken(u && u.km, lauf && lauf.km, maxKm)}
       </div>`;
     // Ein gelaufener Tag ist ein KNOPF in die Detailansicht des Laufs — derselbe kleine
-    // Pfeil-Knopf wie in der Kalender-Fusszeile. Ein `<button>`, damit `initScrollHideNav`
+    // Pfeil-Knopf wie in der Kalender-Fusszeile. Ein `<button>`, damit ein Hintergrund-Tipp
     // ihn als Bedienelement erkennt.
     // Ein NOCH NICHT gelaufener Plantag hat seit dem 04.10.2026 denselben Pfeil und oeffnet das
     // Fenster zum Ueberspringen samt Notiz (`openRunSkip`, Leonard-Wunsch).
@@ -6730,7 +6714,7 @@ function calendarInnerHTML(id) {
   // Der Zeitraum steht direkt hinter dem Titel und ist seit dem 14.09.2026 ein WECHSLER wie der
   // Titel selbst (Leonard-Wunsch; vorher ein Auswahlfeld mit unsichtbarem <select>): Jeder Tipp
   // schaltet eine Stufe weiter — Aktuell → neuestes Jahr → … → aeltestes Jahr → Aktuell.
-  // Ein echter <button>, damit `initScrollHideNav` ihn als Bedienelement erkennt.
+  // Ein echter <button>, damit ein Hintergrund-Tipp ihn als Bedienelement erkennt.
   // Im Gymplan-Detail (`dcal`) gibt es keinen Wechsler — der Zeitraum ist immer der Plan.
   const jahrFeld = id === 'dcal' ? '' : `<button type="button" class="cal-jahr" id="${id}-jahr" onclick="wechselCalJahr('${id}')"
                             aria-label="Zeitraum wechseln"></button>`;
@@ -13261,8 +13245,8 @@ function migrateTagKopienJePlan(force) {
 // snappt, erkennen wir den neuen Tab via scrollLeft und triggern den Renderer / Theme.
 // Programmatische Scrolls (showScreen) werden via _suppressScrollSync uebergangen.
 // ─── Seitenleiste: der Seitenschalter Gym | Laufen ──────────
-// Seit v679 (Leonard-Wunsch) zwei Symbole im Glas der Tableiste, rechts NEBEN der minimierten Tableiste; ist die
-// gross, blendet er aus (CSS). Sichtbar in Training, Plan und Stats; Uebersicht und Vollbildseiten haben keinen.
+// Seit v679 (Leonard-Wunsch) zwei Symbole im Glas der Tableiste, rechts NEBEN der Tableiste.
+// Sichtbar in Training, Plan und Stats; Uebersicht und Vollbildseiten haben keinen.
 //
 // Welche Seiten ein Tab hat, steht in EINER Tabelle — wie schon `PLANS_SEITEN` und
 // `OVERLAY_SCREENS`. Wer einem Tab eine Seite gibt, traegt sie hier ein; der Schalter
@@ -13521,7 +13505,7 @@ function seitenleisteAktualisieren(ziel) {
     }, SL_ANIM_MS);
   }
 
-  // Die minimierte Tableiste rueckt nach links, damit beide zusammen mittig stehen.
+  // Die Tableiste rueckt nach links, damit beide zusammen mittig stehen.
   document.getElementById('bottom-nav')?.classList.toggle('mit-schalter', !!tab);
   if (!tab) return;
   const jetzt = tab.aktiv();
@@ -13608,11 +13592,6 @@ function initTabScrollSync() {
         // `seitenleisteAktualisieren` laesst den Schalter dann stehen.
         // ZURUECKNEHMEN: diese eine Zeile entfernen.
         seitenleisteAktualisieren(name);
-        // Der Wisch minimiert die Tableiste (Leonard-Wunsch 12.09.2026) — hier, weil der
-        // Handler die Schwelle von 50 % ohnehin schon kennt. Deckt den Fingerwisch UND die
-        // programmatische Fahrt aus `wischeZuTab` ab; der harte Wechsel ueber die Tableiste
-        // selbst hat seinen Ausloeser in `showScreen`.
-        _navMini(true);
         _navMarkieren(name);
         const themeName = (name === 'plan-detail') ? 'plans' : name;
         document.body.className = 'theme-' + themeName;
@@ -13649,12 +13628,6 @@ function initTabScrollSync() {
   });
 }
 
-// Minimieren der Tableiste beim vertikalen Scrollen IM AKTIVEN TAB.
-// Jeder Tab hat seinen eigenen scrollContainer → wir haengen den Listener an alle 5 Tabs an,
-// reagieren aber nur, wenn der Listener vom aktuell aktiven Tab feuert.
-// _navLastScrollY ist module-level, damit ein programmatisch verursachter scrollTop-Sprung
-// nicht faelschlich als "User scrollt runter" interpretiert wird.
-let _navLastScrollY = 0;
 // Kalender bei Groessenaenderung (Drehen des Geraets) neu rechnen — die Kaestchengroesse
 // haengt an der verfuegbaren Breite.
 let _calResizeTimer = null;
@@ -13734,76 +13707,15 @@ function initCalendarDeselect() {
   });
 }
 
-function initScrollHideNav() {
-  const nav = document.getElementById('bottom-nav');
-  if (!nav) return;
-  // v677: Die Leiste verschwindet nicht mehr, sondern schrumpft auf die Symbole (`.mini`, wie im
-  // „Kleiderschrank"). Was darueber schwebt, bleibt deshalb stehen.
-  // Nie beide gross (v679, Leonard-Wunsch): Wird die Tableiste gross, geht die Zeitleiste in den passiven Modus;
-  // umgekehrt minimiert ein Tipp auf die Zeitleiste die Tableiste (`zeitleistePassiv` in health/app.js).
-  const setNavMini = (m) => {
-    nav.classList.toggle('mini', m);
-    if (!m) { try { _hcc()?.passiv(true); } catch {} }
-  };
-  // Von aussen erreichbar machen — der Tabwechsel blendet die Leiste damit ebenfalls aus.
-  _navMini = setNavMini;
-  const _navTickingByTab = new Map();
-
-  function attachToScreen(screenEl, tabName) {
-    if (!screenEl) return;
-    // Tipp auf den LEEREN Tab-Hintergrund (nicht auf Karten/Buttons) schaltet die Tableiste
-    // gross/klein — same Mechanik wie das Runterscrollen (Leonard-Wunsch). e.target===screenEl
-    // trifft nur den Hintergrund (Kinder/Karten bubblen, sind aber !== screenEl).
-    screenEl.addEventListener('click', (e) => {
-      if (currentScreen !== tabName) return;
-      // NUR der blanke Tab-Hintergrund holt die Bottom-Nav zurueck — ein Tipp auf eine Karte
-      // nicht mehr (Leonard-Entscheidung 01.09.2026). `e.target === screenEl` trifft genau
-      // das: Jedes Kind (Karte, Kopfzeile, Knopf) meldet sich selbst als Ziel, auch wenn das
-      // Ereignis danach bis hierher hochblubbert. Die fruehere Pruefung ueber composedPath
-      // liess auch „tote" Karten ohne eigene Aktion durch — genau das war unerwuenscht.
-      if (e.target !== screenEl) return;
-      // Übersicht von Health (v647, Leonard-Wunsch): Der Tipp vergrössert die Tableiste und holt die Zeitleiste, der nächste
-      // macht beides rückgängig. Scrollen minimiert nur die Tableiste, deshalb zählt hier der Stand der Zeitleiste.
-      if (tabName === 'overview' && _welt === 'health' && document.getElementById('zeitleiste')) {
-        const an = document.documentElement.classList.toggle('zl-an');
-        setNavMini(!an);
-        return;
-      }
-      setNavMini(!nav.classList.contains('mini'));
-    });
-    screenEl.addEventListener('scroll', () => {
-      // Nur reagieren, wenn dieser Tab gerade der sichtbare ist
-      if (currentScreen !== tabName) return;
-      if (_navTickingByTab.get(tabName)) return;
-      _navTickingByTab.set(tabName, true);
-      requestAnimationFrame(() => {
-        const cur = screenEl.scrollTop;
-        const delta = cur - _navLastScrollY;
-        // Scrollen blendet die Nav nur noch AUS, nie wieder ein (Leonard-Entscheidung,
-        // 20.08.2026) — auch nicht am Seitenanfang. Zurück holt sie ausschließlich der
-        // Tipp auf eine nicht-interaktive Fläche. Die 60px-Grenze bleibt, damit ein
-        // kleiner Wisch ganz oben die Leiste nicht sofort wegnimmt.
-        if (cur >= 60 && delta > 5) setNavMini(true);
-        _navLastScrollY = cur;
-        _navTickingByTab.set(tabName, false);
-      });
-    }, { passive: true });
-  }
-
-  TABS_FIT.forEach(tabName => {
-    attachToScreen(document.getElementById('screen-'+tabName), tabName);
+// Übersicht von Health (v647, Leonard-Wunsch): Ein Tipp auf den BLANKEN Hintergrund holt die Zeitleiste, der nächste
+// schickt sie weg. `e.target === ov` trifft genau das: Karten und Knöpfe melden sich selbst als Ziel. Die Tableiste
+// bleibt seit v684 immer klein, der Hintergrund-Tipp hat deshalb sonst nirgends mehr eine Wirkung.
+function initZeitleisteTipp() {
+  const ov = document.getElementById('screen-overview');
+  ov?.addEventListener('click', (e) => {
+    if (currentScreen !== 'overview' || e.target !== ov || _welt !== 'health' || !document.getElementById('zeitleiste')) return;
+    document.documentElement.classList.toggle('zl-an');
   });
-  // Overlays haben eigenes Scrollen — Nav-Hide auch dort.
-  const planDetail = document.getElementById('screen-plan-detail');
-  if (planDetail) attachToScreen(planDetail, 'plan-detail');
-  const dayDetail = document.getElementById('screen-day-detail');
-  if (dayDetail) attachToScreen(dayDetail, 'day-detail');
-  const mehrEl = document.getElementById('screen-mehr');
-  if (mehrEl) attachToScreen(mehrEl, 'mehr');
-  // Beim App-Start ist die Tableiste EINGEKLAPPT (Leonard-Wunsch 07.09.2026). Sie kommt wie
-  // gewohnt durch einen Tipp auf den blanken Tab-Hintergrund zurueck. Bewusst ueber
-  // `setNavMini`, die eine Stelle dafuer.
-  setNavMini(true);
 }
 
 // Alle Tab-Inhalte einmal im Hintergrund rendern (App-Start), damit beim Wischen KEIN
@@ -13855,10 +13767,10 @@ document.addEventListener('DOMContentLoaded', () => {
   driveInit();
   // Zeitstrahl der Wettkaempfe: Scrollen klappt den hervorgehobenen wieder zu
   initWettkampfStrahl();
-  // Seitenleiste unten (Seitenschalter der Tabs) — vor `initScrollHideNav`.
+  // Seitenleiste unten (Seitenschalter der Tabs).
   initSeitenleiste();
-  // Tableiste wird beim Runterscrollen minimiert
-  initScrollHideNav();
+  // Übersicht von Health: Hintergrund-Tipp holt die Zeitleiste
+  initZeitleisteTipp();
   // Kalender: Kaestchengroesse beim Drehen neu rechnen, Auswahl bei Tipp daneben aufheben
   initLaufWochenResize();
   initCalendarResize();
@@ -14051,7 +13963,7 @@ function renderHealthDaten() {
     _healthMeldung, _healthLaedt, 'healthLaden()', '<br>');
   _fortZeichnen('health');
 }
-function weltWechseln(ziel, ohneNav) {
+function weltWechseln(ziel) {
   ziel = ziel === 'health' ? 'health' : 'fit';
   if (ziel === _welt) return;
   _welt = ziel;
@@ -14067,17 +13979,11 @@ function weltWechseln(ziel, ohneNav) {
   if (currentScreen === 'overview' && !_bewegungReduziert()) {
     ov.querySelectorAll(':scope > .ov-' + ziel).forEach(el => el.animate && el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' }));
   }
-  // Wie jeder Tabwechsel: Die Tableiste ist danach minimiert (v663/v677, Leonard-Wunsch).
-  if (!ohneNav) _navMini(true);
 }
 // Wer einen Tab des anderen Bereichs öffnet (z. B. die Pille der laufenden Session), wechselt mit.
 function _weltFuer(name) {
   if (TAB_ORDER.includes(name)) return;
-  if (TABS_FIT.includes(name)) weltWechseln('fit', true); else if (TABS_HEALTH.includes(name)) weltWechseln('health', true);
-}
-// Aus dem Rahmen: die Tableiste minimieren oder vergrössern (`aus` leer = umschalten).
-function healthTableiste(aus) {
-  _navMini(aus === undefined ? !document.getElementById('bottom-nav').classList.contains('mini') : aus);
+  if (TABS_FIT.includes(name)) weltWechseln('fit'); else if (TABS_HEALTH.includes(name)) weltWechseln('health');
 }
 // Der Rahmen erfährt, welcher seiner Tabs zu sehen ist (`_applyTabState`).
 function _healthSeiteMelden(name) {

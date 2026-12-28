@@ -62,13 +62,13 @@
   --shadow-md: 0 1px 6px rgba(0, 0, 0, 0.18);
   --radius:    14px;
   --radius-sm: 8px;
-  /* Tableiste (v677): schwebende Glas-Pille. `--nav-oben` = Oberkante der ausgeklappten Leiste. Alles, was
-     darueber schwebt, richtet sich danach — auch minimiert, damit beim Umschalten nichts springt. */
-  --nav-hoch:  calc(60px / var(--skala));
+  /* Tableiste (v677): schwebende Glas-Pille. `--nav-oben` = ihre Oberkante; alles, was darueber
+     schwebt, richtet sich danach. */
+  --nav-hoch:  calc(54px / var(--skala));
   --nav-unten: max(calc(12px / var(--skala)), var(--safe-b));
   --nav-oben:  calc(var(--nav-hoch) + var(--nav-unten));
   --nav-rand:  calc(14px / var(--skala));
-  --nav-mini:  calc(176px / var(--skala));   /* Breite der minimierten Tableiste (Bereich Health siehe dort) */
+  --nav-mini:  calc(176px / var(--skala));   /* Breite der Tableiste (Bereich Health siehe dort) */
   --zl-h:      53px;   /* Zeitleiste der Übersicht, wie `--zeit-h` in health/style.css */
   /* Hoehe, um die Laufanzeige-Pille und Toast der Zeitleiste ausweichen (`html.zl-an`). */
   --sl-off:    0px;
@@ -481,20 +481,20 @@ html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Ü
 
 /* ─── Tableiste ───
    Seit v677 (Leonard-Wunsch) 1:1 die Leiste der App „Kleiderschrank" (dort `.leiste`/`.mini`): schwebende
-   Glas-Pille, gewaehlter Tab als gefuellte Pille mit weisser Schrift. Sie verschwindet nie, sondern
-   schrumpft auf die Symbole (`.mini`) — nur in den Einstellungen ist sie weg (v681). Masse sind die dortigen Bildschirmpixel, durch `--skala` geteilt.
+   Glas-Pille, gewaehlter Tab als gefuellte Pille mit weisser Schrift. Seit v684 immer nur Symbole (frueher
+   `.mini`), kein Vergroessern mehr; in den Einstellungen ist sie weg (v681). Masse sind die dortigen Bildschirmpixel, durch `--skala` geteilt.
    Sieht in jeder Stufe des Transparenz-Modus gleich aus. */
 #bottom-nav {
   --k: cubic-bezier(.4, 0, .2, 1); --i: 0; --n: 3; --pad: calc(4px / var(--skala)); --gap: calc(2px / var(--skala));
   position: fixed; z-index: 100; bottom: var(--nav-unten); left: 50%; transform: translateX(-50%);
-  width: calc(100% - 2 * var(--nav-rand) - 2 * max(var(--safe-l), var(--safe-r)));
+  width: var(--nav-mini);
   display: flex; gap: var(--gap); padding: var(--pad);
   border-radius: calc(30px / var(--skala));
   color: #06192B;
   background: linear-gradient(150deg, rgba(var(--nav-glas), .8), rgba(var(--nav-glas), .54) 48%, rgba(var(--nav-glas), .66));
   -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: 0 10px 30px rgba(3,16,36,.2);
-  transition: width .25s var(--k), transform .25s var(--k), translate .3s var(--k), opacity .2s, visibility 0s;
+  transition: transform .25s var(--k), translate .3s var(--k), opacity .2s, visibility 0s;
 }
 /* Einstellungen (v681, Leonard-Wunsch): keine Tableiste; was sonst ueber ihr schwebt, rueckt an den unteren Rand.
    `--nav-oben` bewusst nur an diesen Elementen — global wuerde sich das Polster der Tabs darunter aendern. */
@@ -520,12 +520,11 @@ html.welt-health #bottom-nav { --n: 4; }
 #bottom-nav:has(> .nav-btn.active) > .nav-gleiter, .seg-toggle > .nav-gleiter { opacity: 1; }
 .nav-btn {
   position: relative; z-index: 1;
-  flex: 1; min-width: 0; height: calc(52px / var(--skala));
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  flex: 1; min-width: 0; height: calc(46px / var(--skala));
+  display: flex; align-items: center; justify-content: center;
   border-radius: calc(26px / var(--skala));
-  font-size: var(--fs-etikett); font-weight: 600; line-height: 1.4;
   cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation;
-  transition: height .25s var(--k), padding .25s, transform .06s, color .3s var(--k);
+  transition: transform .06s, color .3s var(--k);
 }
 .nav-btn:active { transform: scale(.96); }
 .nav-btn.active { color: #fff; }
@@ -533,22 +532,10 @@ html.welt-health #bottom-nav { --n: 4; }
   flex: none; width: calc(24px / var(--skala)); height: calc(24px / var(--skala));
   stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none;
 }
-.nav-btn span {
-  overflow: hidden; white-space: nowrap; max-height: calc(19px / var(--skala)); max-width: calc(90px / var(--skala));
-  transition: max-height .25s var(--k), max-width .25s var(--k), margin .25s, opacity .18s;
-}
-#bottom-nav.mini { width: var(--nav-mini); }
-#bottom-nav.mini .nav-btn { height: calc(46px / var(--skala)); }
-#bottom-nav.mini .nav-btn span { max-height: 0; opacity: 0; }
-/* Breit: Text neben dem Symbol, minimiert nur Symbole */
+.nav-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* nur für Screenreader */
 @media (min-width: 890.43px) {
   :root { --nav-mini: calc(180px / var(--skala)); }
   html.welt-health { --nav-mini: calc(238px / var(--skala)); }
-  #bottom-nav, #bottom-nav.mini { width: max-content; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-  .nav-btn { flex-direction: row; height: calc(46px / var(--skala)); padding: 0 calc(20px / var(--skala)); font-size: var(--fs-neben); }
-  .nav-btn span { max-height: none; margin-left: calc(8px / var(--skala)); }
-  #bottom-nav.mini .nav-btn { padding: 0 calc(16px / var(--skala)); }
-  #bottom-nav.mini .nav-btn span { max-height: none; max-width: 0; margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { #bottom-nav, #bottom-nav * { transition: none !important; } }
 @media (prefers-reduced-transparency: reduce) { #bottom-nav, .seg-toggle { background: rgb(var(--nav-glas)); } }
@@ -1414,7 +1401,7 @@ body:has(#entwurf-leiste.an) .plan-detail-overlay { padding-bottom: calc(var(--n
    einem 12-%-Weiss-Schleier setzt einen FARBIGEN/dunklen Grund voraus — auf einer weissen
    Karte waere er unlesbar (dort stattdessen dunkle Schrift auf rgba(0,0,0,.06)).
    `font:inherit` MUSS vor den Schrift-Angaben stehen, sonst gewinnt die Browser-
-   Standardschrift fuer <button>. Es MUSS ein <button> sein: initScrollHideNav nimmt echte
+   Standardschrift fuer <button>. Es MUSS ein <button> sein: Hintergrund-Tipps nehmen echte
    Bedienelemente von der „Tableiste wieder einblenden"-Erkennung automatisch aus. */
 .weitere-btn{
   display:flex; align-items:center; justify-content:center; gap:.4rem; width:100%;
@@ -3678,7 +3665,7 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 .wk-strahl > .wk-jahr:first-child { margin-top: 0; }
 .wk-punkt { position: relative; margin-bottom: 10px; }
 .wk-punkt:last-child { margin-bottom: 0; }
-/* Der Kopf ist der ganze Tipp-Bereich — ein `<button>`, damit `initScrollHideNav` ihn als
+/* Der Kopf ist der ganze Tipp-Bereich — ein `<button>`, damit ein Hintergrund-Tipp ihn als
    Bedienelement erkennt und die Tableiste nicht zurueckholt. */
 .wk-punkt-kopf {
   position: relative; width: 100%; border: none; background: transparent;
@@ -3721,9 +3708,8 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 .wk-punkt:last-child .wk-punkt-karte { padding-bottom: 12px; }
 
 /* ── Seitenschalter Gym | Laufen ─────────────
-   Seit v679 (Leonard-Wunsch) zwei Symbole im Glas der Tableiste, rechts NEBEN der minimierten Tableiste. Beide zusammen
-   stehen mittig: Die Tableiste rueckt um die halbe Breite des Schalters nach links (`.mit-schalter`). Ist sie gross,
-   blendet der Schalter aus. Im Bereich Health (vier Tabs) ist es auf schmalen Geraeten eng: Der Schalter nimmt dann nur
+   Seit v679 (Leonard-Wunsch) zwei Symbole im Glas der Tableiste, rechts NEBEN der Tableiste. Beide zusammen
+   stehen mittig: Die Tableiste rueckt um die halbe Breite des Schalters nach links (`.mit-schalter`). Im Bereich Health (vier Tabs) ist es auf schmalen Geraeten eng: Der Schalter nimmt dann nur
    den Rest der Zeile (`min()`).
    ACHTUNG `backdrop-filter`: Er zeichnete auf iOS am 01.09.2026 am Seitenschalter (damals im Kopf) eine dunkle Linie an der
    Oberkante. Taucht sie wieder auf, nur die `backdrop-filter`-Zeile entfernen. */
@@ -3734,11 +3720,9 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 #seitenleiste {
   position: fixed; z-index: 100; bottom: var(--nav-unten); width: var(--sl-b);
   left: calc(50% + (var(--nav-mini) + var(--sl-luft) - var(--sl-b)) / 2);
-  transition: opacity .2s ease .08s, visibility 0s;
 }
 #seitenleiste[hidden] { display: none; }
-#bottom-nav:not(.mini) ~ #seitenleiste { opacity: 0; visibility: hidden; transition: opacity .12s ease, visibility 0s linear .12s; }
-#bottom-nav.mini.mit-schalter { transform: translateX(calc(-50% - (var(--sl-b) + var(--sl-luft)) / 2)); }
+#bottom-nav.mit-schalter { transform: translateX(calc(-50% - (var(--sl-b) + var(--sl-luft)) / 2)); }
 /* Kommt man aus einem Tab ohne Schalter, faehrt er vom unteren Rand herein, beim Verlassen wieder hinaus.
    `SL_ANIM_MS` im JS muss zu `.sl-raus` passen. */
 #seitenleiste { --sl-weg: calc(var(--nav-oben) + 6px); }
@@ -3747,7 +3731,7 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 #seitenleiste.sl-raus { animation: sl-abtauchen .3s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; pointer-events: none; }
 @keyframes sl-abtauchen { from { transform: translateY(0); } to { transform: translateY(var(--sl-weg)); } }
 @media (prefers-reduced-motion: reduce) {
-  #seitenleiste, #seitenleiste.sl-rein { animation: none; transition: none; }
+  #seitenleiste.sl-rein { animation: none; }
   #seitenleiste.sl-raus { animation: none; visibility: hidden; }
   .seg-toggle * { transition: none !important; }
 }

@@ -107,7 +107,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
   und `refreshData()` beantworten deren Karte „Gesundheits- und Laufdaten“ (Zugriffe in `_gestartet`).
 - **Tabs:** waagrechter Snap-Scroller; ein Grössenwechsel wechselt nie den Tab (`groesseGeaendert`).
   Tabfarbe nur über `themaSetzen()`, nie `body.className =` (nähme `nav-weg` mit).
-- **Tableiste** steht in FitTrack und wird seit v677 nur minimiert statt ausgeblendet (`healthTableiste`).
+- **Tableiste** steht in FitTrack und ist seit v684 immer klein.
 - **Zeitleiste** (`#zeitleiste`): Heute · ‹ · Pille · › · Ausklapp-Knopf, darüber Auswahl (Zeile 1 Y,
   YoY, Total, Zeile 2 Bereiche; alle Knöpfe EINE CSS-Regel, v673). Startet passiv (70 %, 50 % Deckkraft), verschwindet nie. Leere Fläche
   lässt Tipps durch (`pointer-events: none`). Nicht mögliche Schritte: Klasse `.inaktiv`, **nie

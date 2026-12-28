@@ -5380,3 +5380,5 @@ grep -n "fittrack-v" sw.js
   mobile und 360px, Testdaten): Farben, Reihenfolge, Total/Y/YoY schalten. NICHT gesehen: iPhone.
 - **v673 (27.12.2026, Leonard-Wunsch):** Zeitleiste: Reihenfolge Y · YoY · Total, alle Zeitfilter identisch formatiert. GEMESSEN (Preset mobile und
   360px, Testdaten): Umrandung, Schrift, Farbe, Höhe gleich, kein Umbruch. NICHT gesehen: iPhone.
+- **v674 (27.12.2026, Leonard-Wahl „Variante B“ aus vier Entwürfen):** Karte „Belastung“ im Stil der übrigen Karten: Titel darüber, drei Werte mit
+  Abweichung, ein Satz. Auslöser unverändert. GEMESSEN (Preset mobile, 957px, drei Glasstufen, Testdaten): Heute, Gestern, ohne Signal. NICHT gesehen: iPhone.

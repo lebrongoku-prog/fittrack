@@ -185,10 +185,6 @@ function statsOhneDaten() {
   _kartenTitelAussen(el);
   ftFiguren();
 }
-if (EINGEBETTET) document.getElementById('screen-training').addEventListener('click', e => {
-  if (!_gestartet && !e.target.closest('[data-ft]')) window.parent.healthTableiste();   // sonst `initScrollHideNav`
-});
-
 let _gestartet = null;   // Zugriffe von FitTrack auf die laufende Seite; null, solange nichts angezeigt wird
 // **Nur Lesen.** Die App schreibt nirgends mehr ins Sheet – mit dem Laufplan ist der
 // einzige Schreibweg entfallen. Der weitergehende Scope `…/spreadsheets` waere jetzt
@@ -5300,7 +5296,6 @@ function _zeitleisteFuellen(el) {
 let _zlPassiv = false;
 
 function zeitleistePassiv(ja) {
-  if (!ja && EINGEBETTET) window.parent.healthTableiste(true);   // nie beide Leisten gross (v679)
   if (_zlPassiv === !!ja) return;   // nichts tun, wenn der Zustand schon stimmt
   _zlPassiv = !!ja;
   zlAlle().forEach(el => el.classList.toggle('passiv', _zlPassiv));
@@ -5729,7 +5724,7 @@ function initTabScrollSync() {
 // ausgeblendet wird — sie selbst bleibt immer sichtbar. Beides an EINER Stelle
 // umgeschaltet, sonst laufen Leiste und Tableiste auseinander.
 function navAusblenden(nav, aus) {
-  if (EINGEBETTET) { window.parent.healthTableiste(aus); return; }   // die Tableiste steht in FitTrack
+  if (EINGEBETTET) return;   // die Tableiste steht in FitTrack und bleibt immer klein (v684)
   nav.classList.toggle('nav-hidden', aus);
   document.body.classList.toggle('nav-weg', aus);
 }
@@ -5772,7 +5767,7 @@ function initScrollHideNav() {
     // Alles, was selbst etwas auslöst, ausnehmen: Bedienelemente, Diagramme (Markierung),
     // Kartentitel (Datenbeschriftung) und Tooltip-Anker.
     if (e.target.closest('button, a, input, select, textarea, label, canvas, .chart-card h3, .hcc-abschnitt-kopf h3, [data-tag], [data-ft], ' + TT_TAP_SELECTOR)) return;
-    navAusblenden(nav, EINGEBETTET ? undefined : !nav.classList.contains('nav-hidden'));
+    navAusblenden(nav, !nav.classList.contains('nav-hidden'));
   });
 }
 
