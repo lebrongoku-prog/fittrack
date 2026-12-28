@@ -1009,6 +1009,7 @@ function _applyTabState(name) {
   // wartete ihr Auftauchen bzw. Ueberblenden zusaetzlich auf das Neuzeichnen des ganzen Tabs.
   // Sie braucht nichts davon — nur die Seiten-Tabelle und die gewaehlte Seite, und die setzt
   // kein Renderer.
+  navZuklappen();
   if (name !== 'overview') document.documentElement.classList.remove('zl-an');   // Übersicht startet wieder ohne Zeitleiste
   seitenleisteAktualisieren();
   _healthSeiteMelden(name);
@@ -1059,11 +1060,27 @@ function closeMehr() {
   showScreen('overview');
 }
 
+// Eine Zeile mit der Zeitleiste (v685): Das Aussehen regelt style.css („EINE Zeile"), hier nur derselbe Zustand für Tipps.
+function _navNurSymbol() {
+  const h = document.documentElement.classList;
+  if (!document.getElementById('zeitleiste') || !TABS_HEALTH.includes(currentScreen)) return false;
+  return currentScreen === 'overview' ? h.contains('zl-an') : !h.contains('nav-auf');
+}
+// Auch die Health-Welt ruft das (Tipp in den Inhalt, Scrollen).
+function navZuklappen() { document.documentElement.classList.remove('nav-auf'); }
+
 // Tableisten-Klick. Tippt man den bereits sichtbaren Tab erneut an, scrollt dessen
 // Inhalt smooth nach oben. Sonst normaler Tab-Wechsel via showScreen.
 // (Eigener Handler, damit NUR die Bottom-Nav dieses Verhalten hat — andere
 //  showScreen-Aufrufer wie "Plan bearbeiten"-Links bleiben unveraendert.)
 function onNavTap(name) {
+  // Nur das Symbol des Tabs zu sehen (Zeitleiste daneben): Der Tipp holt alle Tabs zurück (v685).
+  if (_navNurSymbol()) {
+    const h = document.documentElement.classList;
+    if (currentScreen === 'overview') h.remove('zl-an'); else h.add('nav-auf');
+    return;
+  }
+  navZuklappen();
   const planDetailEl = document.getElementById('screen-plan-detail');
   const planDetailOpen = planDetailEl && planDetailEl.classList.contains('active');
   if (!planDetailOpen && name === currentScreen) {
@@ -13532,8 +13549,10 @@ function initSeitenleiste() {
     const t = e.target;
     if (!(t instanceof Element)) return;
 
-    const knopf = t.closest('#seitenleiste .seg-btn');
+    let knopf = t.closest('#seitenleiste .seg-btn');
     if (!knopf) return;
+    // Neben der Zeitleiste ist nur die gewählte Sportart zu sehen — der Tipp wechselt zur anderen (v685).
+    if (_navNurSymbol()) knopf = [...knopf.parentNode.querySelectorAll('.seg-btn')].find(b => b !== knopf) || knopf;
     const tab = SEITEN_LEISTE[currentScreen];
     if (!tab) return;
     // Die Pille gleitet SOFORT zum getippten Knopf — die Seite selbst wechselt erst nach ihrem Ausblenden.

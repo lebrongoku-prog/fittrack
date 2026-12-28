@@ -5382,3 +5382,6 @@ grep -n "fittrack-v" sw.js
   360px, Testdaten): Umrandung, Schrift, Farbe, Höhe gleich, kein Umbruch. NICHT gesehen: iPhone.
 - **v674 (27.12.2026, Leonard-Wahl „Variante B“ aus vier Entwürfen):** Karte „Belastung“ im Stil der übrigen Karten: Titel darüber, drei Werte mit
   Abweichung, ein Satz. Auslöser unverändert. GEMESSEN (Preset mobile, 957px, drei Glasstufen, Testdaten): Heute, Gestern, ohne Signal. NICHT gesehen: iPhone.
+- **v675 (28.12.2026, Leonard-Wunsch):** Filter „Y“: Monatsachsen auch in Zielerreichung, Ruhepuls & HRV, Schlafdauer und Schlafphasen ohne
+  Jahreszahl („Jan“ statt „Jan 26“, seit v676 `ohneJahr`); 3M/6M/YoY dort unverändert. GEMESSEN (Preset mobile, Testdaten): Y, 6M, YoY in allen
+  Diagrammen ausser Trainingsvolumen (keine Gym-Testdaten, dort unverändert). NICHT gesehen: iPhone.

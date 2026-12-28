@@ -8,7 +8,7 @@
   --nav-h: 60px;
   /* Hoehe der Zeitleiste ueber der Tableiste – auch im .screen-Padding gebraucht,
      damit die unterste Karte nicht darunter verschwindet. */
-  --zeit-h: 53px;   /* 20 % groesser auf Wunsch (08.09.2026), vorher 44 */
+  --zeit-h: 53px;   /* nur Prüfstand; in FitTrack steht die Zeitleiste neben der Tableiste (v685) */
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   /* Landscape-Safe-Areas für die Notch-Seite (links oder rechts, je nach Drehung) */
@@ -590,6 +590,7 @@ html.eingebettet #hinweis-oben { left: var(--seite-l); right: auto; width: calc(
 /* Titelzeile 12px tiefer (oben 18 statt 6): Die Knöpfe stehen damit genau dort, wo
    sie in FitTrack stehen (26px unter dem Geräterand + Statusleiste) — beim Weltwechsel springt
    nichts. Gemessen 17.12.2026: vorher 14 gegen 26. */
+html.eingebettet { --zeit-h: 0px; }
 html.eingebettet .pg-banner { padding-top: 18px; }
 .pg-banner { position: relative; }
 

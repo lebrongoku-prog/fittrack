@@ -5208,33 +5208,18 @@ function zeitleisteBauen(doc = document) {
     + `<button class="zl-yoy" aria-pressed="false" title="Jahresvergleich">YoY</button>` + total;
   const el = doc.createElement('div');
   el.id = 'zeitleiste';
-  el.innerHTML = `<button class="zl-ausklapp" hidden></button>`
-    + `<div class="zl-optionen" hidden role="group" aria-label="Zeitraum">`
+  el.innerHTML = `<div class="zl-optionen" hidden role="group" aria-label="Zeitraum">`
     +   `<div class="zl-zeile">${aktionen}</div>`
     +   `<div class="zl-zeile">${opts}</div>`
     + `</div>`
     + `<div class="zl-reihe">`
-    // „Heute" links neben ‹ (auf Wunsch, 18.09.2026). Absolut an der Reihe verankert
-    // (siehe CSS): die Reihe bleibt dadurch zentriert, der Ausklapp-Knopf rechts
-    // bekommt keinen Platz weggenommen, und im passiven Modus schrumpft der Knopf mit
-    // der Reihe mit – ein Tipp darauf weckt sie wie Pille und Pfeile.
-    + `<button class="zl-heute" title="Zum neuesten Stand" aria-label="Heute – zum neuesten Stand">Heute</button>`
+    // „Heute" als Kalenderblatt mit markiertem Tag (v685, Leonard-Wunsch: Symbol statt Wort).
+    + `<button class="zl-heute" title="Zum neuesten Stand" aria-label="Heute – zum neuesten Stand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M8 2v4M16 2v4M3 10h18"/><circle cx="12" cy="15.5" r="2.2" fill="currentColor" stroke="none"/></svg></button>`
     + `<button class="nav-arrow nav-prev" aria-label="Zurück">‹</button>`
     + `<button class="zl-pille" aria-haspopup="true" aria-expanded="false"></button>`
     + `<button class="nav-arrow nav-next" aria-label="Vor">›</button>`
+    + `<button class="zl-ausklapp" hidden></button>`
     + `</div>`;
-  // Die Leiste startet PASSIV (auf Wunsch, 13.09.2026) – wie die Bottom-Nav
-  // eingeklappt startet. Beim ersten Blick auf die App geht es um die Zahlen, nicht
-  // um das Bedienelement; ein Tipp auf Pille, Pfeil oder Ausklappknopf weckt sie.
-  //
-  // Bewusst HIER und nicht ueber `zeitleistePassiv(true)` nach dem Einsetzen:
-  // `.zl-reihe` traegt eine 0.2-s-Ueberblendung auf `transform` und `opacity`. Wird
-  // die Klasse erst gesetzt, nachdem das Element im Dokument steht, kann der Browser
-  // dazwischen den Stil berechnen – und die Leiste schrumpft bei JEDEM App-Start
-  // sichtbar zusammen. Am noch nicht eingesetzten Element gesetzt, ist `passiv` der
-  // Anfangszustand: es gibt nichts zu ueberblenden.
-  el.classList.add('passiv');
-  _zlPassiv = true;
   doc.body.appendChild(el);
   zeitleisteAktualisieren();
 }
@@ -5285,23 +5270,11 @@ function _zeitleisteFuellen(el) {
   });
 }
 
-// ── Passiver Modus ───────────────────────────────────────────────────────────
-// Die Leiste steht dauerhaft ueber dem Inhalt. Wer gerade liest oder scrollt,
-// braucht sie nicht — dann schrumpft sie auf 70 %, bleibt aber sichtbar, bedienbar
-// und an derselben Unterkante stehen. Ein Tipp auf Pille oder Pfeil holt sie zurueck.
-//
-// Absichtlich NICHT wie das Ausblenden der Bottom-Nav geloest: die verschwindet ganz
-// und kommt nur ueber einen Tipp auf den Hintergrund zurueck. Die Zeitleiste muss
-// jederzeit erreichbar bleiben — sie ist das einzige Bedienelement fuer den Zeitraum.
-let _zlPassiv = false;
-
-function zeitleistePassiv(ja) {
-  if (_zlPassiv === !!ja) return;   // nichts tun, wenn der Zustand schon stimmt
-  _zlPassiv = !!ja;
-  zlAlle().forEach(el => el.classList.toggle('passiv', _zlPassiv));
-  // Eine offene Auswahl gehoert zum aktiven Bedienen. Sie stehen zu lassen, waehrend
-  // die Reihe darunter schrumpft, saehe nach einem Fehler aus.
-  if (_zlPassiv) zeitleisteAuswahl(false);
+// Tipp daneben, Scrollen, Tabwechsel: die offene Auswahl schliessen und in FitTrack die Tableiste wieder auf ihr
+// Symbol verkleinern (v685). Den „passiven Modus" (70 %, halb durchsichtig) gibt es seither nicht mehr.
+function zeitleisteRuhe() {
+  zeitleisteAuswahl(false);
+  if (EINGEBETTET) window.parent.navZuklappen();
 }
 
 // Auf- und Zuklappen ist animiert (auf Wunsch, 18.09.2026): die Auswahl waechst aus
@@ -5687,7 +5660,7 @@ function initTabScrollSync() {
         // erzeugt — beim Tabwechsel per Knopf greift laengst die Regel „Tipp neben die
         // Leiste" aus dem body-Handler, die Tableiste liegt ausserhalb von
         // `#zeitleiste`. Beide Wege enden damit im selben Zustand.
-        zeitleistePassiv(true);
+        zeitleisteAuswahl(false);
         // Wie FitTrack (17.12.2026, Leonard-Wunsch „Wischmechanik aus FitTrack"): Jeder
         // Tabwechsel blendet die Tableiste aus — hier an der 50-%-Schwelle des Wischs.
         navAusblenden(document.getElementById('bottom-nav'), true);
@@ -5757,7 +5730,7 @@ function initScrollHideNav() {
         // BEIDE Richtungen — anders als die Bottom-Nav, die nur beim Runterscrollen
         // verschwindet. Die 2 px Schwelle fangen das Nachfedern von iOS ab, das sonst
         // nach jedem Antippen ein Mini-dy meldet.
-        if (Math.abs(dy) > 2) { zeitleistePassiv(true); }
+        if (Math.abs(dy) > 2) zeitleisteRuhe();
       });
     }, { passive: true });
   });
@@ -5928,8 +5901,8 @@ document.body.addEventListener('click', (e) => {
 // ── Event-Wiring (nach Daten-Load) ───────────────────────
 // Per Delegation auf document.body, weil die Seiten bei jedem Neuaufbau per
 // innerHTML ersetzt werden.
-// FitTracks Übersicht: ein Tipp ausserhalb der Teile dieser App schickt die Zeitleiste in den passiven Modus.
-if (EINGEBETTET) OV_DOC.addEventListener('click', e => { if (e.target.closest && !e.target.closest(OV_TEILE)) zeitleistePassiv(true); }, { signal: OV_SIGNAL.signal });
+// FitTracks Übersicht: ein Tipp ausserhalb der Teile dieser App schliesst die Auswahl der Zeitleiste.
+if (EINGEBETTET) OV_DOC.addEventListener('click', e => { if (e.target.closest && !e.target.closest(OV_TEILE)) zeitleisteAuswahl(false); }, { signal: OV_SIGNAL.signal });
 lauschen('click', (e) => {
   const t = e.target;
   // Tipp auf den Kartentitel schaltet die Datenbeschriftungen ALLER Diagramme um.
@@ -5951,13 +5924,7 @@ lauschen('click', (e) => {
     }
   }
 
-  // Passiver Modus: ein Tipp auf Pille, Pfeil oder „Heute" (alle in `.zl-reihe`) holt
-  // die Leiste zurueck, ein Tipp irgendwo daneben schickt sie zurueck. Ein Tipp auf
-  // einen Eintrag der offenen Auswahl (`.zl-opt`, `.zl-yoy`) laesst den Zustand, wie er ist — er gehoert zum
-  // Bedienen der Leiste, liegt aber nicht in der Reihe.
-  // BEWUSST ohne `return`: der Tipp soll danach noch das tun, wofuer er gedacht war.
-  if (t.closest('.zl-reihe') || t.closest('.zl-ausklapp')) zeitleistePassiv(false);
-  else if (!t.closest('#zeitleiste')) zeitleistePassiv(true);
+  if (!t.closest('#zeitleiste')) zeitleisteRuhe();
 
   // Zeitleiste zuerst: die aufgeklappte Auswahl schliesst bei JEDEM Tipp, der nicht
   // der Pille selbst oder einem ihrer Einträge gilt — die Blätterpfeile eingeschlossen.
@@ -6359,13 +6326,12 @@ if (EINGEBETTET) {
   window.hccUebersicht = {
     ziele: () => mitZeitstand('overview', zieleModell),
     detail: key => mitZeitstand('overview', () => zieleDetail(key)),
-    passiv: zeitleistePassiv,
     seite: name => document.getElementById('screen-' + name),
     // Einer der drei Tabs ist zu sehen (FitTrack hat dorthin gewischt oder gewechselt).
     zeigen: name => {
       if (name === currentScreen || !TAB_ORDER.includes(name)) return;
       currentScreen = name;
-      zeitleistePassiv(true);
+      zeitleisteAuswahl(false);
       _applyTabState(name);
     },
     // Zurück in der Übersicht.
@@ -6374,7 +6340,7 @@ if (EINGEBETTET) {
       zeitleisteAuswahl(false);
       if (zeitStandWaehlen('overview')) { statsZuruecksetzen(); updateNavUI(); }
       currentScreen = 'overview';
-      zeitleistePassiv(true);
+      zeitleisteAuswahl(false);
       if (!_renderedTabs.has('overview')) { _renderTab('overview'); _renderedTabs.add('overview'); }
       zeitleisteAktualisieren();
     },
