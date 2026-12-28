@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v687**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v688**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol: vier Zeichen der Karte „Ziele“, seit v666 in reinem Weiß (Gym-Hälfte `#A9CCDD`) auf einfarbigem `#0C4A6E` (v667), damit iOS sie im transparenten Glasmodus hell auf dunkel zeigt — keine bunten Zeichen, kein schräger Verlauf; Quelle `icon.svg`, PNGs mit `python3 .claude/icon-png.py` (ohne Transparenz-Ebene) |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v677 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v678 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -333,8 +333,8 @@ grep -n "fittrack-v" sw.js
   Schlaf und Stats ist sie immer sichtbar. „Stats“ öffnet immer mit dem aktuellen Jahr (`_statsStart`). Bereiche seit v669: 7T · 1M · 3M · 6M · Total (bis v669 „Y“), dazu YoY und „Y“ (v671, statt je Jahr ein Knopf: immer das aktuelle Jahr, frühere über ‹; 12M und 24M entfernt).
 - `health/takt.js` leitet den Bildtakt an FitTrack um: Safari drosselt rAF in Rahmen ausserhalb des Bildes.
 - **Tab „Stats“ (v650):** zwei Seiten über den Seitenschalter: Gym (Trainingsvolumen · Volumen pro Muskelgruppe · PRs &
-  Bestleistungen · Letzte Gym Sessions) und Laufen (Laufstrecke · Pace · VO₂max · Einblicke, nur dort der
-  Ausklapp-Knopf), in jeder Breite ein Diagramm pro Zeile (v651). Die frühere Vollbildseite „Stats“ im Plan-Tab ist entfernt. HCC zeichnet, der Inhalt der drei Gym-Karten
+  Bestleistungen · Letzte Gym Sessions · Einblicke) und Laufen (Laufstrecke · Pace · VO₂max · Einblicke; Einblicke seit v688 auf
+  beiden hinter dem Ausklapp-Knopf, Gym ab 3 Gym Sessions: `gymInsights` in HCC, Daten aus `statsGymDaten`), in jeder Breite ein Diagramm pro Zeile (v651). Die frühere Vollbildseite „Stats“ im Plan-Tab ist entfernt. HCC zeichnet, der Inhalt der drei Gym-Karten
   kommt aus FitTrack (`statsGymTeile`, `muskelKarteHTML`, `prHTML`); Tipps laufen über `data-ft` →
   `statsTipp`. Nur Muskelgruppen und Trainingsvolumen folgen dem Zeitraum. Die Gym-Seite geht auch ohne Anmeldung
   (`statsOhneDaten`; was dort gebraucht wird, muss in `health/app.js` VOR der großen IIFE stehen). Figuren im Rahmen laufen nur
@@ -668,12 +668,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v677) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v678) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v678 (28.12.2026, Leonard-Wunsch):** Zeitleiste und Seitenschalter Gym/Laufen (Stats, dasselbe Bauteil auch in Training und Plan) im Glas der
-  Tableiste; Hervorhebung der Tabs gleitet (0.3 s). GEMESSEN (Preset mobile, 1100px, Testdaten): Pille deckungsgleich mit jedem Tab, klein, gross, beim
-  Tippen und bei gesetzter Scrollposition; Auswahl offen über einem Diagramm. NICHT gesehen: iPhone, echter Fingerwisch.
 - **v679 (28.12.2026, Leonard-Wunsch):** Tableiste und Zeitleiste nie gleichzeitig gross; Seitenschalter als Hantel und Läufer (Zeichnung von vor v554)
   rechts neben der minimierten Tableiste. GEMESSEN (Preset mobile, 1100px, 320px, Testdaten, echte Tipps): Zeitleiste ↔ Tableiste in Stats und
   Übersicht, Umschalten, Training, Plan, Einstellungen, Satzpause ohne Überdeckung; bei 320px ist der Schalter eng. NICHT gesehen: iPhone.
@@ -699,5 +696,9 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
 - **v687 (28.12.2026, Leonard-Wunsch):** Ausklapp-Knopf als eigene Pille. Wo es eng ist (Stats → Laufen), werden „Heute“ und Ausklapp-Knopf schmaler
   (34.5 statt 47px), die Pfeile bleiben 30px. GEMESSEN (Preset mobile, 320px, 1100px, Testdaten, echte Tipps): Herz, Stats Gym/Laufen, Auf- und
   Zuklappen; bei 320px in Stats → Laufen sind die Pfeile nur 13px breit. NICHT gesehen: iPhone.
+- **v688 (28.12.2026, Leonard-Wunsch):** Muster und Zusammenhänge auf Stats → Gym (Rekorde, Gewohnheiten, Entwicklung, Zusammenhänge mit Schlaf, HRV,
+  Läufen, Pause, Tageszeit), hinter dem Ausklapp-Knopf. Von Claude festgelegt: Unterschied nur ab doppeltem Standardfehler und 8 Gym Sessions je Gruppe,
+  sonst Sammelkarte „kein messbarer Unterschied“. GEMESSEN (Preset mobile, 1100px, ganz transparent, erfundene Gym Sessions): Volumen, Summe, Bestleistungen gegen
+  FitTracks Rechnung; eingebauter Schlaf-Effekt von 4 % als 3.8 % gefunden, ohne Effekt keiner; 2/4 Sessions, Löschen ohne Neuladen. NICHT gesehen: iPhone, echte Daten.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

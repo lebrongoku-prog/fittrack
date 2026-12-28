@@ -5390,3 +5390,6 @@ grep -n "fittrack-v" sw.js
 - **v677 (28.12.2026, Leonard-Wunsch):** Tableiste komplett aus „Kleiderschrank“: Glas, gefüllte Pille, Symbole, Beschriftung, Minimieren statt
   Ausblenden. Satzpause gleich breit und rund, 6px darüber. GEMESSEN (Preset mobile, 1100px, drei Glasstufen, Testdaten): Masse wie dort (60px,
   Knopf 52px), echte Tipps gross/klein/Tabwechsel, Zeitleiste, Seitenschalter, Satzpause, Speichern-Leiste ohne Überdeckung. NICHT gesehen: iPhone.
+- **v678 (28.12.2026, Leonard-Wunsch):** Zeitleiste und Seitenschalter Gym/Laufen (Stats, dasselbe Bauteil auch in Training und Plan) im Glas der
+  Tableiste; Hervorhebung der Tabs gleitet (0.3 s). GEMESSEN (Preset mobile, 1100px, Testdaten): Pille deckungsgleich mit jedem Tab, klein, gross, beim
+  Tippen und bei gesetzter Scrollposition; Auswahl offen über einem Diagramm. NICHT gesehen: iPhone, echter Fingerwisch.

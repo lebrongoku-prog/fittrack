@@ -336,6 +336,7 @@ function _parseWorkoutRows(rows) {
   delete _analyticsCache.trainingsInsights;
   delete _analyticsCache.herzInsights;
   delete _analyticsCache.schlafInsights;
+  gymInsightsVerwerfen();
   // workoutSheetReady wird vom Aufrufer gesetzt (auch im Fehlerfall) – siehe loadFromAPI.
 }
 
@@ -3618,12 +3619,12 @@ function diagrammWischen() {
 // Stellen ihre eigene Fallunterscheidung fuehren. Seit 14.09.2026 hat jeder Tab einen
 // Eintrag; im Training klappt der Knopf die Wochentag/Wochenende-Fusszeilen und die
 // Trainings-Einblicke. Ein optionales `sichtbar()` blendet den Knopf je Zustand aus
-// (derzeit nutzt es kein Tab).
+// (Stats → Gym ohne genug Gym Sessions).
 const AUSKLAPP = Object.fromEntries(Object.keys(_weitereOffen).map(tab => [tab, {
   titel: 'Weitere Auswertungen',
   offen: () => _weitereOffen[tab],
   um:    () => { _weitereOffen[tab] = !_weitereOffen[tab]; },
-  sichtbar: () => tab !== 'training' || _statsSeite === 'laufen'   // auf „Gym" gibt es nichts aufzuklappen
+  sichtbar: () => tab !== 'training' || _statsSeite === 'laufen' || gymInsights().length > 0   // ohne Gym Sessions nichts aufzuklappen
 }]));
 
 // ── Schlaf ─────────────────────────────────────────────
@@ -3931,12 +3932,14 @@ let _gymNeuTimer = null;
 window.addEventListener('storage', e => {
   if (!['ft_workouts', 'ft_exercises', 'ft_koerpergewicht', 'ft_manual_days'].includes(e.key)) return;
   _gymTage = null;
+  gymInsightsVerwerfen();
   clearTimeout(_gymNeuTimer);
   _gymNeuTimer = setTimeout(() => {
     if (!allData.length) return;
     if (_statsSeite === 'laufen' && !workoutSheetReady) return;
     _renderTab('overview');
     _renderTab('training');
+    zeitleisteAusklapp();
   }, 400);
 });
 
@@ -4086,7 +4089,7 @@ function _statsBauen() {
 
   const vo2 = gym ? null : vo2Abschnitt(D);
 
-  document.getElementById("screen-training").innerHTML=gym?`${pgBanner('Stats')}${gymKarte}${ftGymKarten(_imZeitraum())}`:`
+  document.getElementById("screen-training").innerHTML=gym?`${pgBanner('Stats')}${gymKarte}${ftGymKarten(_imZeitraum())}${_weitereOffen.training ? einblickeHTML(gymInsights(), true) : ''}`:`
     ${pgBanner('Stats')}
       <div class="chart-card">
         <h3>Laufstrecke</h3>
@@ -4587,6 +4590,354 @@ function _trainingsInsightsBerechnen() {
     { titel: 'Gewohnheiten', karten: gewohnheiten },
     { titel: 'Entwicklung', karten: entwicklung },
     { titel: 'Training und Gesundheit', karten: gesundheit }
+  ].filter(a => a.karten.length);
+}
+
+// ── Gym-Einblicke (v688, Leonard-Wunsch) ─────────────────────────────────────
+// Dieselben Karten wie auf „Laufen", hinter demselben Knopf, ebenfalls über ALLE Daten statt über den Zeitfilter.
+// Die Gym Sessions liefert FitTrack fertig gerechnet (`statsGymDaten`, bewegte Last wie im Trainingsvolumen).
+// KRAFT = geschätztes Maximum für eine Wiederholung: kg × (1 + Wdh. / 30), nur Sätze mit 1–15 Wiederholungen. So zählt
+// auch „gleiches Gewicht, mehr Wiederholungen" als Fortschritt.
+// TAGESFORM = Kraft einer Gym Session gegen den eigenen Schnitt DERSELBEN Übungen in den sechs Wochen davor und danach;
+// sonst sähe jede spätere Session allein durch den Fortschritt besser aus.
+// ZUSAMMENHÄNGE: Als Unterschied gilt nur, was mindestens doppelt so gross ist wie die zufällige Schwankung
+// (Standardfehler). Was geprüft wurde und nichts zeigt, steht gesammelt in EINER Karte am Schluss. Ein Zusammenhang ist keine Ursache.
+function gymInsights() {
+  const heute = toLocalDateStr(new Date());
+  return _memo('gymInsights:' + heute, () => _gymInsightsBerechnen(heute));
+}
+function gymInsightsVerwerfen() {
+  Object.keys(_analyticsCache).forEach(k => { if (k.startsWith('gymInsights')) delete _analyticsCache[k]; });
+}
+function _ebVergleich(a, b) {
+  const teil = l => { const m = mittelArr(l); return { m, v: l.reduce((s, x) => s + (x - m) ** 2, 0) / (l.length - 1) / l.length }; };
+  if (a.length < 8 || b.length < 8) return null;   // zu wenig für eine Aussage
+  const x = teil(a), y = teil(b), d = x.m - y.m;
+  return { a: x.m, b: y.m, d, klar: Math.abs(d) > 0 && Math.abs(d) >= 2 * Math.sqrt(x.v + y.v) };
+}
+function _gymInsightsBerechnen(heute) {
+  let roh = [];
+  try { if (EINGEBETTET) roh = window.parent.statsGymDaten(); } catch (e) { console.warn('[Stats] Gym-Daten aus FitTrack fehlen:', e); }
+  const sess = roh.filter(s => istDatum(s.datum) && s.uebungen.some(u => u.saetze.length))
+    .sort((a, b) => a.ts - b.ts);
+  if (sess.length < 3) return [];
+
+  const F = _ebFett, GUT = _EB_GUT, ACHTUNG = _EB_ACHTUNG, GRAU = '#94A3B8', FARBE = '#F97316', HELL = '#FB923C';
+  const summe = (l, f) => l.reduce((s, x) => s + f(x), 0);
+  const prozent = v => `${zahl(Math.abs(v) * 100, 1)} %`;
+  const nGS = n => `${n} ${n === 1 ? 'Gym Session' : 'Gym Sessions'}`;
+  const kg = v => `${zahl(v, 1)} kg`;
+  const kraft = s => s.kg > 0 && s.wdh >= 1 && s.wdh <= 15 ? s.kg * (1 + s.wdh / 30) : null;
+  const byDate = {}; allData.forEach(r => { byDate[r.date] = r; });
+  const erster = sess[0].datum;
+  const { letzte3, davor3 } = _ebQuartale(heute, x => x.datum);
+  const neu = letzte3(sess), alt = davor3(sess);
+  const zweiQuartale = erster <= addDays(heute, -168);   // die 3 Monate davor sind (fast) ganz abgedeckt
+
+  sess.forEach(s => {
+    s.kg = summe(s.uebungen, u => summe(u.saetze, x => x.kg * x.wdh));
+    s.nSaetze = summe(s.uebungen, u => u.saetze.length);
+    s.dauer = s.min >= 10 && s.min <= 240 ? s.min : null;   // vergessene oder abgebrochene Uhr
+  });
+
+  // Verlauf je Übung: bester Satz je Gym Session
+  const verlauf = {};
+  sess.forEach(s => s.uebungen.forEach(u => {
+    let best = null;
+    u.saetze.forEach(x => { const k = kraft(x); if (k != null && (!best || k > best.k)) best = { k, kg: x.kg, wdh: x.wdh }; });
+    const v = verlauf[u.id] = verlauf[u.id] || { name: u.name, eff: u.eff, n: 0, werte: [] };
+    v.name = u.name; v.n++;
+    if (best) v.werte.push({ datum: s.datum, s, ...best });
+  }));
+  const uebungen = Object.values(verlauf);
+
+  const rekorde = [], gewohnheiten = [], entwicklung = [], zusammenhang = [];
+
+  // ── Rekorde ──
+  // 1 Gym Session mit dem meisten Volumen
+  {
+    const b = sess.reduce((a, s) => s.kg >= a.kg ? s : a);
+    if (b.kg > 0) {
+      const kern = fmtVol(b.kg);
+      rekorde.push({ icon:'🏋️', color:FARBE, conf:'Volumen-Rekord',
+        text:`Dein grösstes Volumen in einer Gym Session: ${kern} am ${_ebDatum(b.datum)} (${esc(b.name)}). Im Schnitt sind es ${fmtVol(mittelArr(sess.map(s => s.kg)))}.`, hl:[F(kern)] });
+    }
+  }
+  const proWoche = {};
+  sess.forEach(s => { const w = getWeekMonday(s.datum), p = proWoche[w] = proWoche[w] || { kg: 0, n: 0 }; p.kg += s.kg; p.n++; });
+  // 2 Rekordwoche
+  if (Object.keys(proWoche).length >= 3) {
+    const [w, p] = Object.entries(proWoche).reduce((a, b) => b[1].kg >= a[1].kg ? b : a);
+    if (p.kg > 0) {
+      const kern = fmtVol(p.kg);
+      rekorde.push({ icon:'📅', color:FARBE, conf:'Rekordwoche',
+        text:`Deine stärkste Woche: ${kern} in ${nGS(p.n)}, KW ${isoKW(w)} (${_ebTagMonat(w)}–${_ebTagMonat(addDays(w, 6))}${addDays(w, 6).slice(0,4)}).`, hl:[F(kern)] });
+    }
+  }
+  // 3 Längste Serie: Wochen in Folge mit mindestens 2 Gym Sessions. Die laufende Woche unterbricht sie nicht.
+  {
+    let lauf = 0, best = 0, bis = null;
+    const jetzt = getWeekMonday(heute);
+    for (let w = getWeekMonday(erster); w <= jetzt; w = addDays(w, 7)) {
+      if ((proWoche[w]?.n || 0) >= 2) { lauf++; if (lauf >= best) { best = lauf; bis = w; } }
+      else if (w !== jetzt) lauf = 0;
+    }
+    if (best >= 2) {
+      const kern = `${best} Wochen in Folge`;
+      const satz = lauf >= best ? ' Du bist gerade mittendrin – das ist deine Bestserie.'
+        : ` Sie endete am ${_ebDatum(addDays(bis, 6))}.` + (lauf >= 2 ? ` Aktuell läuft eine Serie von ${lauf} Wochen.` : '');
+      rekorde.push({ icon:'🔗', color:FARBE, conf:'Längste Serie', text:`Deine längste Serie: ${kern} mit mindestens 2 Gym Sessions.${satz}`, hl:[F(kern)] });
+    }
+  }
+  // 4 Monat mit den meisten Bestleistungen (schwerster Satz; das erste Mal einer Übung zählt nicht)
+  {
+    const n = {}, max = {};
+    sess.forEach(s => s.uebungen.forEach(u => {
+      const m = Math.max(0, ...u.saetze.map(x => x.kg));
+      if (max[u.id] > 0 && m > max[u.id]) { const k = s.datum.slice(0,7); n[k] = (n[k] || 0) + 1; }
+      max[u.id] = Math.max(max[u.id] || 0, m);
+    }));
+    const l = Object.entries(n).sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]));
+    if (l.length >= 3) {
+      const kern = `${l[0][1]} Bestleistungen`, dieser = n[heute.slice(0,7)] || 0;
+      rekorde.push({ icon:'🏆', color:FARBE, conf:'Bestleistungen je Monat',
+        text:`Im ${_ebMonat(l[0][0])} hast du ${kern} erreicht – so viele wie in keinem anderen Monat.` +
+          (l[0][0] === heute.slice(0,7) ? '' : ` Diesen Monat sind es bisher ${dieser}.`), hl:[F(kern)] });
+    }
+  }
+
+  // ── Gewohnheiten ──
+  // 5 Typische Gym Session
+  if (sess.length >= 5) {
+    const d = sess.map(s => s.dauer).filter(v => v != null);
+    const kern = d.length >= 5 ? fmtMin(_ebMedian(d)) : `${Math.round(_ebMedian(sess.map(s => s.nSaetze)))} Sätze`;
+    gewohnheiten.push({ icon:'⏱️', color:HELL, conf:'Typische Gym Session',
+      text:`Deine typische Gym Session: ${kern}${d.length >= 5 ? ` mit ${Math.round(_ebMedian(sess.map(s => s.nSaetze)))} Sätzen` : ''} in ${Math.round(_ebMedian(sess.map(s => s.uebungen.length)))} Übungen, Start meist gegen ${_ebUhr(_ebMedian(sess.map(s => s.stunde)))}.`, hl:[F(kern)] });
+  }
+  // 6 Lieblingstag
+  if (sess.length >= 10) {
+    const n = [0,0,0,0,0,0,0];
+    sess.forEach(s => { n[new Date(s.datum + 'T00:00:00').getDay()]++; });
+    const max = n.indexOf(Math.max(...n)), kern = `${WOCHENTAG_LANG[max]} (${Math.round(n[max] / sess.length * 100)} %)`;
+    const nie = [1,2,3,4,5,6,0].filter(i => !n[i]).map(i => WOCHENTAG_LANG[i]);
+    gewohnheiten.push({ icon:'📌', color:HELL, conf:'Lieblingstag',
+      text:`Am häufigsten gehst du am ${kern} ins Gym${nie.length && nie.length <= 3 ? `, noch nie am ${nie.join(' oder ')}` : ''}.`, hl:[F(kern)] });
+  }
+  // 7 Meistgemachte Übung
+  if (sess.length >= 10) {
+    const u = uebungen.reduce((a, b) => b.n > a.n ? b : a);
+    const kern = esc(u.name);
+    gewohnheiten.push({ icon:'❤️', color:HELL, conf:'Häufigste Übung',
+      text:`Deine häufigste Übung ist ${kern}: in ${u.n} von ${nGS(sess.length)}. Insgesamt hast du ${uebungen.length} verschiedene Übungen gemacht.`, hl:[F(kern)] });
+  }
+  const saetzeJe = {};
+  neu.forEach(s => s.uebungen.forEach(u => { if (u.muskel) saetzeJe[u.muskel] = (saetzeJe[u.muskel] || 0) + u.saetze.length; }));
+  // 8 Verteilung der Sätze auf die Muskelgruppen, letzte 3 Monate
+  if (neu.length >= 8) {
+    const l = Object.entries(saetzeJe).sort((a, b) => b[1] - a[1]), ges = summe(l, x => x[1]);
+    if (l.length >= 3) {
+      const wochen = Math.max(1, Math.min(91, _ebTage(erster, heute) + 1) / 7);
+      const oben = l[0], unten = l[l.length - 1], kern = `${oben[0]} (${Math.round(oben[1] / ges * 100)} %)`;
+      gewohnheiten.push({ icon:'🧩', color:HELL, conf:'Muskelgruppen',
+        text:`In den letzten 3 Monaten gingen die meisten Sätze an ${kern}, die wenigsten an ${unten[0]} (${Math.round(unten[1] / ges * 100)} %) – das sind ${zahl(oben[1] / wochen, 0)} gegen ${zahl(unten[1] / wochen, unten[1] / wochen < 1 ? 1 : 0)} Sätze pro Woche.`, hl:[F(kern)] });
+    }
+    // 9 Drücken gegen Ziehen
+    const dr = ['Brust', 'Schultern', 'Trizeps'].reduce((s, m) => s + (saetzeJe[m] || 0), 0);
+    const zi = ['Rücken', 'Bizeps'].reduce((s, m) => s + (saetzeJe[m] || 0), 0);
+    if (dr >= 20 && zi >= 20) {
+      const q = Math.round(zi / dr * 10), ausgewogen = q >= 8 && q <= 12;
+      const kern = `${q} Sätze Ziehen`;
+      gewohnheiten.push({ icon:'⚖️', color: HELL, conf:'Drücken und Ziehen',
+        text:`Auf 10 Sätze Drücken (Brust, Schultern, Trizeps) kommen bei dir ${kern} (Rücken, Bizeps)${ausgewogen ? ' – das ist ausgewogen' : q < 8 ? ' – du drückst deutlich mehr, als du ziehst' : ' – du ziehst deutlich mehr, als du drückst'}.`, hl:[F(kern)] });
+    }
+  }
+  // 10 Muskelgruppe, die am längsten Pause hat
+  {
+    const zuletzt = {};
+    sess.forEach(s => s.uebungen.forEach(u => { if (u.muskel) zuletzt[u.muskel] = s.datum; }));
+    const l = Object.entries(zuletzt).sort((a, b) => a[1].localeCompare(b[1]));
+    if (l.length >= 3) {
+      const tage = _ebTage(l[0][1], heute);
+      if (tage >= 10) {
+        const kern = `vor ${tage} Tagen`;
+        gewohnheiten.push({ icon:'💤', color:ACHTUNG, conf:'Lange nicht trainiert',
+          text:`Am längsten Pause hat ${l[0][0]}: zuletzt trainiert ${kern}, am ${_ebDatum(l[0][1])}.`, hl:[{ phrase: kern, c: ACHTUNG }] });
+      }
+    }
+  }
+  // 11 Ermüdung vom ersten zum letzten Satz bei gleichem Gewicht (ab 3 Sätzen)
+  {
+    const d = [];
+    neu.forEach(s => s.uebungen.forEach(u => {
+      if (u.saetze.length >= 3 && u.saetze.every(x => x.kg === u.saetze[0].kg && x.wdh > 0)) d.push(u.saetze[0].wdh - u.saetze[u.saetze.length - 1].wdh);
+    }));
+    if (d.length >= 20) {
+      const m = mittelArr(d), gleich = Math.abs(m) < .3;
+      const kern = gleich ? 'praktisch gleich viele Wiederholungen' : `${zahl(Math.abs(m), 1)} Wiederholungen ${m > 0 ? 'weniger' : 'mehr'}`;
+      gewohnheiten.push({ icon:'🔋', color:HELL, conf:'Ermüdung',
+        text:`Bei gleichem Gewicht schaffst du im letzten Satz ${gleich ? '' : 'im Schnitt '}${kern}${gleich ? ' wie' : ' als'} im ersten${gleich ? ' – oft ein Zeichen, dass noch etwas mehr Gewicht möglich ist' : ''}.`, hl:[F(kern)] });
+    }
+  }
+
+  // ── Entwicklung: letzte 3 Monate gegen die 3 davor ──
+  {
+    const l = uebungen.map(u => {
+      const a = letzte3(u.werte), b = davor3(u.werte);
+      if (a.length < 3 || b.length < 3) return null;
+      const ka = mittelArr(a.map(x => x.k)), kb = mittelArr(b.map(x => x.k));
+      return { u, ka, kb, p: ka / kb - 1 };
+    }).filter(Boolean).sort((a, b) => b.p - a.p);
+    // 12 Kraft insgesamt
+    if (l.length >= 4) {
+      const m = mittelArr(l.map(x => x.p)), staerker = l.filter(x => x.p >= .01).length, gleich = Math.abs(m) < .01;
+      const kern = gleich ? 'praktisch unverändert' : `${prozent(m)} ${m > 0 ? 'stärker' : 'schwächer'}`;
+      const c = gleich ? 'inherit' : m > 0 ? GUT : ACHTUNG;
+      entwicklung.push({ icon: gleich ? '➖' : m > 0 ? '🚀' : '📉', color: gleich ? GRAU : c, conf:'Kraft · 3 Monate',
+        text:`Deine Kraft ist in den letzten 3 Monaten im Schnitt ${kern}${gleich ? ' gegenüber den' : ' als in den'} 3 Monaten davor. Zugelegt hast du bei ${staerker} von ${l.length} Übungen.`, hl:[{ phrase: kern, c }] });
+    }
+    // 13 Übung mit dem grössten Fortschritt
+    if (l.length >= 2 && l[0].p >= .02) {
+      const b = l[0], kern = `${esc(b.u.name)} (+${prozent(b.p)})`;
+      entwicklung.push({ icon:'💪', color:GUT, conf:'Grösster Fortschritt',
+        text:`Am meisten zugelegt hast du bei ${kern}: Dein geschätztes Maximum für eine Wiederholung stieg in 3 Monaten von ${kg(b.kb)} auf ${kg(b.ka)}${b.u.eff ? ' (Körpergewicht minus Unterstützung)' : ''}.`, hl:[{ phrase: kern, c: GUT }] });
+    }
+  }
+  // 14 Längster Stillstand unter den Übungen, die noch gemacht werden
+  {
+    const l = uebungen.map(u => {
+      const w = u.werte;
+      if (w.length < 8 || w[w.length - 1].datum < addDays(heute, -28)) return null;
+      let best = w[0], i = 0;
+      w.forEach((x, k) => { if (x.k > best.k * 1.001) { best = x; i = k; } });
+      return { u, best, seit: w.length - 1 - i, tage: _ebTage(best.datum, heute) };
+    }).filter(x => x && x.seit >= 6 && x.tage >= 42).sort((a, b) => b.tage - a.tage);
+    if (l.length) {
+      const x = l[0], wochen = Math.floor(x.tage / 7), kern = `seit ${wochen} Wochen`;
+      entwicklung.push({ icon:'🧱', color:ACHTUNG, conf:'Stillstand',
+        text:`Am längsten ohne Fortschritt ist ${esc(x.u.name)}: ${kern} (${nGS(x.seit)}) kein besserer Satz als ${kg(x.best.kg)} × ${x.best.wdh} vom ${_ebDatum(x.best.datum)}.`, hl:[{ phrase: kern, c: ACHTUNG }] });
+    }
+  }
+  // 15 Volumen pro Woche
+  if (zweiQuartale && neu.length >= 8 && alt.length >= 8) {
+    const a = summe(neu, s => s.kg) / 13, b = summe(alt, s => s.kg) / 13;
+    if (b > 0) {
+      const p = a / b - 1, gleich = Math.abs(p) < .03;
+      const kern = gleich ? 'praktisch gleich viel' : `${Math.round(Math.abs(p) * 100)} % ${p > 0 ? 'mehr' : 'weniger'}`;
+      entwicklung.push({ icon:'📊', color:'#EA580C', conf:'Volumen · 3 Monate',
+        text:`In den letzten 3 Monaten hast du pro Woche ${kern} bewegt${gleich ? ' wie' : ' als'} in den 3 Monaten davor: ${fmtVol(a)} statt ${fmtVol(b)}, bei ${zahl(neu.length / 13, 1)} statt ${zahl(alt.length / 13, 1)} Gym Sessions.`, hl:[F(kern)] });
+    }
+  }
+  // 16 Trainingsdichte: Sätze pro Stunde
+  {
+    const dichte = l => l.filter(s => s.dauer != null).map(s => s.nSaetze / s.dauer * 60);
+    const a = dichte(neu), b = dichte(alt);
+    if (a.length >= 8 && b.length >= 8) {
+      const ma = _ebMedian(a), mb = _ebMedian(b), p = ma / mb - 1, gleich = Math.abs(p) < .05;
+      const kern = gleich ? 'gleich zügig' : p > 0 ? 'zügiger' : 'gemächlicher';
+      entwicklung.push({ icon:'⏳', color:'#EA580C', conf:'Tempo · 3 Monate',
+        text:`Du trainierst ${kern}${gleich ? ' wie' : ' als'} in den 3 Monaten davor: ${zahl(ma, 0)} statt ${zahl(mb, 0)} Sätze pro Stunde.`, hl:[F(kern)] });
+    }
+  }
+  // 17 Meilenstein
+  {
+    const t = summe(sess, s => s.kg) / 1000;
+    if (t >= 10) {
+      const schritt = t < 100 ? 25 : t < 500 ? 50 : t < 1000 ? 100 : 250;
+      const ziel = Math.floor(t / schritt + 1) * schritt, tage = Math.min(91, _ebTage(erster, heute) + 1);
+      const proWo = tage >= 28 ? summe(neu, s => s.kg) / 1000 / (tage / 7) : 0;   // vorher zu wacklig für eine Prognose
+      const wochen = proWo > 0 ? Math.max(1, Math.round((ziel - t) / proWo)) : null, kern = `${zahl(t, 0)} Tonnen`;
+      entwicklung.push({ icon:'🏁', color:'#EA580C', conf:'Meilenstein',
+        text:`Seit ${_ebMonat(erster.slice(0,7))} hast du ${kern} bewegt, in ${nGS(sess.length)}. Bis ${ziel} Tonnen fehlen noch ${zahl(ziel - t, 1)}` +
+          (wochen ? ` – beim Tempo der letzten 3 Monate etwa ${wochen} ${wochen === 1 ? 'Woche' : 'Wochen'}.` : '.'), hl:[F(kern)] });
+    }
+  }
+
+  // ── Zusammenhänge ──
+  // Tagesform je Gym Session (siehe Kopf)
+  sess.forEach(s => { s.q = []; });
+  uebungen.forEach(u => u.werte.forEach(x => {
+    const um = u.werte.filter(y => y.s !== x.s && Math.abs(_ebTage(x.datum, y.datum)) <= 42);
+    if (um.length >= 3) x.s.q.push(x.k / mittelArr(um.map(y => y.k)) - 1);
+  }));
+  const form = sess.filter(s => s.q.length >= 2).map(s => ({ ...s, form: mittelArr(s.q) }));
+  const ohne = [];   // geprüft, aber kein messbarer Unterschied
+  // Eine Karte aus zwei Gruppen; `wenn` und `sonst` sind Satzteile, `thema` steht sonst in der Sammelkarte.
+  const formKarte = (icon, thema, a, b, wenn, sonst) => {
+    const v = _ebVergleich(a.map(s => s.form), b.map(s => s.form));
+    if (!v) return;
+    if (!v.klar || Math.abs(v.d) < .005) { ohne.push(thema); return; }
+    const kern = `${prozent(v.d)} ${v.d > 0 ? 'stärker' : 'schwächer'}`;
+    zusammenhang.push({ icon, color:'#7C3AED', conf:`${thema} und Kraft`,
+      text:`${wenn} bist du im Schnitt ${kern} als ${sonst} (${a.length} gegen ${b.length} Gym Sessions).`, hl:[F(kern)] });
+  };
+  // 18 Schlaf in der Nacht davor: obere gegen untere Hälfte
+  {
+    const l = form.filter(s => byDate[s.datum]?.sleepTotal != null), g = _ebMedian(l.map(s => byDate[s.datum].sleepTotal));
+    formKarte('🌙', 'Schlaf davor', l.filter(s => byDate[s.datum].sleepTotal >= g), l.filter(s => byDate[s.datum].sleepTotal < g),
+      `Nach Nächten ab ${alsStdMin(g)} Schlaf`, 'nach kürzeren');
+  }
+  // Abweichung eines Gesundheitswerts vom eigenen Schnitt der 15 Tage davor und danach
+  const abw = (d, feld) => {
+    const w = byDate[d]?.[feld];
+    if (w == null) return null;
+    const um = [];
+    for (let i = -15; i <= 15; i++) { const v = i && byDate[addDays(d, i)]?.[feld]; if (v != null && v !== 0) um.push(v); }
+    return um.length >= 10 ? w - mittelArr(um) : null;
+  };
+  // 19 HRV am Trainingstag
+  {
+    const l = form.map(s => ({ ...s, h: abw(s.datum, 'hrv') })).filter(s => s.h != null);
+    formKarte('💙', 'HRV', l.filter(s => s.h > 0), l.filter(s => s.h <= 0),
+      'An Tagen mit überdurchschnittlicher HRV', 'an den übrigen');
+  }
+  // 20 Lauf am selben Tag oder am Tag davor
+  {
+    const lief = d => trainingsArt(d).lauf;
+    if (Object.keys(workoutData).length) formKarte('🏃', 'Lauf am selben oder am Vortag',
+      form.filter(s => lief(s.datum) || lief(addDays(s.datum, -1))), form.filter(s => !lief(s.datum) && !lief(addDays(s.datum, -1))),
+      'Mit einem Lauf am selben oder am Vortag', 'ohne');
+  }
+  // 21 Pause seit der letzten Gym Session
+  {
+    const vor = {}; sess.forEach((s, i) => { if (i) vor[s.ts] = _ebTage(sess[i - 1].datum, s.datum); });
+    formKarte('🛋️', 'Länge der Pause', form.filter(s => vor[s.ts] >= 3), form.filter(s => vor[s.ts] <= 2),
+      'Nach mindestens 2 gymfreien Tagen', 'nach kürzerer Pause');
+  }
+  // 22 Tageszeit
+  formKarte('🕑', 'Tageszeit', form.filter(s => s.stunde < 14), form.filter(s => s.stunde >= 14),
+    'Vor 14 Uhr', 'später am Tag');
+  // 23 + 24 Am Morgen bzw. in der Nacht nach einem reinen Gymtag, verglichen mit Tagen ganz ohne Training
+  {
+    const nurGym = [], frei = [];
+    for (let d = erster; d < heute; d = addDays(d, 1)) { const a = trainingsArt(d); if (a.gym && !a.lauf) nurGym.push(d); else if (!a.gym && !a.lauf) frei.push(d); }
+    const folge = (l, feld) => l.map(d => abw(addDays(d, 1), feld)).filter(v => v != null);
+    const karte = (icon, color, conf, feld, text, guenstig, schwelle, wert) => {
+      const v = _ebVergleich(folge(nurGym, feld), folge(frei, feld));
+      if (!v) return;
+      if (!v.klar || Math.abs(v.d) < schwelle) { ohne.push(conf); return; }
+      const kern = wert(v.d);
+      zusammenhang.push({ icon, color, conf, text: text(kern), hl:[{ phrase: kern, c: Math.sign(v.d) === guenstig ? GUT : 'inherit' }] });
+    };
+    karte('❤️', '#EF4444', 'Ruhepuls nach Gym', 'restHR', k => `Am Tag nach einer Gym Session ist dein Ruhepuls im Schnitt ${k} als nach Tagen ohne Training.`,
+      -1, .3, d => `${zahl(Math.abs(d), 1)} bpm ${d > 0 ? 'höher' : 'tiefer'}`);
+    karte('😴', '#7C3AED', 'Schlaf nach Gym', 'sleepTotal', k => `In der Nacht nach einer Gym Session schläfst du im Schnitt ${k} als nach Tagen ohne Training.`,
+      1, 5 / 60, d => `${Math.round(Math.abs(d) * 60)} Minuten ${d > 0 ? 'länger' : 'kürzer'}`);
+  }
+  // 25 Sammelkarte: der Kraft-Teil und der Teil nach dem Training getrennt genannt
+  if (ohne.length) {
+    const danach = ohne.filter(t => t.endsWith('nach Gym')), kraftTeil = ohne.filter(t => !t.endsWith('nach Gym'));
+    const teile = [];
+    if (kraftTeil.length) teile.push(`auf deine Kraft: ${kraftTeil.join(', ')}`);
+    if (danach.length) teile.push(`nach einer Gym Session: ${danach.map(t => t.replace(' nach Gym', '')).join(', ')}`);
+    zusammenhang.push({ icon:'🔍', color: GRAU, conf:'Ohne Zusammenhang',
+      text:`Geprüft, aber kein messbarer Unterschied ${teile.join('; ')}.`, hl:[F('kein messbarer Unterschied')] });
+  }
+
+  return [
+    { titel: 'Rekorde', karten: rekorde },
+    { titel: 'Gewohnheiten', karten: gewohnheiten },
+    { titel: 'Entwicklung', karten: entwicklung },
+    { titel: 'Zusammenhänge', karten: zusammenhang }
   ].filter(a => a.karten.length);
 }
 

@@ -1505,6 +1505,23 @@ function statsGymTeile(imZeitraum) {
     </div>`).join('') || leer('Noch keine Gym Sessions'),
   };
 }
+// Gym Sessions für die Einblicke der Health-Welt (`gymInsights`, v688): nur Zahlen und Namen, `kg` = bewegte Last wie in
+// `calcVolume`. Namen sind roh — der Empfänger setzt sie durch `esc()`.
+function statsGymDaten() {
+  const tage = DB.getTrainingDays();
+  return DB.getWorkouts().filter(w => w && w.startTs && Array.isArray(w.exercises)).map(w => {
+    const bw = _bwVon(w), d = new Date(w.startTs);
+    return {
+      ts: w.startTs, datum: _dayKeyOf(w.startTs), stunde: d.getHours() + d.getMinutes() / 60,
+      min: (w.duration || 0) / 60, name: _einheitName(w, tage),
+      uebungen: w.exercises.filter(e => Array.isArray(e.sets) && e.sets.length).map(e => {
+        const id = e.exId || e.id, ex = getEx(id);
+        return { id, name: uebungsName(id, e.name), eff: _istUnterstuetzt(id), muskel: ex && MUSCLE_META[ex.muscle] ? MUSCLE_META[ex.muscle].name : null,
+          saetze: e.sets.map(s => ({ kg: satzKg(id, s.weight, bw), wdh: parseInt(s.reps) || 0 })) };
+      }),
+    };
+  });
+}
 function statsTipp(d) {
   if (d.ft === 'session') showHistDetail(+d.nr);
   else if (d.ft === 'pr') showHistDetailForEx(d.id, +d.ts || 0);
