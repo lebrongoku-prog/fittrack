@@ -32,7 +32,7 @@
    links und rechts der Pille die Tipps ab, mit denen man die Tableiste einblendet. */
 #zeitleiste {
   position: fixed; left: 0; right: 0;
-  bottom: calc(var(--nav-h) + var(--safe-b) + 6px + var(--zl-off, 0px));   /* --zl-off: Seitenschalter von FitTracks Übersicht */
+  bottom: calc(var(--nav-oben, calc(var(--nav-h) + var(--safe-b))) + 6px + var(--zl-off, 0px));   /* --zl-off: Seitenschalter von FitTracks Übersicht */
   z-index: 99;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 0 calc(var(--safe-r) + 12px) 0 calc(var(--safe-l) + 12px);

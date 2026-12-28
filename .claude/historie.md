@@ -5365,3 +5365,6 @@ grep -n "fittrack-v" sw.js
 - **v666 (26.12.2026, Leonard-Wunsch, iPhone-Bild):** App-Symbol wirkte im iOS-Glasmodus heller und blasser als „Tesla Dashboard“ und
   „Arbeitsstundenerfassung“. Zeichen jetzt weiß, Hintergrund dunkler, PNGs ohne Transparenz-Ebene. GEMESSEN: hellster Punkt 100 % (vorher
   72 %), Hintergrund so dunkel wie dort. Glasmodus hier NICHT nachstellbar, iPhone NICHT gesehen.
+- **v667 (26.12.2026, Leonard-Wunsch, zweites iPhone-Bild):** Zeichen im Glasmodus gut, Hintergrund noch zu hell. GEMESSEN im Bild: Tesla dunkelt das
+  Hintergrundbild rund 10 % ab, FitTrack hellte leicht auf, obwohl die Datei nicht heller war. Einziger klarer Unterschied: Uhr einfarbig, Blitz gerader
+  Verlauf, FitTrack schräger. Hintergrund deshalb einfarbig. VERMUTUNG (Apple dokumentiert es nicht), iPhone NICHT gesehen.

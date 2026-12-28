@@ -46,7 +46,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **115 %:** Der Rahmen wird mitvergrössert (326px Breite); `--skala: 1.15` teilt die Schrift wieder.
 - **Gemeinsamer Speicher:** `localStorage` (FitTrack `ft_*`, hier `hcc_*`/`g_*`; `ft_*` nur LESEN).
 - **Transparenzmodus gemeinsam** (`ft_glas`); beim Empfang mit der ANGEZEIGTEN Stufe vergleichen.
-- Kopfknöpfe, Tab-Symbol, Abschnittstitel, Schriftstufen, Tableiste und Wischverhalten sind 1:1 wie in
+- Kopfknöpfe, Tab-Symbol, Abschnittstitel, Schriftstufen und Wischverhalten sind 1:1 wie in
   FitTrack. Die Tabfarben (Übersicht Teal, Herz Rot, Schlaf Violett, Training Orange) bleiben eigene.
 - **Gym-Daten aus FitTrack:** `fitTrackGymTage()` (Volumen wie FitTracks `calcVolume`, Minuten) und
   `gymTage()` (Trainingstage, dazu `ft_manual_days`). Ändert FitTrack diese Formate, hier mitziehen.
@@ -107,7 +107,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
   und `refreshData()` beantworten deren Karte „Gesundheits- und Laufdaten“ (Zugriffe in `_gestartet`).
 - **Tabs:** waagrechter Snap-Scroller; ein Grössenwechsel wechselt nie den Tab (`groesseGeaendert`).
   Tabfarbe nur über `themaSetzen()`, nie `body.className =` (nähme `nav-weg` mit).
-- **Tableiste** startet eingeklappt, Scrollen blendet nur aus, zurück nur per Tipp auf den Hintergrund.
+- **Tableiste** steht in FitTrack und wird seit v677 nur minimiert statt ausgeblendet (`healthTableiste`).
 - **Zeitleiste** (`#zeitleiste`): Heute · ‹ · Pille · › · Ausklapp-Knopf, darüber Auswahl (Zeile 1 Y,
   YoY, Total, Zeile 2 Bereiche; alle Knöpfe EINE CSS-Regel, v673). Startet passiv (70 %, 50 % Deckkraft), verschwindet nie. Leere Fläche
   lässt Tipps durch (`pointer-events: none`). Nicht mögliche Schritte: Klasse `.inaktiv`, **nie

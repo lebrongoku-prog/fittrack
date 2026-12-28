@@ -52,6 +52,7 @@
   --accent-bg:            rgba(0, 102, 255, 0.12);
   --accent-soft:          #DBE9FF;     /* solid, light tint of the accent */
   --accent-dark:          #0048d0;
+  --nav-akz: #075985; --nav-glas: 214, 240, 252;   /* Tableiste: aktive Pille, Glastoenung */
   --gradient-from:        #0a2a6b;
   --gradient:             linear-gradient(135deg, var(--gradient-from), var(--accent));
 
@@ -61,7 +62,12 @@
   --shadow-md: 0 1px 6px rgba(0, 0, 0, 0.18);
   --radius:    14px;
   --radius-sm: 8px;
-  --nav-h:     60px;
+  /* Tableiste (v677): schwebende Glas-Pille. `--nav-oben` = Oberkante der ausgeklappten Leiste. Alles, was
+     darueber schwebt, richtet sich danach — auch minimiert, damit beim Umschalten nichts springt. */
+  --nav-hoch:  calc(60px / var(--skala));
+  --nav-unten: max(calc(12px / var(--skala)), var(--safe-b));
+  --nav-oben:  calc(var(--nav-hoch) + var(--nav-unten));
+  --nav-rand:  calc(14px / var(--skala));
   /* Hoehe der Seitenleiste unten = gemessene Hoehe des Seitenschalters darin. Sie steht
      im `padding-bottom` der drei Tabs, die eine haben (`--sl-pad`), und hebt
      Laufanzeige-Pille und Toast an (`--sl-off`) — beim Aendern also nur diese eine Zahl
@@ -107,6 +113,7 @@
 }
 /* ─── Per-tab themes (applied to body) ─── */
 body.theme-overview {
+  --nav-akz: #075985; --nav-glas: 214, 240, 252;
   --accent:             #0891B2;
   --accent-bg:          rgba(8, 145, 178, 0.12);
   --accent-soft:        #CFFAFE;       /* cyan-100 */
@@ -114,6 +121,7 @@ body.theme-overview {
   --gradient-from:      #0C4A6E;
 }
 body.theme-workouts {
+  --nav-akz: #065F46; --nav-glas: 214, 248, 232;
   --accent:             #10B981;
   --accent-bg:          rgba(16, 185, 129, 0.12);
   --accent-soft:        #D1FAE5;       /* emerald-100 */
@@ -121,6 +129,7 @@ body.theme-workouts {
   --gradient-from:      #064E3B;
 }
 body.theme-herz {   /* Bereich Health: Herz, Schlaf, Stats */
+  --nav-akz: #991B1B; --nav-glas: 255, 226, 226;
   --accent:             #EF4444;
   --accent-bg:          rgba(239, 68, 68, 0.12);
   --accent-soft:        #FEE2E2;
@@ -128,6 +137,7 @@ body.theme-herz {   /* Bereich Health: Herz, Schlaf, Stats */
   --gradient-from:      #7F1D1D;
 }
 body.theme-schlaf {
+  --nav-akz: #5B21B6; --nav-glas: 230, 224, 255;
   --accent:             #7C3AED;
   --accent-bg:          rgba(124, 58, 237, 0.12);
   --accent-soft:        #EDE9FE;
@@ -135,6 +145,7 @@ body.theme-schlaf {
   --gradient-from:      #1E3A8A;
 }
 body.theme-training {
+  --nav-akz: #9A3412; --nav-glas: 255, 234, 216;
   --accent:             #F97316;
   --accent-bg:          rgba(249, 115, 22, 0.12);
   --accent-soft:        #FFEDD5;
@@ -142,6 +153,7 @@ body.theme-training {
   --gradient-from:      #7C2D12;
 }
 body.theme-plans {
+  --nav-akz: #1E40AF; --nav-glas: 219, 232, 255;
   --accent:             #2563EB;       /* v630: Kobaltblau (Leonard-Wahl „Variante B“), vorher Amber */
   --accent-bg:          rgba(37, 99, 235, 0.12);
   --accent-soft:        #DBEAFE;       /* blue-100 */
@@ -221,7 +233,7 @@ body.theme-mehr #statusbar-scrim { opacity: 1; }
      per Spezifitaet verdraengt, und bei laufender Satzpause im Plan-Tab laege die
      Pille auf der Seitenleiste. */
   --rest-off: 0px;
-  bottom: calc(var(--nav-h) + var(--safe-b) + 10px + var(--rest-off) + var(--sl-off));
+  bottom: calc(var(--nav-oben) + 10px + var(--rest-off) + var(--sl-off));
   z-index: 99;
   display: none; align-items: center; justify-content: center;
   pointer-events: none;
@@ -238,8 +250,6 @@ html.workout-active #workout-active-bar { display: flex; }
    kommt so wieder. Beim Wisch aus dem Trainings-Tab heraus erscheint sie an der 50-%-Schwelle
    (dort wechselt die Theme-Klasse am body), beim Wisch hinein verschwindet sie beim Einrasten
    (dort setzt `syncWorkoutActiveUI` `wo-running`).
-   Gefahren wird `translate` statt `transform`: `transform` gehoert schon dem Mitwandern mit der
-   Bottom-Nav (`.nav-hidden`), die beiden Eigenschaften addieren sich.
    `visibility` schaltet erst am Ende der Fahrt um (verzoegerte Transition, dasselbe Muster wie
    bei der Satzpause) — sonst waere sie beim Abtauchen sofort weg. Unsichtbar nimmt sie keine
    Tipps mehr an. Beginn und Ende einer Einheit schalten weiterhin ueber `display` und sind
@@ -253,10 +263,6 @@ html.workout-active.wo-running body.theme-workouts #workout-active-bar {
   #workout-active-bar,
   html.workout-active.wo-running body.theme-workouts #workout-active-bar { transition: transform 0.25s ease; }
 }
-/* Mit der Bottom-Nav-Auto-Hide mitwandern (Klasse via initScrollHideNav gespiegelt):
-   Die Nav gleitet weg, die Pille rueckt um deren Hoehe nach — NICHT zusaetzlich um die
-   10px Abstand, sonst klebte sie auf Geraeten ohne Home-Indikator am Bildschirmrand. */
-#workout-active-bar.nav-hidden { transform: translateY(var(--nav-h)); }
 .wab-pill {
   pointer-events: auto;
   display: inline-flex; align-items: center; gap: 8px;
@@ -279,26 +285,24 @@ html.workout-active.wo-running body.theme-workouts #workout-active-bar {
 @media (prefers-reduced-motion: reduce) { .wab-colon { animation: none; } }
 
 /* ─── Satzpause (Countdown über der Bottom-Nav) ─── */
-/* Satzpause: nimmt exakt die Geometrie der Bottom-Nav an — gleiche Breite, gleiche Hoehe,
-   gleiche Kante. Bei sichtbarer Nav sitzt sie buendig darueber, bei ausgeblendeter Nav
-   ruecken beide Werte auf deren Platz (Leonard-Wunsch 20.08.2026). */
+/* Satzpause: gleiche Breite, Hoehe und Rundung wie die Tableiste, 6px darueber (v677). */
 #rest-bar {
-  position: fixed; left: 0; right: 0;
-  bottom: calc(var(--nav-h) + var(--safe-b));
-  height: var(--nav-h);
+  position: fixed;
+  left: calc(var(--nav-rand) + max(var(--safe-l), var(--safe-r)));
+  right: calc(var(--nav-rand) + max(var(--safe-l), var(--safe-r)));
+  bottom: calc(var(--nav-oben) + 6px);
+  height: var(--nav-hoch);
+  border-radius: calc(30px / var(--skala));
   z-index: 100;
   /* Sie FAEHRT ein und aus (16.09.2026) statt zu erscheinen: deshalb kein `display: none`,
      sondern nach unten geschoben und unsichtbar. `visibility` schaltet erst am Ende der Fahrt
      um (verzoegerte Transition) — ohne das waere sie waehrend des Abfahrens schon weg. */
   transform: translateY(110%);
-  visibility: hidden;
+  visibility: hidden; opacity: 0;
   background: #0F766E; color: #fff;
-  box-shadow: 0 -3px 14px rgba(0,0,0,0.2);
+  box-shadow: 0 10px 30px rgba(3,16,36,.2);
   overflow: hidden;
-  /* Landscape: dasselbe Notch-Polster wie die Nav */
-  padding-left: max(var(--safe-l), var(--safe-r));
-  padding-right: max(var(--safe-l), var(--safe-r));
-  transition: bottom 0.25s cubic-bezier(0.4, 0, 0.2, 1), height 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+  transition: opacity 0.2s ease,
               transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.26s;
 }
 /* Wer Bewegung reduziert haben moechte, bekommt sie wie frueher ohne Fahrt. */
@@ -308,22 +312,14 @@ html.workout-active.wo-running body.theme-workouts #workout-active-bar {
 }
 #rest-bar.show {
   transform: translateY(0);
-  visibility: visible;
-  transition: bottom 0.25s cubic-bezier(0.4, 0, 0.2, 1), height 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+  visibility: visible; opacity: 1;
+  transition: opacity 0.2s ease,
               transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0s;
 }
 /* Abgelaufen: kraeftigeres Gruen, damit die Meldung im Augenwinkel auffaellt. */
 #rest-bar.done { background: #15803D; }
-/* Nav ausgeblendet: der Timer setzt sich an deren Stelle, inklusive Home-Indikator-Polster. */
-#rest-bar.nav-hidden {
-  bottom: 0;
-  height: calc(var(--nav-h) + var(--safe-b));
-  padding-bottom: var(--safe-b);
-}
-/* Die Pille steht IMMER ueber der Satzpause. Ein Wert genuegt fuer beide Nav-Zustaende:
-   bei ausgeblendeter Nav schiebt die eigene .nav-hidden-Verschiebung sie um genau die
-   Nav-Hoehe mit nach unten, der Abstand zur Pausenleiste bleibt derselbe. */
-html.workout-active #rest-bar.show ~ #workout-active-bar { --rest-off: var(--nav-h); }
+/* Die Pille der laufenden Session steht IMMER ueber der Satzpause. */
+html.workout-active #rest-bar.show ~ #workout-active-bar { --rest-off: calc(var(--nav-hoch) + 6px); }
 .rest-bar-fill {
   position: absolute; left: 0; top: 0; bottom: 0;
   background: rgba(255,255,255,0.16);
@@ -332,7 +328,7 @@ html.workout-active #rest-bar.show ~ #workout-active-bar { --rest-off: var(--nav
 /* Inhaltszeile fuellt die Nav-Hoehe — die Knoepfe sitzen damit auf derselben Linie wie
    die Nav-Eintraege darunter. */
 .rest-bar-inner {
-  position: relative; height: var(--nav-h);
+  position: relative; height: 100%;
   display: flex; align-items: center; gap: 8px; padding: 0 14px;
 }
 .rest-bar-time { font-size: var(--fs-betont); font-weight: 800; font-variant-numeric: tabular-nums; margin-right: auto; }
@@ -354,8 +350,8 @@ html.workout-active #rest-bar.show ~ #workout-active-bar { --rest-off: var(--nav
 .rest-bar-close { background: transparent; font-size: calc(19px / var(--skala)); min-width: 34px; padding: 9px 6px; }
 
 /* Inhalt nicht hinter der Mini-Leiste verbergen (auf Workouts ist sie aus → normal). */
-html.workout-active .screen { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 54px + var(--sl-pad, 0px)); }
-html.workout-active body.theme-workouts #screen-workouts { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 12px + var(--sl-pad, 0px)); }
+html.workout-active .screen { padding-bottom: calc(var(--nav-oben) + 54px + var(--sl-pad, 0px)); }
+html.workout-active body.theme-workouts #screen-workouts { padding-bottom: calc(var(--nav-oben) + 12px + var(--sl-pad, 0px)); }
 
 /* Header texts adapt to the dark themed backgrounds */
 body.theme-overview .ph h1,
@@ -427,7 +423,7 @@ body.theme-workouts #screen-workouts .ph { background: transparent; }
      Bewusst eine VARIABLE statt eigener padding-Regeln je Tab: die drei bestehenden
      `padding-bottom`-Angaben fuer `.screen` haben sehr unterschiedliche Spezifitaet,
      eine ID-Regel haette mal gewonnen und mal verloren. */
-  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 12px + var(--sl-pad, 0px));
+  padding-bottom: calc(var(--nav-oben) + 12px + var(--sl-pad, 0px));
   /* Landscape-Notch-Polster symmetrisch (Portrait = 0): iOS liefert env(safe-area-inset-*)
      nur auf der Notch-Seite einen Wert >0 — max() von beiden haelt das Polster auf
      beiden Seiten gleich. (Das fruehere +8px-Basispolster wurde auf Wunsch entfernt.) */
@@ -460,7 +456,7 @@ html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Ü
   -webkit-overflow-scrolling: touch;
   /* Safe-Top wie .screen (black-translucent). */
   padding-top: calc(var(--safe-t) + 8px);
-  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
+  padding-bottom: calc(var(--nav-oben) + 12px);
   /* Versteckt-Zustand: rechts ausserhalb */
   transform: translateX(100%);
   visibility: hidden;
@@ -498,38 +494,55 @@ html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Ü
 #screen-lauf-favoriten,
 #screen-exercises      { background: linear-gradient(135deg, #172554, #2563EB); }   /* v480, v512 */
 
-/* ─── Bottom Nav ─── */
+/* ─── Tableiste ───
+   Seit v677 (Leonard-Wunsch) 1:1 die Leiste der App „Kleiderschrank" (dort `.leiste`/`.mini`): schwebende
+   Glas-Pille, gewaehlter Tab als gefuellte Pille mit weisser Schrift. Sie verschwindet nie, sondern
+   schrumpft auf die Symbole (`.mini`). Masse sind die dortigen Bildschirmpixel, durch `--skala` geteilt.
+   Sieht in jeder Stufe des Transparenz-Modus gleich aus. */
 #bottom-nav {
-  position: fixed; bottom: 0; left: 0; right: 0;
-  height: calc(var(--nav-h) + var(--safe-b));
-  background: rgba(255,255,255,0.94);
-  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-  border-top: 1px solid var(--border);
-  display: flex; align-items: flex-start; padding-top: 8px;
-  padding-bottom: var(--safe-b);
-  /* Landscape: symmetrisches Notch-Polster auf beiden Seiten */
-  padding-left: max(var(--safe-l), var(--safe-r));
-  padding-right: max(var(--safe-l), var(--safe-r));
-  z-index: 100;
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: transform;
-  /* box-shadow verlaengert den Nav-Background visuell um 4px nach unten —
-     deckt einen evtl. Subpixel-Spalt zwischen Nav-Bottom und Viewport-Rand ab. */
-  box-shadow: 0 4px 0 rgba(255,255,255,0.94);
+  --k: cubic-bezier(.4, 0, .2, 1);
+  position: fixed; z-index: 100; bottom: var(--nav-unten); left: 50%; transform: translateX(-50%);
+  width: calc(100% - 2 * var(--nav-rand) - 2 * max(var(--safe-l), var(--safe-r)));
+  display: flex; gap: calc(2px / var(--skala)); padding: calc(4px / var(--skala));
+  border-radius: calc(30px / var(--skala));
+  color: #06192B;
+  background: linear-gradient(150deg, rgba(var(--nav-glas), .8), rgba(var(--nav-glas), .54) 48%, rgba(var(--nav-glas), .66));
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 10px 30px rgba(3,16,36,.2);
+  transition: width .25s var(--k);
 }
-/* Verstecken beim Runterscrollen — nach unten aus dem Viewport schieben */
-#bottom-nav.nav-hidden { transform: translateY(110%); }
 .nav-btn {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
-  cursor: pointer; padding: 4px 0; -webkit-tap-highlight-color: transparent; user-select: none;
+  flex: 1; min-width: 0; height: calc(52px / var(--skala));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: calc(26px / var(--skala));
+  font-size: var(--fs-etikett); font-weight: 600; line-height: 1.4;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation;
+  transition: height .25s var(--k), padding .25s, transform .06s;
 }
-/* `color` MUSS neben `stroke` stehen: Die drei Punkte im Uebungen-Symbol sind gefuellte
-   Kreise mit `fill="currentColor"`. Ohne eigene Farbe erben sie die Textfarbe des Bodys und
-   blieben dunkel — im Transparenz-Modus schwarz auf farbigem Grund (gemeldet 04.09.2026). */
-.nav-btn svg { width: 24px; height: 24px; stroke: var(--text3); color: var(--text3); stroke-width: 1.8; fill: none; }
-.nav-btn span { font-size: var(--fs-etikett); font-weight: 500; color: var(--text3); letter-spacing: 0.1px; }
-.nav-btn.active svg { stroke: var(--accent); color: var(--accent); }
-.nav-btn.active span { color: var(--accent); font-weight: 600; }
+.nav-btn:active { transform: scale(.96); }
+.nav-btn.active { background: var(--nav-akz); color: #fff; }
+.nav-btn svg {
+  flex: none; width: calc(24px / var(--skala)); height: calc(24px / var(--skala));
+  stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none;
+}
+.nav-btn span {
+  overflow: hidden; white-space: nowrap; max-height: calc(19px / var(--skala)); max-width: calc(90px / var(--skala));
+  transition: max-height .25s var(--k), max-width .25s var(--k), margin .25s, opacity .18s;
+}
+#bottom-nav.mini { width: calc(176px / var(--skala)); }
+html.welt-health #bottom-nav.mini { width: calc(233px / var(--skala)); }   /* Bereich Health: vier Tabs, gleiche Knopfbreite */
+#bottom-nav.mini .nav-btn { height: calc(46px / var(--skala)); }
+#bottom-nav.mini .nav-btn span { max-height: 0; opacity: 0; }
+/* Breit: Text neben dem Symbol, minimiert nur Symbole */
+@media (min-width: 890.43px) {
+  #bottom-nav, #bottom-nav.mini, html.welt-health #bottom-nav.mini { width: max-content; }
+  .nav-btn { flex: none; flex-direction: row; height: calc(46px / var(--skala)); padding: 0 calc(20px / var(--skala)); font-size: var(--fs-neben); }
+  .nav-btn span { max-height: none; margin-left: calc(8px / var(--skala)); }
+  #bottom-nav.mini .nav-btn { padding: 0 calc(16px / var(--skala)); }
+  #bottom-nav.mini .nav-btn span { max-height: none; max-width: 0; margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #bottom-nav, #bottom-nav * { transition: none !important; } }
+@media (prefers-reduced-transparency: reduce) { #bottom-nav { background: rgb(var(--nav-glas)); } }
 
 /* ─── Page Header ─── */
 .ph { padding: 16px 14px 8px; display: flex; justify-content: space-between; align-items: flex-start; }
@@ -1270,12 +1283,13 @@ button.mehr-row-info.rot .mehr-row-label { color: var(--red); }
 #entwurf-leiste {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
   display: flex; gap: 10px;
-  padding: 12px 14px calc(12px + var(--safe-b));
+  padding: 12px 14px calc(12px + var(--nav-oben));   /* die Tableiste schwebt darauf (v677) */
   background: var(--card); box-shadow: 0 -4px 18px rgba(0,0,0,.14);
   border-radius: 18px 18px 0 0;
   transform: translateY(110%); visibility: hidden;
   transition: transform .26s cubic-bezier(.2,.7,.2,1), visibility 0s linear .26s;
 }
+body:has(#entwurf-leiste.an) .plan-detail-overlay { padding-bottom: calc(var(--nav-oben) + 86px); }
 #entwurf-leiste.an { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.2,.7,.2,1); }
 /* „Änderungen verwerfen" misst bei 15px rund 190px — auf 375px braeche er um oder liesse
    „Speichern" kaum 120px. Er steht deshalb eine Stufe kleiner (13px) in seiner Textbreite,
@@ -1625,20 +1639,6 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 /* Die Ruhetag-Karte traegt ihren hellen Verlauf ueber die Klasse (frueher inline gesetzt,
    was jede Regel geschlagen haette) — hier wird er durch den Schleier ersetzt. */
 
-/* Tableiste ebenfalls durchsichtig. */
-html.glas #bottom-nav {
-  background: rgba(255,255,255,.12);
-  border-top-color: rgba(255,255,255,.22);
-  box-shadow: 0 4px 0 rgba(255,255,255,.12);
-}
-/* Symbol und Beschriftung setzen ihre Farbe selbst — eine Farbe auf `.nav-btn` allein
-   wuerde nicht durchschlagen. Der aktive Eintrag stuende sonst in der Akzentfarbe, also
-   in der Farbe des Untergrunds. */
-html.glas .nav-btn svg  { stroke: rgba(255,255,255,.7); color: rgba(255,255,255,.7); }
-html.glas .nav-btn span { color: rgba(255,255,255,.7); }
-html.glas .nav-btn.active svg  { stroke: #fff; color: #fff; }
-html.glas .nav-btn.active span { color: #fff; }
-
 /* Freistehende Knoepfe in den Detailansichten (nicht in einer Karte) — sonst bleiben sie
    als helle Bloecke auf dem Schleier stehen. Die Modal-Varianten derselben Klassen sind
    ueber die ID bzw. den Container ausgenommen, dort ist der Grund weiterhin weiss. */
@@ -1666,7 +1666,7 @@ html.glas.glas-voll .screen:not(#screen-mehr, #screen-plan-detail, #screen-runpl
 }
 
 /* ─── Toast ─── */
-#toast { position: fixed; bottom: calc(var(--nav-h) + var(--safe-b) + 14px + var(--sl-off)); left: 50%; transform: translateX(-50%) translateY(16px); background: #111; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: var(--fs-text); font-weight: 500; opacity: 0; transition: all .28s; z-index: 500; width: max-content; max-width: calc(100% - 28px); text-align: center; overflow-wrap: break-word; pointer-events: none; }
+#toast { position: fixed; bottom: calc(var(--nav-oben) + 14px + var(--sl-off)); left: 50%; transform: translateX(-50%) translateY(16px); background: #111; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: var(--fs-text); font-weight: 500; opacity: 0; transition: all .28s; z-index: 500; width: max-content; max-width: calc(100% - 28px); text-align: center; overflow-wrap: break-word; pointer-events: none; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 /* Variante mit Rückgängig-Knopf: muss anklickbar sein (der normale Toast ist es nicht). */
 #toast.with-undo { pointer-events: auto; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px; }
@@ -3739,7 +3739,7 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
       bei vier — beim Aendern von Schriftgroesse, Polster oder Rahmen nachmessen. */
 #seitenleiste {
   position: fixed; left: 0; right: 0;
-  bottom: calc(var(--nav-h) + var(--safe-b) + 6px);
+  bottom: calc(var(--nav-oben) + 6px);
   z-index: 99;
   padding: 0 max(var(--safe-l), var(--safe-r));
   pointer-events: none;
@@ -3748,12 +3748,9 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 /* PFLICHT als Gewohnheit: Bekommt die Leiste je eine eigene display-Regel, schluege die
    sonst das `hidden`-Attribut (siehe `.sl-optionen`-Vorgeschichte und den Zahlenblock). */
 #seitenleiste[hidden] { display: none; }
-/* Folgt der Bottom-Nav, genau wie Laufanzeige und Satzpause (`setNavHidden`). */
-#seitenleiste.nav-hidden { bottom: calc(var(--safe-b) + 8px); }
 
 /* „Stats" im Bereich Health: über der Zeitleiste (v650). */
-#seitenleiste.ueber-zl { bottom: calc(var(--nav-h) + var(--safe-b) + var(--zl-h) + 12px); }
-#seitenleiste.ueber-zl.nav-hidden { bottom: calc(var(--safe-b) + var(--zl-h) + 14px); }
+#seitenleiste.ueber-zl { bottom: calc(var(--nav-oben) + var(--zl-h) + 12px); }
 
 /* AUFTAUCHEN VON UNTEN (Leonard-Wunsch 08.09.2026): Kommt man aus einem Tab OHNE
    Seitenleiste (Uebersicht, Vollbild-Overlays), faehrt sie vom unteren Bildschirmrand
@@ -3761,14 +3758,12 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    Zwischen zwei Tabs MIT Leiste passiert nichts: Die Klasse setzt
    `seitenleisteAktualisieren` nur beim Uebergang versteckt → sichtbar.
    Der Weg ist genau die Strecke bis unter die Bildschirmkante — eigene Hoehe plus der
-   Abstand, den die Leiste vom unteren Rand haelt. Er haengt am Nav-Zustand und steht
-   deshalb als Variable, sonst faehrt sie bei eingeklappter Nav zu weit.
+   Abstand, den die Leiste vom unteren Rand haelt. Er steht als Variable.
    ANIMATION statt Transition: Eine Transition braeuchte einen Startwert im DOM und einen
    erzwungenen Reflow, um zuverlaessig zu laufen. Eine Keyframe-Animation startet von
    selbst, sobald die Klasse gesetzt wird. */
-#seitenleiste            { --sl-weg: calc(var(--sl-h) + var(--nav-h) + var(--safe-b) + 6px); }
-#seitenleiste.nav-hidden { --sl-weg: calc(var(--sl-h) + var(--safe-b) + 8px); }
-#seitenleiste.ueber-zl { --sl-weg: calc(var(--sl-h) + var(--nav-h) + var(--safe-b) + var(--zl-h) + 12px); }
+#seitenleiste            { --sl-weg: calc(var(--sl-h) + var(--nav-oben) + 6px); }
+#seitenleiste.ueber-zl { --sl-weg: calc(var(--sl-h) + var(--nav-oben) + var(--zl-h) + 12px); }
 /* 0.3s — am 21.09.2026 kurz 0.2s und 0.25s, auf Leonards Wunsch („noch langsamer") zurueck.
    `SL_ANIM_MS` im JS muss zu `.sl-raus` passen. */
 #seitenleiste.sl-rein { animation: sl-auftauchen .3s cubic-bezier(0.2, 0.7, 0.2, 1); }
@@ -3795,12 +3790,11 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 }
 /* Laeuft eine Satzpause, nimmt deren Leiste den Streifen ueber der Nav ein — die
    Seitenleiste laege sonst genau darauf. Sie rueckt deshalb um eine Nav-Hoehe hoeher,
-   in beiden Nav-Zustaenden. Ein Geschwister-Selektor genuegt: `#seitenleiste` wird an
+   Ein Geschwister-Selektor genuegt: `#seitenleiste` wird an
    `document.body` angehaengt und steht damit im Markup hinter `#rest-bar`.
    Die Laufanzeige-Pille bleibt darueber — sie zaehlt beide Zuschlaege zusammen
    (`--rest-off` + `--sl-off`). */
-#rest-bar.show ~ #seitenleiste { bottom: calc(var(--nav-h) * 2 + var(--safe-b) + 6px); }
-#rest-bar.show ~ #seitenleiste.nav-hidden { bottom: calc(var(--nav-h) + var(--safe-b) + 8px); }
+#rest-bar.show ~ #seitenleiste { bottom: calc(var(--nav-oben) + var(--nav-hoch) + 12px); }
 
 /* Solange eine Leiste steht, muessen die beiden anderen schwebenden Elemente hoeher:
    die Laufanzeige-Pille und der Toast lagen sonst genau darauf. Die Klasse setzt
@@ -4455,7 +4449,7 @@ html:not(.zl-an) body.theme-overview #zeitleiste,
 body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
 html:not(.zl-an) body.theme-overview #zeitleiste *,
 body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste * { pointer-events: none; }
-#rest-bar.show ~ #zeitleiste { --zl-off: var(--nav-h); }
+#rest-bar.show ~ #zeitleiste { --zl-off: calc(var(--nav-hoch) + 6px); }
 html.zl-an body.theme-overview { --sl-off: calc(var(--zl-h) + 6px); }
 
 /* Karte „Ziele": Bezeichnung | sieben Tage (bzw. Abschnitte des Zeitraums). Kreise und Quadrate 30px (v646,

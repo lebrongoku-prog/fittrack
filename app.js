@@ -1015,11 +1015,11 @@ function _applyTabState(name) {
   // über Hintergrund-Tipp (Toggle) oder Hochscrollen (beides in initScrollHideNav).
 }
 
-// Die Bottom-Nav ausblenden, von ausserhalb von `initScrollHideNav` aus. Dort ist
-// `setNavHidden` eine lokale Funktion; hier steht der Zeiger darauf, damit der Tabwechsel
+// Die Tableiste minimieren (v677, vorher ausblenden), von ausserhalb von `initScrollHideNav` aus. Dort ist
+// `setNavMini` eine lokale Funktion; hier steht der Zeiger darauf, damit der Tabwechsel
 // sie erreicht (12.09.2026, Leonard-Wunsch: „beim Swipen und Wechseln zwischen den Tabs soll
 // die Tableiste verschwinden"). Vor dem Einrichten tut sie nichts.
-let _navVerstecken = () => {};
+let _navMini = () => {};
 
 function showScreen(name) {
   if (name !== 'mehr') _knopfErgebnisseLeeren();
@@ -1050,11 +1050,11 @@ function showScreen(name) {
   // Wenn der Ziel-Tab nicht in der TAB_ORDER ist, ignorieren
   if (!TAB_ORDER.includes(name)) return;
 
-  // Tabwechsel blendet die Tableiste aus (Leonard-Wunsch 12.09.2026). NUR zwischen zwei
+  // Tabwechsel minimiert die Tableiste (Leonard-Wunsch 12.09.2026). NUR zwischen zwei
   // Tabs — die Rueckkehr aus einem Vollbild-Overlay (Einstellungen, Plan-Detail) ist kein
   // Tabwechsel und soll die Leiste stehen lassen. Der Wisch hat seinen eigenen Ausloeser in
   // `initTabScrollSync`; beide enden im selben Zustand.
-  if (currentScreen !== name && TAB_ORDER.includes(currentScreen)) _navVerstecken(true);
+  if (currentScreen !== name && TAB_ORDER.includes(currentScreen)) _navMini(true);
 
   currentScreen = name;
   // Programmatisch zum Tab scrollen (instant, kein smooth — Nutzer-Praeferenz)
@@ -13671,7 +13671,7 @@ function _slSchalterGleiten(box, knopf) {
 // scrollt oder in einen anderen Tab wischt, braucht ihn nicht — dann schrumpft er auf
 // 70 %, bleibt aber sichtbar, bedienbar und an derselben Unterkante stehen. Ein Tipp
 // darauf holt ihn zurueck.
-// BEWUSST anders geloest als das Ausblenden der Bottom-Nav: die verschwindet ganz und
+// BEWUSST anders geloest als bei der frueheren Bottom-Nav (bis v676): die verschwand ganz und
 // kommt nur ueber einen Tipp auf den blanken Tab-Hintergrund zurueck. Der Seitenschalter
 // muss jederzeit erreichbar bleiben — er ist das einzige Bedienelement fuer die Seite.
 function seitenleistePassiv(ja) {
@@ -13761,11 +13761,11 @@ function initTabScrollSync() {
         // `seitenleisteAktualisieren` laesst den Schalter dann stehen.
         // ZURUECKNEHMEN: diese eine Zeile entfernen.
         seitenleisteAktualisieren(name);
-        // Der Wisch blendet die Tableiste aus (Leonard-Wunsch 12.09.2026) — hier, weil der
+        // Der Wisch minimiert die Tableiste (Leonard-Wunsch 12.09.2026) — hier, weil der
         // Handler die Schwelle von 50 % ohnehin schon kennt. Deckt den Fingerwisch UND die
         // programmatische Fahrt aus `wischeZuTab` ab; der harte Wechsel ueber die Tableiste
         // selbst hat seinen Ausloeser in `showScreen`.
-        _navVerstecken(true);
+        _navMini(true);
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
         const navEl = document.getElementById('nav-'+name);
         if (navEl) navEl.classList.add('active');
@@ -13804,7 +13804,7 @@ function initTabScrollSync() {
   });
 }
 
-// Auto-Hide der Bottom-Nav beim vertikalen Scrollen IM AKTIVEN TAB.
+// Minimieren der Tableiste beim vertikalen Scrollen IM AKTIVEN TAB.
 // Jeder Tab hat seinen eigenen scrollContainer → wir haengen den Listener an alle 5 Tabs an,
 // reagieren aber nur, wenn der Listener vom aktuell aktiven Tab feuert.
 // _navLastScrollY ist module-level, damit ein programmatisch verursachter scrollTop-Sprung
@@ -13892,29 +13892,17 @@ function initCalendarDeselect() {
 function initScrollHideNav() {
   const nav = document.getElementById('bottom-nav');
   if (!nav) return;
-  const bar = document.getElementById('workout-active-bar');
-  const rest = document.getElementById('rest-bar');
-  // ACHTUNG Reihenfolge im Init: `initSeitenleiste()` MUSS vorher gelaufen sein, sonst
-  // ist `seitenLeiste` hier null und die Leiste bekaeme den Startzustand „Nav
-  // eingeklappt" nicht mit — sie saesse auf Nav-Hoehe ueber einer Luecke.
-  const seitenLeiste = document.getElementById('seitenleiste');
-  // Laufanzeige, Satzpause UND Seitenleiste folgen der Nav: die Pille rueckt nach, die
-  // Pausenleiste nimmt bei ausgeblendeter Nav deren Platz ein, die Leiste rutscht mit.
-  const setNavHidden = (h) => {
-    document.documentElement.classList.toggle('nav-weg', h);   // Zeitleiste der Übersicht (health/karten.css)
-    nav.classList.toggle('nav-hidden', h);
-    if (bar) bar.classList.toggle('nav-hidden', h);
-    if (rest) rest.classList.toggle('nav-hidden', h);
-    if (seitenLeiste) seitenLeiste.classList.toggle('nav-hidden', h);
-  };
+  // v677: Die Leiste verschwindet nicht mehr, sondern schrumpft auf die Symbole (`.mini`, wie im
+  // „Kleiderschrank"). Was darueber schwebt, bleibt deshalb stehen.
+  const setNavMini = (m) => nav.classList.toggle('mini', m);
   // Von aussen erreichbar machen — der Tabwechsel blendet die Leiste damit ebenfalls aus.
-  _navVerstecken = setNavHidden;
+  _navMini = setNavMini;
   const _navTickingByTab = new Map();
 
   function attachToScreen(screenEl, tabName) {
     if (!screenEl) return;
-    // Tipp auf den LEEREN Tab-Hintergrund (nicht auf Karten/Buttons) toggelt die Bottom-Nav
-    // ein/aus — same Mechanik wie das Runterscrollen (Leonard-Wunsch). e.target===screenEl
+    // Tipp auf den LEEREN Tab-Hintergrund (nicht auf Karten/Buttons) schaltet die Tableiste
+    // gross/klein — same Mechanik wie das Runterscrollen (Leonard-Wunsch). e.target===screenEl
     // trifft nur den Hintergrund (Kinder/Karten bubblen, sind aber !== screenEl).
     screenEl.addEventListener('click', (e) => {
       if (currentScreen !== tabName) return;
@@ -13924,15 +13912,15 @@ function initScrollHideNav() {
       // Ereignis danach bis hierher hochblubbert. Die fruehere Pruefung ueber composedPath
       // liess auch „tote" Karten ohne eigene Aktion durch — genau das war unerwuenscht.
       if (e.target !== screenEl) return;
-      // Übersicht von Health (v647, Leonard-Wunsch): Der Tipp holt Tableiste UND Zeitleiste, der nächste nimmt beide
-      // wieder weg. Scrollen blendet nur die Tableiste aus, deshalb zählt hier der Stand der Zeitleiste.
+      // Übersicht von Health (v647, Leonard-Wunsch): Der Tipp vergrössert die Tableiste und holt die Zeitleiste, der nächste
+      // macht beides rückgängig. Scrollen minimiert nur die Tableiste, deshalb zählt hier der Stand der Zeitleiste.
       if (tabName === 'overview' && _welt === 'health' && document.getElementById('zeitleiste')) {
         const an = document.documentElement.classList.toggle('zl-an');
-        setNavHidden(!an);
+        setNavMini(!an);
         setTimeout(() => { try { _hcc()?.passiv(!an); } catch {} }, 0);   // nach dem Klick-Horcher der Health-Seite
         return;
       }
-      setNavHidden(!nav.classList.contains('nav-hidden'));
+      setNavMini(!nav.classList.contains('mini'));
     });
     screenEl.addEventListener('scroll', () => {
       // Nur reagieren, wenn dieser Tab gerade der sichtbare ist
@@ -13946,7 +13934,7 @@ function initScrollHideNav() {
         // 20.08.2026) — auch nicht am Seitenanfang. Zurück holt sie ausschließlich der
         // Tipp auf eine nicht-interaktive Fläche. Die 60px-Grenze bleibt, damit ein
         // kleiner Wisch ganz oben die Leiste nicht sofort wegnimmt.
-        if (cur >= 60 && delta > 5) setNavHidden(true);
+        if (cur >= 60 && delta > 5) setNavMini(true);
         // Die Seitenleiste geht dagegen in BEIDE Richtungen in den passiven Modus und
         // schon ab dem ersten Stueck Bewegung — wer scrollt, liest. Die 2px sind gegen
         // das Nachfedern von iOS, nicht gegen echte Gesten.
@@ -13969,8 +13957,8 @@ function initScrollHideNav() {
   if (mehrEl) attachToScreen(mehrEl, 'mehr');
   // Beim App-Start ist die Tableiste EINGEKLAPPT (Leonard-Wunsch 07.09.2026). Sie kommt wie
   // gewohnt durch einen Tipp auf den blanken Tab-Hintergrund zurueck. Bewusst ueber
-  // `setNavHidden`, damit Laufanzeige und Pausenleiste denselben Zustand mitbekommen.
-  setNavHidden(true);
+  // `setNavMini`, die eine Stelle dafuer.
+  setNavMini(true);
 }
 
 // Alle Tab-Inhalte einmal im Hintergrund rendern (App-Start), damit beim Wischen KEIN
@@ -14022,10 +14010,9 @@ document.addEventListener('DOMContentLoaded', () => {
   driveInit();
   // Zeitstrahl der Wettkaempfe: Scrollen klappt den hervorgehobenen wieder zu
   initWettkampfStrahl();
-  // Seitenleiste unten (Seitenschalter der Tabs) — MUSS vor `initScrollHideNav` stehen:
-  // das dortige `setNavHidden` merkt sich das Element beim Einrichten.
+  // Seitenleiste unten (Seitenschalter der Tabs) — vor `initScrollHideNav`.
   initSeitenleiste();
-  // Bottom-Nav versteckt sich beim Runterscrollen, taucht beim Hochscrollen wieder auf
+  // Tableiste wird beim Runterscrollen minimiert
   initScrollHideNav();
   // Kalender: Kaestchengroesse beim Drehen neu rechnen, Auswahl bei Tipp daneben aufheben
   initLaufWochenResize();
@@ -14235,17 +14222,17 @@ function weltWechseln(ziel, ohneNav) {
   if (currentScreen === 'overview' && !_bewegungReduziert()) {
     ov.querySelectorAll(':scope > .ov-' + ziel).forEach(el => el.animate && el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' }));
   }
-  // Wie jeder Tabwechsel: Die Tableiste erscheint nicht und geht weg, falls sie offen war (v663, Leonard-Wunsch).
-  if (!ohneNav) _navVerstecken(true);
+  // Wie jeder Tabwechsel: Die Tableiste ist danach minimiert (v663/v677, Leonard-Wunsch).
+  if (!ohneNav) _navMini(true);
 }
 // Wer einen Tab des anderen Bereichs öffnet (z. B. die Pille der laufenden Session), wechselt mit.
 function _weltFuer(name) {
   if (TAB_ORDER.includes(name)) return;
   if (TABS_FIT.includes(name)) weltWechseln('fit', true); else if (TABS_HEALTH.includes(name)) weltWechseln('health', true);
 }
-// Aus dem Rahmen: die Tableiste aus- oder einblenden (`aus` leer = umschalten).
+// Aus dem Rahmen: die Tableiste minimieren oder vergrössern (`aus` leer = umschalten).
 function healthTableiste(aus) {
-  _navVerstecken(aus === undefined ? !document.documentElement.classList.contains('nav-weg') : aus);
+  _navMini(aus === undefined ? !document.getElementById('bottom-nav').classList.contains('mini') : aus);
 }
 // Der Rahmen erfährt, welcher seiner Tabs zu sehen ist (`_applyTabState`).
 function _healthSeiteMelden(name) {
