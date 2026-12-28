@@ -5219,8 +5219,9 @@ function zeitleisteBauen(doc = document) {
     + `<button class="nav-arrow nav-prev" aria-label="Zurück">‹</button>`
     + `<button class="zl-pille" aria-haspopup="true" aria-expanded="false"></button>`
     + `<button class="nav-arrow nav-next" aria-label="Vor">›</button>`
+    + `</div>`
     + `<button class="zl-ausklapp" hidden></button>`
-    + `</div></div>`;
+    + `</div>`;
   doc.body.appendChild(el);
   zeitleisteAktualisieren();
 }

@@ -108,8 +108,8 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **Tabs:** waagrechter Snap-Scroller; ein Grössenwechsel wechselt nie den Tab (`groesseGeaendert`).
   Tabfarbe nur über `themaSetzen()`, nie `body.className =` (nähme `nav-weg` mit).
 - **Tableiste** steht in FitTrack und ist seit v684 immer klein, seit v685 neben der Zeitleiste nur ein Symbol.
-- **Zeitleiste** (`#zeitleiste`): seit v685 rechts neben der verkleinerten Tableiste (Lage und Bewegung in FitTracks style.css), zwei Glas-Pillen (v686): Heute (Symbol) | ‹ ·
-  Zeitraum · › · Ausklapp-Knopf, darüber Auswahl (Zeile 1 Y, YoY, Total, Zeile 2 Bereiche; alle Knöpfe EINE CSS-Regel, v673). Kein passiver Modus mehr;
+- **Zeitleiste** (`#zeitleiste`): seit v685 rechts neben der verkleinerten Tableiste (Lage und Bewegung in FitTracks style.css), drei Glas-Pillen (v687): Heute (Symbol) | ‹ ·
+  Zeitraum · › | Ausklapp-Knopf, darüber Auswahl (Zeile 1 Y, YoY, Total, Zeile 2 Bereiche; alle Knöpfe EINE CSS-Regel, v673). Kein passiver Modus mehr;
   `zeitleisteRuhe()` (Tipp daneben, Scrollen) schliesst die Auswahl und ruft FitTracks `navZuklappen()`. Nicht mögliche Schritte: Klasse
   `.inaktiv`, **nie `disabled`** (iOS liesse den Tipp durch). „Heute“ ist ein Sprung, kein Bereich; am neuesten Tag schaltet er auf 7T.
   Am engsten ist Stats → Laufen (fünf Knöpfe neben zwei Kreisen).

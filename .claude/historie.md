@@ -5387,3 +5387,6 @@ grep -n "fittrack-v" sw.js
   Diagrammen ausser Trainingsvolumen (keine Gym-Testdaten, dort unverändert). NICHT gesehen: iPhone.
 - **v676 (28.12.2026, Leonard: „Ja, auch dort“):** Monatsachsen auch bei 3M und 6M überall ohne Jahreszahl; nur YoY behält sie. GEMESSEN (Preset
   mobile, Testdaten): 3M, 6M, Y, YoY in allen Diagrammen ausser Trainingsvolumen (keine Gym-Testdaten). NICHT gesehen: iPhone.
+- **v677 (28.12.2026, Leonard-Wunsch):** Tableiste komplett aus „Kleiderschrank“: Glas, gefüllte Pille, Symbole, Beschriftung, Minimieren statt
+  Ausblenden. Satzpause gleich breit und rund, 6px darüber. GEMESSEN (Preset mobile, 1100px, drei Glasstufen, Testdaten): Masse wie dort (60px,
+  Knopf 52px), echte Tipps gross/klein/Tabwechsel, Zeitleiste, Seitenschalter, Satzpause, Speichern-Leiste ohne Überdeckung. NICHT gesehen: iPhone.
