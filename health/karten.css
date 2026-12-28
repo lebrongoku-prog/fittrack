@@ -6,8 +6,8 @@
    ═══════════════════════════════════════════════════════════ */
 
 /* ── Zeitleiste ──────────
-   EIN Bedienelement für alle Diagramme: Heute · ‹ · Zeitraum · › · Ausklapp-Knopf. Seit v685 (Leonard-Wunsch) EINE
-   Glas-Pille in der Höhe der Tableiste, rechts neben deren Symbol; Lage und Breite setzt FitTracks style.css (hier nur
+   EIN Bedienelement für alle Diagramme: Heute · ‹ · Zeitraum · › · Ausklapp-Knopf. Seit v685 (Leonard-Wunsch) in
+   der Höhe der Tableiste rechts neben deren Symbol, seit v686 zwei Glas-Pillen: „Heute“ und der Rest (`.zl-kapsel`); Lage und Breite setzt FitTracks style.css (hier nur
    die Grundform für den Prüfstand). Die Knöpfe teilen sich die Breite (`flex`), deshalb passt sie auf jedes Gerät.
    Die Leiste selbst nimmt KEINE Tipps an (`pointer-events: none`), nur ihre Kinder. */
 #zeitleiste {
@@ -18,26 +18,28 @@
 }
 .zl-reihe {
   pointer-events: auto; box-sizing: border-box;
-  width: 100%; max-width: 400px; height: var(--zeit-h); padding: 0 3px;
-  display: flex; align-items: stretch;
-  border-radius: 999px;
+  width: 100%; max-width: 400px; height: var(--zeit-h);
+  display: flex; align-items: stretch; gap: var(--zg-luft, 5px);
 }
-.zl-reihe > button {
+.zl-kapsel { flex: 1 1 0; min-width: 0; padding: 0 3px; display: flex; align-items: stretch; border-radius: 999px; }
+.zl-reihe button {
   flex: 1 1 0; min-width: 0; width: auto; height: auto; padding: 0;
   display: flex; align-items: center; justify-content: center;
   border: 0; border-radius: 999px; background: none; color: inherit;
   font-family: inherit; white-space: nowrap; cursor: pointer;
 }
-.zl-reihe > .zl-pille { flex-grow: 1.7; font-size: 1.14rem; font-weight: 700; letter-spacing: .01em; }
-.zl-reihe > .nav-arrow { font-size: 1.62rem; }
+.zl-reihe .zl-heute { flex: 0 0 var(--zeit-h); }
+.zl-reihe .zl-pille { flex-grow: 1.7; min-width: max-content; font-size: 1.14rem; font-weight: 700; letter-spacing: .01em; }
+.zl-reihe .nav-arrow { font-size: 1.62rem; }
 .zl-reihe svg {
   width: 22px; height: 22px; fill: none;
   stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
 }
 /* PFLICHT: die display-Regel oben schlägt das Attribut `hidden` sonst. */
-.zl-reihe > .zl-ausklapp[hidden] { display: none; }
+.zl-reihe .zl-ausklapp[hidden] { display: none; }
 /* Kein Schritt möglich. `.inaktiv`, nicht `disabled`: iOS liesse den Tipp sonst durch. */
-#zeitleiste .zl-reihe > .inaktiv, #zeitleiste .zl-reihe > .inaktiv:active { opacity: .35; cursor: default; transform: none; }
+#zeitleiste .nav-arrow.inaktiv, #zeitleiste .nav-arrow.inaktiv:active, #zeitleiste .zl-heute.inaktiv svg { opacity: .35; }
+#zeitleiste .inaktiv, #zeitleiste .inaktiv:active { cursor: default; transform: none; }
 
 /* Auswahl ueber der Pille, seit 12.09.2026 in ZWEI Zeilen: oben die Befehle
    („YoY", „Y" und „Total"), darunter die Bereiche. Vorher stand alles in einer Zeile,
@@ -94,14 +96,14 @@
 
 /* GLAS wie die Tableiste (v678, Leonard-Wunsch): eine Regel fuer alle Flaechen der Zeitleiste, getoent je Tab
    ueber `--nav-glas`/`--nav-akz` (FitTracks style.css). Ersatzwerte fuer den Pruefstand. */
-#zeitleiste :is(.zl-reihe, .zl-optionen) {
+#zeitleiste :is(.zl-heute, .zl-kapsel, .zl-optionen) {
   color: #06192B;
   background: linear-gradient(150deg, rgba(var(--nav-glas, 214, 240, 252), .8), rgba(var(--nav-glas, 214, 240, 252), .54) 48%, rgba(var(--nav-glas, 214, 240, 252), .66));
   -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: 0 10px 30px rgba(3,16,36,.2);
 }
 @media (prefers-reduced-transparency: reduce) {
-  #zeitleiste :is(.zl-reihe, .zl-optionen) { background: rgb(var(--nav-glas, 214, 240, 252)); }
+  #zeitleiste :is(.zl-heute, .zl-kapsel, .zl-optionen) { background: rgb(var(--nav-glas, 214, 240, 252)); }
 }
 
 /* Chart cards */

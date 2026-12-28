@@ -4276,11 +4276,13 @@ body:is(.theme-herz, .theme-schlaf, .theme-training) :is(#workout-active-bar, #r
 #zeitleiste {
   left: calc(var(--zg-l) + var(--nav-hoch) + var(--zg-luft)); right: auto; bottom: var(--nav-unten);
   width: calc(var(--zg-b) - var(--nav-hoch) - var(--zg-luft) - var(--zg-r));
-  transition: opacity .2s ease .08s, visibility 0s;
+  /* Fährt wie der Seitenschalter vom unteren Rand herein und wieder hinaus (v686, Leonard-Wunsch). */
+  transition: translate .3s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s;
 }
+@media (prefers-reduced-motion: reduce) { #zeitleiste { transition: none !important; } }
 html:not(.zl-an) body.theme-overview #zeitleiste,
 html.nav-auf #zeitleiste,
-body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
+body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste { translate: 0 calc(var(--nav-oben) + 6px); visibility: hidden; transition: translate .3s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear .3s; }
 html:not(.zl-an) body.theme-overview #zeitleiste *,
 html.nav-auf #zeitleiste *,
 body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste * { pointer-events: none; }

@@ -5215,11 +5215,12 @@ function zeitleisteBauen(doc = document) {
     + `<div class="zl-reihe">`
     // „Heute" als Kalenderblatt mit markiertem Tag (v685, Leonard-Wunsch: Symbol statt Wort).
     + `<button class="zl-heute" title="Zum neuesten Stand" aria-label="Heute – zum neuesten Stand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M8 2v4M16 2v4M3 10h18"/><circle cx="12" cy="15.5" r="2.2" fill="currentColor" stroke="none"/></svg></button>`
+    + `<div class="zl-kapsel">`
     + `<button class="nav-arrow nav-prev" aria-label="Zurück">‹</button>`
     + `<button class="zl-pille" aria-haspopup="true" aria-expanded="false"></button>`
     + `<button class="nav-arrow nav-next" aria-label="Vor">›</button>`
     + `<button class="zl-ausklapp" hidden></button>`
-    + `</div>`;
+    + `</div></div>`;
   doc.body.appendChild(el);
   zeitleisteAktualisieren();
 }

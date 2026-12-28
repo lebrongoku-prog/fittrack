@@ -5385,3 +5385,5 @@ grep -n "fittrack-v" sw.js
 - **v675 (28.12.2026, Leonard-Wunsch):** Filter „Y“: Monatsachsen auch in Zielerreichung, Ruhepuls & HRV, Schlafdauer und Schlafphasen ohne
   Jahreszahl („Jan“ statt „Jan 26“, seit v676 `ohneJahr`); 3M/6M/YoY dort unverändert. GEMESSEN (Preset mobile, Testdaten): Y, 6M, YoY in allen
   Diagrammen ausser Trainingsvolumen (keine Gym-Testdaten, dort unverändert). NICHT gesehen: iPhone.
+- **v676 (28.12.2026, Leonard: „Ja, auch dort“):** Monatsachsen auch bei 3M und 6M überall ohne Jahreszahl; nur YoY behält sie. GEMESSEN (Preset
+  mobile, Testdaten): 3M, 6M, Y, YoY in allen Diagrammen ausser Trainingsvolumen (keine Gym-Testdaten). NICHT gesehen: iPhone.
