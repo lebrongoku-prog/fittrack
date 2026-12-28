@@ -5368,3 +5368,5 @@ grep -n "fittrack-v" sw.js
 - **v667 (26.12.2026, Leonard-Wunsch, zweites iPhone-Bild):** Zeichen im Glasmodus gut, Hintergrund noch zu hell. GEMESSEN im Bild: Tesla dunkelt das
   Hintergrundbild rund 10 % ab, FitTrack hellte leicht auf, obwohl die Datei nicht heller war. Einziger klarer Unterschied: Uhr einfarbig, Blitz gerader
   Verlauf, FitTrack schräger. Hintergrund deshalb einfarbig. VERMUTUNG (Apple dokumentiert es nicht), iPhone NICHT gesehen.
+- **v668 (27.12.2026, Leonard-Wunsch):** Einstellungen: Knöpfe links, Beschriftungen rechtsbündig. GEMESSEN (Preset mobile und 957px,
+  Testdaten): eine linke Kante für Knöpfe, eine rechte für Texte, Fächer und Papierkorb offen. NICHT gesehen: iPhone.

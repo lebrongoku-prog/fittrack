@@ -500,10 +500,10 @@ html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Ü
    schrumpft auf die Symbole (`.mini`). Masse sind die dortigen Bildschirmpixel, durch `--skala` geteilt.
    Sieht in jeder Stufe des Transparenz-Modus gleich aus. */
 #bottom-nav {
-  --k: cubic-bezier(.4, 0, .2, 1);
+  --k: cubic-bezier(.4, 0, .2, 1); --i: 0; --n: 3; --pad: calc(4px / var(--skala)); --gap: calc(2px / var(--skala));
   position: fixed; z-index: 100; bottom: var(--nav-unten); left: 50%; transform: translateX(-50%);
   width: calc(100% - 2 * var(--nav-rand) - 2 * max(var(--safe-l), var(--safe-r)));
-  display: flex; gap: calc(2px / var(--skala)); padding: calc(4px / var(--skala));
+  display: flex; gap: var(--gap); padding: var(--pad);
   border-radius: calc(30px / var(--skala));
   color: #06192B;
   background: linear-gradient(150deg, rgba(var(--nav-glas), .8), rgba(var(--nav-glas), .54) 48%, rgba(var(--nav-glas), .66));
@@ -511,16 +511,30 @@ html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Ü
   box-shadow: 0 10px 30px rgba(3,16,36,.2);
   transition: width .25s var(--k);
 }
+html.welt-health #bottom-nav { --n: 4; }
+/* Die gefuellte Pille gleitet beim Tabwechsel zum neuen Tab (v678, Leonard-Wunsch), `--i` setzt `_navMarkieren`:
+   beim Wisch an der 50-%-Schwelle, beim Tipp sofort. Alle Knoepfe sind gleich breit, deshalb genuegt CSS. */
+#bottom-nav > .nav-gleiter {
+  position: absolute; z-index: 0; pointer-events: none; opacity: 0;
+  top: var(--pad); bottom: var(--pad); left: var(--pad);
+  width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n));
+  max-width: none; max-height: none; margin: 0;
+  transform: translateX(calc(var(--i) * (100% + var(--gap))));
+  border-radius: calc(26px / var(--skala)); background: var(--nav-akz);
+  transition: transform .3s var(--k), background-color .3s var(--k), opacity .2s;
+}
+#bottom-nav:has(> .nav-btn.active) > .nav-gleiter { opacity: 1; }
 .nav-btn {
+  position: relative; z-index: 1;
   flex: 1; min-width: 0; height: calc(52px / var(--skala));
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   border-radius: calc(26px / var(--skala));
   font-size: var(--fs-etikett); font-weight: 600; line-height: 1.4;
   cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation;
-  transition: height .25s var(--k), padding .25s, transform .06s;
+  transition: height .25s var(--k), padding .25s, transform .06s, color .3s var(--k);
 }
 .nav-btn:active { transform: scale(.96); }
-.nav-btn.active { background: var(--nav-akz); color: #fff; }
+.nav-btn.active { color: #fff; }
 .nav-btn svg {
   flex: none; width: calc(24px / var(--skala)); height: calc(24px / var(--skala));
   stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none;
@@ -535,14 +549,14 @@ html.welt-health #bottom-nav.mini { width: calc(233px / var(--skala)); }   /* Be
 #bottom-nav.mini .nav-btn span { max-height: 0; opacity: 0; }
 /* Breit: Text neben dem Symbol, minimiert nur Symbole */
 @media (min-width: 890.43px) {
-  #bottom-nav, #bottom-nav.mini, html.welt-health #bottom-nav.mini { width: max-content; }
-  .nav-btn { flex: none; flex-direction: row; height: calc(46px / var(--skala)); padding: 0 calc(20px / var(--skala)); font-size: var(--fs-neben); }
+  #bottom-nav, #bottom-nav.mini, html.welt-health #bottom-nav.mini { width: max-content; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .nav-btn { flex-direction: row; height: calc(46px / var(--skala)); padding: 0 calc(20px / var(--skala)); font-size: var(--fs-neben); }
   .nav-btn span { max-height: none; margin-left: calc(8px / var(--skala)); }
   #bottom-nav.mini .nav-btn { padding: 0 calc(16px / var(--skala)); }
   #bottom-nav.mini .nav-btn span { max-height: none; max-width: 0; margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { #bottom-nav, #bottom-nav * { transition: none !important; } }
-@media (prefers-reduced-transparency: reduce) { #bottom-nav { background: rgb(var(--nav-glas)); } }
+@media (prefers-reduced-transparency: reduce) { #bottom-nav, .seg-toggle { background: rgb(var(--nav-glas)); } }
 
 /* ─── Page Header ─── */
 .ph { padding: 16px 14px 8px; display: flex; justify-content: space-between; align-items: flex-start; }
@@ -3726,7 +3740,7 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    1. `pointer-events: none` auf der Leiste, `auto` erst auf dem Schalter. Die Leiste
       spannt ueber die volle Breite; ohne das faengt der Streifen links und rechts des
       Schalters die Tipps ab, mit denen man die Bottom-Nav wieder einblendet.
-   2. KEIN `backdrop-filter` — siehe die Vorgeschichte von `.seg-toggle` (iOS zeichnete
+   2. `backdrop-filter` seit v678 wieder an — siehe `.seg-toggle` (iOS zeichnete
       damit eine dunkle Linie an der Oberkante, sobald sich der Inhalt dahinter
       aenderte). Die 22-%-Weissflaeche allein genuegt, wie vorher im Kopf.
    3. Die Glas-Regel fuer die aktive Seite haengt jetzt an `#seitenleiste`, NICHT mehr an
@@ -3803,37 +3817,17 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
    Leiste. */
 html.sl-an { --sl-off: calc(var(--sl-h) + 6px); }
 
-/* Der Schalter selbst. FARBE UND TRANSPARENZ SIND 1:1 AUS DER ZEITLEISTE DER APP
-   „Health Command Center" UEBERNOMMEN (08.09.2026, Leonard-Wunsch) — dort `.zl-pille`
-   und `.zl-reihe`:
-     Flaeche  `color-mix(in srgb, var(--card) 78%, transparent)`  → hier `rgba(255,255,255,.78)`
-     Rahmen   `1px solid var(--border)`                            → gleicher Wert (#E2E8F0)
-     Schatten `var(--shadow)`                                      → gleicher Wert
-     Schrift  `var(--txt)` / `var(--txt2)`                         → hier `--text` / `--text2`
-     aktiv    `background: var(--tab-color); color: #fff`          → hier `var(--accent)`
-     passiv   `transform: scale(.7); opacity: .5`                  → gleiche Werte
-   Die Token heissen in beiden Apps verschieden, haben aber DIESELBEN Werte
-   (`--card` #ffffff, `--border` #E2E8F0, `--shadow` 0 1px 6px rgba(0,0,0,.18),
-   `--txt`/`--text` #0F172A, `--txt2`/`--text2` #64748B).
-   AUSGESCHRIEBEN statt `color-mix`: FitTrack nutzt die Funktion nirgends sonst, und ihr
-   Fehlschlag waere hier besonders teuer — eine nicht verstandene `background`-Angabe
-   faellt ersatzlos weg, der Schalter waere durchsichtig und seine Schrift auf einer
-   weissen Karte unlesbar. Mit `--card: #fff` ist der Wert ohnehin identisch.
-   NICHT uebernommen: `backdrop-filter: blur(16px)`. Der Weichzeichner zeichnete in
-   FitTrack auf iOS eine dunkle Linie an der Oberkante des Seitenschalters, sobald sich
-   der Inhalt dahinter aenderte (gemeldet 01.09.2026) — und unten aendert er sich bei
-   jedem Scrollen. Wer ihn doch will, prueft genau das auf dem Geraet gegen.
-   WARUM der Schalter ueberhaupt einen eigenen Grund traegt: Im Kopf lag dahinter immer
-   der farbige Tab-Hintergrund. Unten liegt dahinter der scrollende Inhalt — ohne eigene
-   Flaeche verschwand die Schrift der nicht gewaehlten Seiten auf einer weissen Karte
-   (von vier Seiten war nur die aktive lesbar, gesehen 08.09.2026). */
+/* Der Schalter selbst: seit v678 (Leonard-Wunsch) dasselbe Glas wie die Tableiste, die gewaehlte Seite als gefuellte
+   Pille in `--nav-akz`. ACHTUNG `backdrop-filter`: Er zeichnete auf iOS am 01.09.2026 (damals im Kopf) eine dunkle Linie
+   an der Oberkante. Taucht sie wieder auf, nur die `backdrop-filter`-Zeile entfernen. */
 .seg-toggle {
   pointer-events: auto;
   display: flex; gap: 4px; margin: 0 14px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  border-radius: 12px; padding: 4px;
+  color: #06192B;
+  background: linear-gradient(150deg, rgba(var(--nav-glas), .8), rgba(var(--nav-glas), .54) 48%, rgba(var(--nav-glas), .66));
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 10px 30px rgba(3,16,36,.2);
+  border-radius: 999px; padding: 5px;
   /* Der Ursprung liegt an der UNTERKANTE: beim Schrumpfen im passiven Modus bleibt der
      Schalter damit an derselben Kante stehen und wandert nicht nach oben. */
   transform-origin: bottom center;
@@ -3855,10 +3849,10 @@ html.sl-an { --sl-off: calc(var(--sl-h) + 6px); }
 /* UEBERBLENDEN beim Tabwechsel (18.09.2026, `_slUeberblenden`): Die alten Knoepfe liegen fuer
    die Dauer der Bewegung in einer eigenen Ebene UEBER dem Schalter — in ihrer alten Breite
    (Inline-`width`) und mittig, damit sie beim Ausblenden stehen bleiben, waehrend der Schalter
-   seine Breite aendert. Oben/unten 4px = das Polster des Schalters, `gap` wie dort. */
+   seine Breite aendert. Oben/unten 5px = das Polster des Schalters, `gap` wie dort. */
 .seg-toggle { position: relative; }
 .seg-toggle > .sl-alt {
-  position: absolute; top: 4px; bottom: 4px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: 5px; bottom: 5px; left: 50%; transform: translateX(-50%);
   display: flex; gap: 4px; pointer-events: none;
 }
 /* PASSIVER MODUS, exakt wie in HCC: 30 % kleiner und halb durchsichtig, sobald man
@@ -3884,14 +3878,14 @@ html.sl-an { --sl-off: calc(var(--sl-h) + 6px); }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   border: 1px solid transparent; background: transparent;
   font-size: var(--fs-neben); font-weight: 600;
-  color: var(--text2);
-  padding: 8px 6px; border-radius: 9px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  color: inherit;
+  padding: 8px 6px; border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent;
   font-family: inherit; transition: background 0.15s, color 0.15s;
   -webkit-user-select: none; user-select: none;
 }
 /* Die aktuelle Seite in der Tabfarbe mit weisser Schrift — HCCs `.zl-opt.aktiv`.
    Der durchsichtige Rahmen oben haelt die Knoepfe dabei gleich hoch. */
-.seg-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.seg-btn.active { background: var(--nav-akz); border-color: var(--nav-akz); color: #fff; }
 /* GLEITENDE PILLE beim Tipp auf eine andere Seite (21.09.2026, `_slSchalterGleiten`): Eine eigene
    Flaeche in der Farbe der aktiven Pille faehrt HINTER den Beschriftungen zur neuen Stelle.
    Die Knoepfe liegen dafuer eine Ebene hoeher (`z-index: 1`). Waehrend der Bewegung hat der neue
@@ -3901,7 +3895,7 @@ html.sl-an { --sl-off: calc(var(--sl-h) + 6px); }
 .seg-toggle > .seg-btn { position: relative; z-index: 1; }
 .seg-gleiter {
   position: absolute; z-index: 0; pointer-events: none;
-  background: var(--accent); border-radius: 9px;
+  background: var(--nav-akz); border-radius: 999px;
 }
 .seg-toggle.gleitet > .seg-btn { transition: color .26s cubic-bezier(.4,0,.2,1); }
 .seg-toggle > .seg-btn.active.seg-gleitet { background: transparent; border-color: transparent; }

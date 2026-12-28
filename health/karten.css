@@ -93,12 +93,9 @@
   width: var(--heute-b); height: var(--zeit-h);
   padding: 0;
   display: flex; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--card) 78%, transparent);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 999px;
-  box-shadow: var(--shadow);
-  color: var(--txt);
+  color: inherit;
   font-family: inherit; font-weight: 700; letter-spacing: .01em;
   font-size: clamp(.78rem, calc((100vw - 329px - var(--safe-l) - var(--safe-r)) / 2.885), 1.14rem);
   white-space: nowrap;
@@ -123,11 +120,8 @@
   pointer-events: auto;
   width: var(--zeit-h); height: var(--zeit-h);
   display: flex; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--card) 78%, transparent);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 999px;
-  box-shadow: var(--shadow);
   cursor: pointer; font-family: inherit;
   /* Ursprung an der Ecke, an der er klebt — sonst wanderte er beim Schrumpfen
      von seinem Platz am Rand weg. */
@@ -135,10 +129,9 @@
   transition: transform .2s cubic-bezier(0.4, 0, 0.2, 1),
               opacity   .2s cubic-bezier(0.4, 0, 0.2, 1);
 }
-/* Strichfarbe folgt dem Tab – wie schon in der Kopfzeile. */
 .zl-ausklapp svg {
   width: 24px; height: 24px; fill: none;
-  stroke: var(--tab-color, #0891B2); stroke-width: 1.8;
+  stroke: currentColor; stroke-width: 2;
   stroke-linecap: round; stroke-linejoin: round;
 }
 /* PFLICHT, siehe `hidden`-Gotcha: die display-Regel oben schlaegt das Attribut sonst. */
@@ -151,11 +144,8 @@
    Fremdkoerper, ganz ohne Flaeche waeren sie auf hellen Karten unlesbar. */
 .zl-pille, #zeitleiste .nav-arrow {
   height: var(--zeit-h);
-  background: color-mix(in srgb, var(--card) 78%, transparent);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  color: var(--txt);
+  border: 0;
+  color: inherit;
   font-family: inherit;
   display: flex; align-items: center; justify-content: center;
   cursor: pointer;
@@ -168,7 +158,7 @@
 }
 #zeitleiste .nav-arrow {
   width: 56px; border-radius: 999px;
-  font-size: 1.62rem; color: var(--txt2);
+  font-size: 1.62rem;
 }
 /* Diese Regel macht das Verblassen in der Zeitleiste – sie schlaegt die allgemeine
    `.nav-arrow.inaktiv` weiter oben (ID-Selektor). Beim Umstieg von `:disabled`
@@ -194,18 +184,15 @@
   max-width: 100%;
   padding: 6px;
   border-radius: 18px;
-  background: color-mix(in srgb, var(--card) 82%, transparent);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  border: 0;
 }
 /* EINE Formatierung fuer alle Zeitfilter beider Zeilen: Umrandung, Schrift, Farbe, Polster (v673, Leonard-Wunsch). */
 .zl-opt, .zl-yoy, .zl-jahr {
   height: 34px; padding: 0 .75rem;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(6,25,43,.16);
   background: transparent;
-  color: var(--txt);
+  color: inherit;
   font-family: inherit; font-size: .84rem; font-weight: 700;
   cursor: pointer; flex: 0 0 auto;
 }
@@ -232,10 +219,24 @@
    Jahresvergleich bleibt an, bis man ihn wieder ausschaltet. „Heute" bekommt sie
    nie — ein Sprung ist nach dem Landen vorbei. */
 .zl-opt.aktiv, .zl-yoy.aktiv, .zl-jahr.aktiv {
-  background: var(--tab-color);
-  border-color: var(--tab-color);
+  background: var(--nav-akz, #075985);
+  border-color: var(--nav-akz, #075985);
   color: #fff;
-}/* Chart cards */
+}
+
+/* GLAS wie die Tableiste (v678, Leonard-Wunsch): eine Regel fuer alle Flaechen der Zeitleiste, getoent je Tab
+   ueber `--nav-glas`/`--nav-akz` (FitTracks style.css). Ersatzwerte fuer den Pruefstand. */
+#zeitleiste :is(.zl-pille, .nav-arrow, .zl-heute, .zl-ausklapp, .zl-optionen) {
+  color: #06192B;
+  background: linear-gradient(150deg, rgba(var(--nav-glas, 214, 240, 252), .8), rgba(var(--nav-glas, 214, 240, 252), .54) 48%, rgba(var(--nav-glas, 214, 240, 252), .66));
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 10px 30px rgba(3,16,36,.2);
+}
+@media (prefers-reduced-transparency: reduce) {
+  #zeitleiste :is(.zl-pille, .nav-arrow, .zl-heute, .zl-ausklapp, .zl-optionen) { background: rgb(var(--nav-glas, 214, 240, 252)); }
+}
+
+/* Chart cards */
 .chart-card{background:var(--card);border-radius:var(--r);padding:.7rem .75rem;box-shadow:var(--shadow);margin-bottom:.7rem}
 .chart-card h3{font-size:var(--fs-titel);font-weight:700;margin-bottom:.4rem;display:flex;align-items:center;gap:.35rem;min-width:0;cursor:pointer}
 /* `min-height` = eine Legendenzeile (Schriftgroesse .72rem x Zeilenhoehe 1.4 aus dem

@@ -973,11 +973,17 @@ function _seiteZeichnen(name) {
   else if (name === 'lauf-favoriten') renderLaufFavoriten();
 }
 
+// Tab in der Tableiste hervorheben. Die gefuellte Pille (`.nav-gleiter`) gleitet per CSS an die Stelle `--i`
+// (v678). Auf Vollbildseiten ist kein Tab gewaehlt: Sie blendet aus und behaelt ihre Stelle.
+function _navMarkieren(name) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.id === 'nav-' + name));
+  const i = TAB_ORDER.indexOf(name);
+  if (i >= 0) document.getElementById('bottom-nav')?.style.setProperty('--i', i);
+}
+
 function _applyTabState(name) {
   _entwurfPruefen();   // Leiste „Speichern" nur in den beiden Plan-Detailansichten (v463)
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  const navEl = document.getElementById('nav-'+name);
-  if (navEl) navEl.classList.add('active');
+  _navMarkieren(name);
 
   // Body-Theme: plan-detail UND day-detail teilen sich Theme + Akzentfarbe mit der Plans-Liste (Amber).
   const themeName = ['plan-detail', 'day-detail', 'runplan-detail', 'gymtage', 'wettkaempfe', 'lauf-favoriten', 'exercises'].includes(name) ? 'plans' : name;
@@ -13766,9 +13772,7 @@ function initTabScrollSync() {
         // programmatische Fahrt aus `wischeZuTab` ab; der harte Wechsel ueber die Tableiste
         // selbst hat seinen Ausloeser in `showScreen`.
         _navMini(true);
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        const navEl = document.getElementById('nav-'+name);
-        if (navEl) navEl.classList.add('active');
+        _navMarkieren(name);
         const themeName = (name === 'plan-detail') ? 'plans' : name;
         document.body.className = 'theme-' + themeName;
         updateThemeColorMeta();

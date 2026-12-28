@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v677**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v678**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol: vier Zeichen der Karte „Ziele“, seit v666 in reinem Weiß (Gym-Hälfte `#A9CCDD`) auf einfarbigem `#0C4A6E` (v667), damit iOS sie im transparenten Glasmodus hell auf dunkel zeigt — keine bunten Zeichen, kein schräger Verlauf; Quelle `icon.svg`, PNGs mit `python3 .claude/icon-png.py` (ohne Transparenz-Ebene) |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v667 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v668 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -435,6 +435,9 @@ grep -n "fittrack-v" sw.js
   (`.mini`, nur Symbole) beim Start, Tabwechsel und Runterscrollen; gross/klein per Tipp auf den blanken Tab-Hintergrund
   (`_navMini`). Alles darüber richtet sich nach `--nav-oben` und bleibt beim Umschalten stehen; die Speichern-Leiste reicht
   unter sie. Gleiches Aussehen in allen Glasstufen. Ab 890px Text neben dem Symbol.
+  Die Hervorhebung ist EINE Pille (`.nav-gleiter`), die per CSS zum Tab `--i` gleitet (v678, `_navMarkieren`; beim Wisch ab der
+  50-%-Schwelle, folgt dem Finger bewusst nicht); alle Knöpfe müssen dafür gleich breit bleiben. Zeitleiste und Seitenschalter
+  tragen seit v678 dasselbe Glas (`--nav-glas`, `--nav-akz`).
 - `showScreen` = harter Wechsel; `wischeZuTab` = Wischbewegung (`_tabFahrt`, Snap währenddessen aus,
   Notbremse).
 - Theme je Tab über `body.theme-*` und `THEME_GRADIENTS` (Übersicht Cyan, Training Grün — seit v631 immer, das Grau
@@ -616,7 +619,8 @@ Zeile einer dieser Gruppen, nicht als eigene Karte.
 - Statusleiste bleibt `black-translucent`; oberes Polster aller Seiten = `--safe-t` + 8px. Den
   Zusatzabstand gegen den iOS-27-Schleier (`--schleier-t`, 20px) gibt es seit v623 nicht mehr.
 - Karten mit eigenem Scrollbereich und reine Formulare haben keine Tipp-Animation, ebenso „Ziele“ (v660; Tagesspalte und „Sport“ behalten ihre, v661).
-- Kein `backdrop-filter` auf dem Seitenschalter (dunkle Linie auf iOS).
+- `backdrop-filter` auf dem Seitenschalter zeichnete am 01.09.2026 auf iOS eine dunkle Linie an der Oberkante; seit v678 (Glas, Leonard-Wunsch)
+  wieder an. Meldet Leonard die Linie, dort nur diese Zeile entfernen.
 
 ---
 
@@ -655,11 +659,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v667) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v668) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v668 (27.12.2026, Leonard-Wunsch):** Einstellungen: Knöpfe links, Beschriftungen rechtsbündig. GEMESSEN (Preset mobile und 957px,
-  Testdaten): eine linke Kante für Knöpfe, eine rechte für Texte, Fächer und Papierkorb offen. NICHT gesehen: iPhone.
 - **v669 (27.12.2026, Leonard-Wunsch):** Zeitfilter 12M und 24M entfernt, samt Quartals-Spalten in „Ziele“. GEMESSEN (Preset mobile, Testdaten): alle
   übrigen Bereiche, Einzeljahr und YoY hin und zurück in Übersicht, Herz, Schlaf, Stats; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
 - **v670 (27.12.2026, Leonard-Wunsch):** Einstellungen: Beschriftungen direkt neben den Knöpfen statt am rechten Rand; Zeitfilter „Y“ heisst „Total“.
@@ -680,5 +682,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
 - **v677 (28.12.2026, Leonard-Wunsch):** Tableiste komplett aus „Kleiderschrank“: Glas, gefüllte Pille, Symbole, Beschriftung, Minimieren statt
   Ausblenden. Satzpause gleich breit und rund, 6px darüber. GEMESSEN (Preset mobile, 1100px, drei Glasstufen, Testdaten): Masse wie dort (60px,
   Knopf 52px), echte Tipps gross/klein/Tabwechsel, Zeitleiste, Seitenschalter, Satzpause, Speichern-Leiste ohne Überdeckung. NICHT gesehen: iPhone.
+- **v678 (28.12.2026, Leonard-Wunsch):** Zeitleiste und Seitenschalter Gym/Laufen (Stats, dasselbe Bauteil auch in Training und Plan) im Glas der
+  Tableiste; Hervorhebung der Tabs gleitet (0.3 s). GEMESSEN (Preset mobile, 1100px, Testdaten): Pille deckungsgleich mit jedem Tab, klein, gross, beim
+  Tippen und bei gesetzter Scrollposition; Auswahl offen über einem Diagramm. NICHT gesehen: iPhone, echter Fingerwisch.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.
