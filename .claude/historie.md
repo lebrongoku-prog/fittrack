@@ -5360,3 +5360,5 @@ grep -n "fittrack-v" sw.js
   weg). GEMESSEN (Preset mobile): hin und zurück mit und ohne offene Leiste, danach Tipp auf den Hintergrund. NICHT gesehen: iPhone.
 - **v664 (26.12.2026, Leonard-Wahl „E mit dem Hintergrund von A“ aus sechs Entwürfen):** neues App-Symbol (vorher weiße Hantel auf
   Blau). GEMESSEN: 180/192/512 deckend, ohne Randfehler, im Browser geladen. NICHT gesehen: iPhone-Homescreen.
+- **v665 (26.12.2026, Leonard: „Ja, heller“):** App-Symbol: Blau, Violett und Gym-Grün heller, weil sie auf dem Blau untergingen.
+  Bilddateien angesehen. NICHT gesehen: iPhone-Homescreen.
