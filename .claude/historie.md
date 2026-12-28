@@ -5378,3 +5378,5 @@ grep -n "fittrack-v" sw.js
   2024/2025/2026. GEMESSEN (Preset mobile, Testdaten): Y, Pfeile bis zum ersten Jahr, Heute, YoY, Total in allen vier Tabs. NICHT gesehen: iPhone.
 - **v672 (27.12.2026, Leonard-Wunsch):** Zeitleiste: „Total“ oben neben „Y“, alle Zeitfilter in derselben Schriftfarbe (schwarz). GEMESSEN (Preset
   mobile und 360px, Testdaten): Farben, Reihenfolge, Total/Y/YoY schalten. NICHT gesehen: iPhone.
+- **v673 (27.12.2026, Leonard-Wunsch):** Zeitleiste: Reihenfolge Y · YoY · Total, alle Zeitfilter identisch formatiert. GEMESSEN (Preset mobile und
+  360px, Testdaten): Umrandung, Schrift, Farbe, Höhe gleich, kein Umbruch. NICHT gesehen: iPhone.

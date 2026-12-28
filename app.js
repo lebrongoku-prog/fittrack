@@ -1462,7 +1462,28 @@ function setStatsSeite(k) {
   if (k === _statsSeite) return;
   _statsSeite = k;
   seitenleisteAktualisieren();
-  try { _healthRahmen()?.contentWindow?.hccStats?.seite(k); } catch (e) { console.warn('[Stats]', e); }
+  _statsSeiteMelden();
+  _sportTeilen(k === 'laufen');
+}
+function _statsSeiteMelden() {
+  try { _healthRahmen()?.contentWindow?.hccStats?.seite(_statsSeite); } catch (e) { console.warn('[Stats]', e); }
+}
+// Gym oder Laufen gilt in der ganzen App (v683, Leonard-Wunsch): Wer die Seite in Training, Plan oder Stats wechselt —
+// auch der Start einer Gym Session —, wechselt sie in allen dreien. Die sichtbare Seite zeichnet der Aufrufer selbst.
+// Der ANDERE Bereich wird erst nach dem Seitenwechsel gezeichnet, damit dessen Bewegung nicht ruckelt.
+let _sportTimer = null;
+function _sportTeilen(laufen) {
+  const seite = laufen ? 'laufen' : 'gym', plan = laufen ? 'runplans' : 'plans';
+  const training = workoutsViewMode !== seite, plaene = plansViewMode !== plan;
+  workoutsViewMode = seite; plansViewMode = plan; _statsSeite = seite;
+  if (training) { _laufWochenNr = null; _gymWochenNr = null; }
+  const fit = () => {
+    if (training && currentScreen !== 'workouts') renderWorkoutsScreen();
+    if (plaene && currentScreen !== 'plans') renderPlansScreen();
+  };
+  clearTimeout(_sportTimer);
+  if (_welt === 'fit') { fit(); _sportTimer = setTimeout(_statsSeiteMelden, 600); }
+  else _sportTimer = setTimeout(() => { fit(); _statsSeiteMelden(); }, 600);
 }
 function statsGymTeile(imZeitraum) {
   const ws = DB.getWorkouts();
@@ -1763,13 +1784,13 @@ function _woStartVorbereiten() {
   const vonAussen = currentScreen !== 'workouts';
   if (vonAussen) {
     selectedWorkoutDayIdx = (new Date().getDay() + 6) % 7;
-    workoutsViewMode = 'gym';
+    _sportTeilen(false);
     renderWorkoutsScreen();
   }
   return vonAussen;
 }
 function _woStartZeigen(vonAussen) {
-  workoutsViewMode = 'gym';
+  _sportTeilen(false);
   _woUebergangVormerken('start');
   // Von aussen WISCHEN (der Settle zeichnet und spielt den Uebergang), auf der Seite selbst
   // genuegt das Neuzeichnen ueber `showScreen`.
@@ -2338,7 +2359,7 @@ function oeffneLaufendeEinheit() {
   if (!wo) return showScreen('workouts');
   const idx = woDayIdx(wo);
   if (idx >= 0) selectedWorkoutDayIdx = idx;
-  workoutsViewMode = 'gym';
+  _sportTeilen(false);
   // Erst zeichnen, dann wischen — dieselbe Reihenfolge wie in `jumpToWorkoutDay`: Der Tab
   // liegt schon (ausserhalb des Bildes) im DOM und zeigt die laufende Einheit bereits
   // richtig, waehrend er hereinwandert (Leonard-Wunsch 12.09.2026: die Pille soll wischen,
@@ -2375,6 +2396,7 @@ function _setWorkoutsView(mode) {
   // beim naechsten Sekundentakt nach, und der Wochenplan blitzte kurz falsch auf.
   syncWorkoutActiveUI();
   seitenleisteAktualisieren();
+  _sportTeilen(mode === 'laufen');
 }
 
 function renderWorkoutsScreen() {
@@ -6391,7 +6413,7 @@ function neuerLaufplan() {
               startDate: heute.getTime(), endDate: ende.getTime(),
               runDays: [1, 5, 6], archived: false, raceDate: null, units: [] };
   const ps = DB.getRunPlans(); ps.push(p); DB.saveRunPlans(ps);
-  plansViewMode = 'runplans';
+  _sportTeilen(true);
   renderPlansScreen();
   _neuePlaene.add(p.id);
   openRunPlanDetail(p.id);
@@ -8775,6 +8797,7 @@ function _setPlansView(mode) {
   plansViewMode = mode;
   renderPlansScreen();
   seitenleisteAktualisieren();
+  _sportTeilen(mode === 'runplans');
 }
 function onPlansAdd() {
   if (plansViewMode === 'runplans') neuerLaufplan();
