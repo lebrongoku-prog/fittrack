@@ -482,7 +482,7 @@ html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Ü
 /* ─── Tableiste ───
    Seit v677 (Leonard-Wunsch) 1:1 die Leiste der App „Kleiderschrank" (dort `.leiste`/`.mini`): schwebende
    Glas-Pille, gewaehlter Tab als gefuellte Pille mit weisser Schrift. Sie verschwindet nie, sondern
-   schrumpft auf die Symbole (`.mini`). Masse sind die dortigen Bildschirmpixel, durch `--skala` geteilt.
+   schrumpft auf die Symbole (`.mini`) — nur in den Einstellungen ist sie weg (v681). Masse sind die dortigen Bildschirmpixel, durch `--skala` geteilt.
    Sieht in jeder Stufe des Transparenz-Modus gleich aus. */
 #bottom-nav {
   --k: cubic-bezier(.4, 0, .2, 1); --i: 0; --n: 3; --pad: calc(4px / var(--skala)); --gap: calc(2px / var(--skala));
@@ -494,8 +494,16 @@ html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Ü
   background: linear-gradient(150deg, rgba(var(--nav-glas), .8), rgba(var(--nav-glas), .54) 48%, rgba(var(--nav-glas), .66));
   -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: 0 10px 30px rgba(3,16,36,.2);
-  transition: width .25s var(--k), transform .25s var(--k);
+  transition: width .25s var(--k), transform .25s var(--k), translate .3s var(--k), opacity .2s, visibility 0s;
 }
+/* Einstellungen (v681, Leonard-Wunsch): keine Tableiste; was sonst ueber ihr schwebt, rueckt an den unteren Rand.
+   `--nav-oben` bewusst nur an diesen Elementen — global wuerde sich das Polster der Tabs darunter aendern. */
+body.theme-mehr #bottom-nav {
+  translate: 0 calc(var(--nav-oben) + 6px); opacity: 0; visibility: hidden;
+  transition: translate .3s var(--k), opacity .2s, visibility 0s linear .3s;
+}
+body.theme-mehr :is(#screen-mehr, #rest-bar, #workout-active-bar, #toast) { --nav-oben: var(--nav-unten); }
+@media (prefers-reduced-motion: reduce) { body.theme-mehr #bottom-nav { transition: none; } }
 html.welt-health { --nav-mini: calc(233px / var(--skala)); }   /* vier Tabs, gleiche Knopfbreite */
 html.welt-health #bottom-nav { --n: 4; }
 /* Die gefuellte Pille gleitet beim Tabwechsel zum neuen Tab (v678, Leonard-Wunsch), `--i` setzt `_navMarkieren`:
