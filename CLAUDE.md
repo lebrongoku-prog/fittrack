@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v678**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v679**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol: vier Zeichen der Karte „Ziele“, seit v666 in reinem Weiß (Gym-Hälfte `#A9CCDD`) auf einfarbigem `#0C4A6E` (v667), damit iOS sie im transparenten Glasmodus hell auf dunkel zeigt — keine bunten Zeichen, kein schräger Verlauf; Quelle `icon.svg`, PNGs mit `python3 .claude/icon-png.py` (ohne Transparenz-Ebene) |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v668 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v669 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -337,7 +337,7 @@ grep -n "fittrack-v" sw.js
   kommt aus FitTrack (`statsGymTeile`, `muskelKarteHTML`, `prHTML`); Tipps laufen über `data-ft` →
   `statsTipp`. Nur Muskelgruppen und Trainingsvolumen folgen dem Zeitraum. Die Gym-Seite geht auch ohne Anmeldung
   (`statsOhneDaten`; was dort gebraucht wird, muss in `health/app.js` VOR der großen IIFE stehen). Figuren im Rahmen laufen nur
-  bei offenem Tab (`figurenEinrichten`). Der Schalter liegt über der Zeitleiste (`.ueber-zl`) und wird mit ihr passiv.
+  bei offenem Tab (`figurenEinrichten`).
 - **Karte „Ziele“** (`renderZiele`): Zeilen Puls · HRV · Schlaf · Sport (v650, vorher Emojis; zentriert seit v657, in der Farbe ihrer Kreise `--zi-f` seit v654), Kreise 30px (v646), seitlich
   8px Polster. Trainingszeile der laufenden Woche aus `_kombiTage` (Plan und Sessions), vergangene Wochen nur
   Absolviertes, ab 1M Füllkreise. „Sport“ = Filter Trainings-/Gym-/Laufwoche (seit v649 nur für diese Karte). Tipp auf
@@ -427,9 +427,10 @@ grep -n "fittrack-v" sw.js
   weiße Symbole, kein Schatten, Radius 12; Archiv aktiv 45 %); „+" bleibt die weiße Kachel
   (im Glas-Modus wie bisher durchscheinend). Seit v615 genauso im Übungskatalog (Filter, Alle
   ein-/ausklappen) und auf „Wettkämpfe“ (Ansichtswechsel); „+“ bleibt dort jeweils die Kachel.
-- **Seitenschalter unten** (`#seitenleiste`, `SEITEN_LEISTE`, Training, Plan und seit v650 Stats): nie über einer offenen Vollbildseite (v593,
-  `seitenleisteAktualisieren` prüft die sichtbare Seite); aktiv/passiv (70 %, 50 % Deckkraft),
-  passiv beim Scrollen, Tabwechsel oder Tipp daneben; schaltet an der 50-%-Schwelle des Wischs um.
+- **Seitenschalter Gym | Laufen** (`#seitenleiste`, `SEITEN_LEISTE`, Training, Plan, Stats): seit v679 zwei Symbole (`SL_ICON_GYM`,
+  `SL_ICON_LAUFEN`) rechts NEBEN der minimierten Tableiste, beide zusammen mittig (`.mit-schalter`, `--sl-b`); ist die Tableiste gross, blendet
+  er aus. Kein passiver Modus mehr. Nie über einer offenen Vollbildseite (v593); schaltet an der 50-%-Schwelle des Wischs um.
+- **Nie beide gross (v679):** Tipp auf die Zeitleiste minimiert die Tableiste, Vergrössern der Tableiste macht die Zeitleiste passiv.
 - **Tableiste** (`#bottom-nav`, v677, 1:1 aus der App „Kleiderschrank“, `../Clothing App/app`): schwebende Glas-Pille, aktiver
   Tab gefüllt (`--nav-akz`, Glastönung `--nav-glas`, je Tab am Theme). Verschwindet NIE, auch nicht auf Vollbildseiten: minimiert
   (`.mini`, nur Symbole) beim Start, Tabwechsel und Runterscrollen; gross/klein per Tipp auf den blanken Tab-Hintergrund
@@ -630,7 +631,7 @@ Loslassen beim Tab-Wisch selbst führen · Akzentfarben-Blende beim Wisch · Sta
 Kalender-Rad (Commit 3fd3f9a) · feste Höhe der Kalenderkarte beim Filterwechsel · gespeicherte
 Kalenderansicht · eigener automatischer Laufdaten-Abruf in FitTrack (Commit e9e07a6) · Laufdaten-Sync an Drive
 gekoppelt · Kreis-Animation beim Glas-Wechsel (Commit 7fb92af) · Herzfrequenzzonen · Sportsymbole
-in Knöpfen/Titeln/Seitenschalter · Herocard in der Übersicht · Wochenplan-Karte im Trainings-Tab ·
+in Knöpfen/Titeln (im Seitenschalter seit v679 wieder gewünscht) · Herocard in der Übersicht · Wochenplan-Karte im Trainings-Tab ·
 Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ---
@@ -659,11 +660,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v668) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v669) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v669 (27.12.2026, Leonard-Wunsch):** Zeitfilter 12M und 24M entfernt, samt Quartals-Spalten in „Ziele“. GEMESSEN (Preset mobile, Testdaten): alle
-  übrigen Bereiche, Einzeljahr und YoY hin und zurück in Übersicht, Herz, Schlaf, Stats; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
 - **v670 (27.12.2026, Leonard-Wunsch):** Einstellungen: Beschriftungen direkt neben den Knöpfen statt am rechten Rand; Zeitfilter „Y“ heisst „Total“.
   GEMESSEN (Preset mobile und 957px, Testdaten): eine Textkante, Fächer und Papierkorb offen, Zeitleiste gleich breit. NICHT gesehen: iPhone.
 - **v671 (27.12.2026, Leonard-Wunsch):** Einstellungen: Papierkorb und Export/Import wieder linksbündig, Pfeil rechts. Zeitleiste: ein Knopf „Y“ statt
@@ -685,5 +684,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
 - **v678 (28.12.2026, Leonard-Wunsch):** Zeitleiste und Seitenschalter Gym/Laufen (Stats, dasselbe Bauteil auch in Training und Plan) im Glas der
   Tableiste; Hervorhebung der Tabs gleitet (0.3 s). GEMESSEN (Preset mobile, 1100px, Testdaten): Pille deckungsgleich mit jedem Tab, klein, gross, beim
   Tippen und bei gesetzter Scrollposition; Auswahl offen über einem Diagramm. NICHT gesehen: iPhone, echter Fingerwisch.
+- **v679 (28.12.2026, Leonard-Wunsch):** Tableiste und Zeitleiste nie gleichzeitig gross; Seitenschalter als Hantel und Läufer (Zeichnung von vor v554)
+  rechts neben der minimierten Tableiste. GEMESSEN (Preset mobile, 1100px, 320px, Testdaten, echte Tipps): Zeitleiste ↔ Tableiste in Stats und
+  Übersicht, Umschalten, Training, Plan, Einstellungen, Satzpause ohne Überdeckung; bei 320px ist der Schalter eng. NICHT gesehen: iPhone.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

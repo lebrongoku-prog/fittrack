@@ -68,19 +68,9 @@
   --nav-unten: max(calc(12px / var(--skala)), var(--safe-b));
   --nav-oben:  calc(var(--nav-hoch) + var(--nav-unten));
   --nav-rand:  calc(14px / var(--skala));
-  /* Hoehe der Seitenleiste unten = gemessene Hoehe des Seitenschalters darin. Sie steht
-     im `padding-bottom` der drei Tabs, die eine haben (`--sl-pad`), und hebt
-     Laufanzeige-Pille und Toast an (`--sl-off`) — beim Aendern also nur diese eine Zahl
-     anfassen, und sie muss zur echten Hoehe passen (siehe `.seg-toggle`).
-     GEMESSEN: 43px bei zwei Knoepfen (13px Schrift), 42px bei vier (`.seg-vier`, 12px) —
-     seit dem Rahmen aus HCC je 2px mehr. Hier steht der GROESSERE der beiden: ein Pixel
-     zu viel Polster faellt nicht auf, ein Pixel zu wenig verdeckte die unterste Karte. */
-  --sl-h:      43px;
+  --nav-mini:  calc(176px / var(--skala));   /* Breite der minimierten Tableiste (Bereich Health siehe dort) */
   --zl-h:      53px;   /* Zeitleiste der Übersicht, wie `--zeit-h` in health/style.css */
-  /* Hoehe, um die die Laufanzeige-Pille der Seitenleiste ausweicht. 0, solange keine
-     sichtbar ist; `html.sl-an` setzt sie — die Klasse haengt an der tatsaechlichen
-     Sichtbarkeit der Leiste, nicht am Tab (die Vollbild-Overlays tragen das Theme
-     ihres Tabs, haben aber keine Leiste). */
+  /* Hoehe, um die Laufanzeige-Pille und Toast der Zeitleiste ausweichen (`html.zl-an`). */
   --sl-off:    0px;
   --safe-b:    env(safe-area-inset-bottom, 0px);
   /* SCHRIFTSKALA (21.09.2026, Leonard-Wunsch „zu viele verschiedene Schriftgroessen" — vorher
@@ -419,7 +409,7 @@ body.theme-workouts #screen-workouts .ph { background: transparent; }
      `--schleier-t` 20px, ist seit v623 auf Leonards Wunsch entfernt.) */
   padding-top: calc(var(--safe-t) + 8px);
   /* Damit der Inhalt nicht unter der Bottom-Nav und der Seitenleiste verschwindet.
-     `--sl-pad` ist 0, ausser in den drei Tabs mit Seitenleiste (Regel gleich darunter).
+     `--sl-pad` ist 0, ausser in der Uebersicht von Health (Zeitleiste, Regel gleich darunter).
      Bewusst eine VARIABLE statt eigener padding-Regeln je Tab: die drei bestehenden
      `padding-bottom`-Angaben fuer `.screen` haben sehr unterschiedliche Spezifitaet,
      eine ID-Regel haette mal gewonnen und mal verloren. */
@@ -434,11 +424,6 @@ body.theme-workouts #screen-workouts .ph { background: transparent; }
   /* Horizontale Overscroll-Bewegung soll am Snap-Container ankommen, nicht hier */
   overscroll-behavior-x: contain;
 }
-/* Training und Plan haben einen Seitenschalter und damit eine Seitenleiste unten.
-   Fest je Tab statt ueber `html.sl-an`: so aendert sich das Polster eines Tabs nie,
-   auch nicht waehrend man in einem anderen steht — sonst spraenge beim Tabwechsel die
-   gemerkte Scrollposition der Nachbartabs. */
-#screen-workouts, #screen-plans { --sl-pad: calc(var(--sl-h) + 6px); }
 html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Übersicht von Health: Zeitleiste */
 
 /* `.screen.active` traegt keine Regeln — die Klasse ist nur ein Marker fuer die JS-Logik. */
@@ -509,12 +494,13 @@ html.welt-health #screen-overview { --sl-pad: calc(var(--zl-h) + 6px); }   /* Ü
   background: linear-gradient(150deg, rgba(var(--nav-glas), .8), rgba(var(--nav-glas), .54) 48%, rgba(var(--nav-glas), .66));
   -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: 0 10px 30px rgba(3,16,36,.2);
-  transition: width .25s var(--k);
+  transition: width .25s var(--k), transform .25s var(--k);
 }
+html.welt-health { --nav-mini: calc(233px / var(--skala)); }   /* vier Tabs, gleiche Knopfbreite */
 html.welt-health #bottom-nav { --n: 4; }
 /* Die gefuellte Pille gleitet beim Tabwechsel zum neuen Tab (v678, Leonard-Wunsch), `--i` setzt `_navMarkieren`:
    beim Wisch an der 50-%-Schwelle, beim Tipp sofort. Alle Knoepfe sind gleich breit, deshalb genuegt CSS. */
-#bottom-nav > .nav-gleiter {
+#bottom-nav > .nav-gleiter, .seg-toggle > .nav-gleiter {
   position: absolute; z-index: 0; pointer-events: none; opacity: 0;
   top: var(--pad); bottom: var(--pad); left: var(--pad);
   width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n));
@@ -523,7 +509,7 @@ html.welt-health #bottom-nav { --n: 4; }
   border-radius: calc(26px / var(--skala)); background: var(--nav-akz);
   transition: transform .3s var(--k), background-color .3s var(--k), opacity .2s;
 }
-#bottom-nav:has(> .nav-btn.active) > .nav-gleiter { opacity: 1; }
+#bottom-nav:has(> .nav-btn.active) > .nav-gleiter, .seg-toggle > .nav-gleiter { opacity: 1; }
 .nav-btn {
   position: relative; z-index: 1;
   flex: 1; min-width: 0; height: calc(52px / var(--skala));
@@ -543,13 +529,14 @@ html.welt-health #bottom-nav { --n: 4; }
   overflow: hidden; white-space: nowrap; max-height: calc(19px / var(--skala)); max-width: calc(90px / var(--skala));
   transition: max-height .25s var(--k), max-width .25s var(--k), margin .25s, opacity .18s;
 }
-#bottom-nav.mini { width: calc(176px / var(--skala)); }
-html.welt-health #bottom-nav.mini { width: calc(233px / var(--skala)); }   /* Bereich Health: vier Tabs, gleiche Knopfbreite */
+#bottom-nav.mini { width: var(--nav-mini); }
 #bottom-nav.mini .nav-btn { height: calc(46px / var(--skala)); }
 #bottom-nav.mini .nav-btn span { max-height: 0; opacity: 0; }
 /* Breit: Text neben dem Symbol, minimiert nur Symbole */
 @media (min-width: 890.43px) {
-  #bottom-nav, #bottom-nav.mini, html.welt-health #bottom-nav.mini { width: max-content; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  :root { --nav-mini: calc(180px / var(--skala)); }
+  html.welt-health { --nav-mini: calc(238px / var(--skala)); }
+  #bottom-nav, #bottom-nav.mini { width: max-content; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .nav-btn { flex-direction: row; height: calc(46px / var(--skala)); padding: 0 calc(20px / var(--skala)); font-size: var(--fs-neben); }
   .nav-btn span { max-height: none; margin-left: calc(8px / var(--skala)); }
   #bottom-nav.mini .nav-btn { padding: 0 calc(16px / var(--skala)); }
@@ -3725,194 +3712,59 @@ html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail)
 .wk-punkt-karte .wk-card { margin: 0; }
 .wk-punkt:last-child .wk-punkt-karte { padding-bottom: 12px; }
 
-/* ── Seitenleiste: der Seitenschalter der Tabs, unten am Bildschirm ─────────────
-   Der Seitenschalter SIEHT AUS WIE EH UND JE (`.seg-toggle` mit `.seg-btn`) — er steht
-   nur nicht mehr im Kopf des Tabs, sondern fest UNTEN am Bildschirm, und macht dort den
-   aktiven und passiven Modus mit (08.09.2026, Leonard-Wunsch).
-
-   ZWISCHENSTAND, der wieder weg ist: Am selben Tag stand hier kurz die Bauform der
-   Zeitleiste aus „Health Command Center" — `‹` Pille `›` mit aufklappbarer Auswahl
-   darueber. Leonard wollte die gewohnte Optik zurueck; `.sl-pille`, `.sl-pfeil`,
-   `.sl-optionen` und `.sl-opt` sind ersatzlos entfallen. Uebernommen ist von dort nur
-   noch, WO die Leiste sitzt und dass sie einen passiven Modus hat.
-
-   VIER Dinge, die daran haengen:
-   1. `pointer-events: none` auf der Leiste, `auto` erst auf dem Schalter. Die Leiste
-      spannt ueber die volle Breite; ohne das faengt der Streifen links und rechts des
-      Schalters die Tipps ab, mit denen man die Bottom-Nav wieder einblendet.
-   2. `backdrop-filter` seit v678 wieder an — siehe `.seg-toggle` (iOS zeichnete
-      damit eine dunkle Linie an der Oberkante, sobald sich der Inhalt dahinter
-      aenderte). Die 22-%-Weissflaeche allein genuegt, wie vorher im Kopf.
-   3. Die Glas-Regel fuer die aktive Seite haengt jetzt an `#seitenleiste`, NICHT mehr an
-      `.screen` — die Leiste liegt ausserhalb der Screens, die alte Regel haette sie nie
-      erreicht.
-   4. Die Hoehe steht in `--sl-h` und wird an zwei weiteren Stellen gebraucht:
-      `--sl-pad` (Polster der drei Tabs) und `--sl-off` (Ausweichhoehe der
-      Laufanzeige-Pille und des Toasts). Sie MUSS zur gemessenen Hoehe des Schalters
-      passen (1px Rahmen + 4px Polster + Knopf + 4px + 1px): 43px bei zwei Knoepfen, 42px
-      bei vier — beim Aendern von Schriftgroesse, Polster oder Rahmen nachmessen. */
+/* ── Seitenschalter Gym | Laufen ─────────────
+   Seit v679 (Leonard-Wunsch) zwei Symbole im Glas der Tableiste, rechts NEBEN der minimierten Tableiste. Beide zusammen
+   stehen mittig: Die Tableiste rueckt um die halbe Breite des Schalters nach links (`.mit-schalter`). Ist sie gross,
+   blendet der Schalter aus. Im Bereich Health (vier Tabs) ist es auf schmalen Geraeten eng: Der Schalter nimmt dann nur
+   den Rest der Zeile (`min()`).
+   ACHTUNG `backdrop-filter`: Er zeichnete auf iOS am 01.09.2026 am Seitenschalter (damals im Kopf) eine dunkle Linie an der
+   Oberkante. Taucht sie wieder auf, nur die `backdrop-filter`-Zeile entfernen. */
+:root {
+  --sl-luft: calc(8px / var(--skala));
+  --sl-b: min(calc(120px / var(--skala)), calc(100vw - 2 * var(--nav-rand) - var(--nav-mini) - var(--sl-luft)));
+}
 #seitenleiste {
-  position: fixed; left: 0; right: 0;
-  bottom: calc(var(--nav-oben) + 6px);
-  z-index: 99;
-  padding: 0 max(var(--safe-l), var(--safe-r));
-  pointer-events: none;
-  transition: bottom .25s cubic-bezier(0.4, 0, 0.2, 1);
+  position: fixed; z-index: 100; bottom: var(--nav-unten); width: var(--sl-b);
+  left: calc(50% + (var(--nav-mini) + var(--sl-luft) - var(--sl-b)) / 2);
+  transition: opacity .2s ease .08s, visibility 0s;
 }
-/* PFLICHT als Gewohnheit: Bekommt die Leiste je eine eigene display-Regel, schluege die
-   sonst das `hidden`-Attribut (siehe `.sl-optionen`-Vorgeschichte und den Zahlenblock). */
 #seitenleiste[hidden] { display: none; }
-
-/* „Stats" im Bereich Health: über der Zeitleiste (v650). */
-#seitenleiste.ueber-zl { bottom: calc(var(--nav-oben) + var(--zl-h) + 12px); }
-
-/* AUFTAUCHEN VON UNTEN (Leonard-Wunsch 08.09.2026): Kommt man aus einem Tab OHNE
-   Seitenleiste (Uebersicht, Vollbild-Overlays), faehrt sie vom unteren Bildschirmrand
-   herein — dieselbe Bewegungsrichtung, mit der die Bottom-Nav ein- und ausgleitet.
-   Zwischen zwei Tabs MIT Leiste passiert nichts: Die Klasse setzt
-   `seitenleisteAktualisieren` nur beim Uebergang versteckt → sichtbar.
-   Der Weg ist genau die Strecke bis unter die Bildschirmkante — eigene Hoehe plus der
-   Abstand, den die Leiste vom unteren Rand haelt. Er steht als Variable.
-   ANIMATION statt Transition: Eine Transition braeuchte einen Startwert im DOM und einen
-   erzwungenen Reflow, um zuverlaessig zu laufen. Eine Keyframe-Animation startet von
-   selbst, sobald die Klasse gesetzt wird. */
-#seitenleiste            { --sl-weg: calc(var(--sl-h) + var(--nav-oben) + 6px); }
-#seitenleiste.ueber-zl { --sl-weg: calc(var(--sl-h) + var(--nav-oben) + var(--zl-h) + 12px); }
-/* 0.3s — am 21.09.2026 kurz 0.2s und 0.25s, auf Leonards Wunsch („noch langsamer") zurueck.
+#bottom-nav:not(.mini) ~ #seitenleiste { opacity: 0; visibility: hidden; transition: opacity .12s ease, visibility 0s linear .12s; }
+#bottom-nav.mini.mit-schalter { transform: translateX(calc(-50% - (var(--sl-b) + var(--sl-luft)) / 2)); }
+/* Kommt man aus einem Tab ohne Schalter, faehrt er vom unteren Rand herein, beim Verlassen wieder hinaus.
    `SL_ANIM_MS` im JS muss zu `.sl-raus` passen. */
+#seitenleiste { --sl-weg: calc(var(--nav-oben) + 6px); }
 #seitenleiste.sl-rein { animation: sl-auftauchen .3s cubic-bezier(0.2, 0.7, 0.2, 1); }
-@keyframes sl-auftauchen {
-  from { transform: translateY(var(--sl-weg)); }
-  to   { transform: translateY(0); }
-}
-/* Beim Verlassen dieselbe Bewegung rueckwaerts (Leonard-Wunsch 08.09.2026) — gleiche Dauer,
-   gleiche Kurve, nur andersherum. `forwards` haelt die Leiste unten stehen, bis das JS sie
-   nach `SL_ANIM_MS` auf `hidden` setzt; ohne das schnellte sie im letzten Bild kurz zurueck.
-   Waehrend sie abtaucht, nimmt sie KEINE Tipps mehr an: Sie gehoert schon zum verlassenen
-   Tab, ein Tipp wuerde dort eine Seite umschalten, die man gar nicht mehr sieht. */
-#seitenleiste.sl-raus { animation: sl-abtauchen .3s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
-#seitenleiste.sl-raus .seg-toggle { pointer-events: none; }
-@keyframes sl-abtauchen {
-  from { transform: translateY(0); }
-  to   { transform: translateY(var(--sl-weg)); }
-}
+@keyframes sl-auftauchen { from { transform: translateY(var(--sl-weg)); } to { transform: translateY(0); } }
+#seitenleiste.sl-raus { animation: sl-abtauchen .3s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; pointer-events: none; }
+@keyframes sl-abtauchen { from { transform: translateY(0); } to { transform: translateY(var(--sl-weg)); } }
 @media (prefers-reduced-motion: reduce) {
-  #seitenleiste.sl-rein { animation: none; }
-  /* Ohne Bewegung soll sie auch nicht 0,3s stehen bleiben — das JS blendet sie danach aus,
-     sichtbar bleibt sie in dieser Zeit nicht. */
+  #seitenleiste, #seitenleiste.sl-rein { animation: none; transition: none; }
   #seitenleiste.sl-raus { animation: none; visibility: hidden; }
+  .seg-toggle * { transition: none !important; }
 }
-/* Laeuft eine Satzpause, nimmt deren Leiste den Streifen ueber der Nav ein — die
-   Seitenleiste laege sonst genau darauf. Sie rueckt deshalb um eine Nav-Hoehe hoeher,
-   Ein Geschwister-Selektor genuegt: `#seitenleiste` wird an
-   `document.body` angehaengt und steht damit im Markup hinter `#rest-bar`.
-   Die Laufanzeige-Pille bleibt darueber — sie zaehlt beide Zuschlaege zusammen
-   (`--rest-off` + `--sl-off`). */
-#rest-bar.show ~ #seitenleiste { bottom: calc(var(--nav-oben) + var(--nav-hoch) + 12px); }
-
-/* Solange eine Leiste steht, muessen die beiden anderen schwebenden Elemente hoeher:
-   die Laufanzeige-Pille und der Toast lagen sonst genau darauf. Die Klasse setzt
-   `seitenleisteAktualisieren()` und sie folgt der TATSAECHLICHEN Sichtbarkeit — nicht
-   dem Theme: die Vollbild-Overlays tragen das Theme ihres Tabs, haben aber keine
-   Leiste. */
-html.sl-an { --sl-off: calc(var(--sl-h) + 6px); }
-
-/* Der Schalter selbst: seit v678 (Leonard-Wunsch) dasselbe Glas wie die Tableiste, die gewaehlte Seite als gefuellte
-   Pille in `--nav-akz`. ACHTUNG `backdrop-filter`: Er zeichnete auf iOS am 01.09.2026 (damals im Kopf) eine dunkle Linie
-   an der Oberkante. Taucht sie wieder auf, nur die `backdrop-filter`-Zeile entfernen. */
 .seg-toggle {
-  pointer-events: auto;
-  display: flex; gap: 4px; margin: 0 14px;
+  --k: cubic-bezier(.4, 0, .2, 1); --i: 0; --n: 2; --pad: calc(4px / var(--skala)); --gap: calc(2px / var(--skala));
+  position: relative; display: flex; gap: var(--gap); padding: var(--pad);
+  border-radius: calc(30px / var(--skala));
   color: #06192B;
   background: linear-gradient(150deg, rgba(var(--nav-glas), .8), rgba(var(--nav-glas), .54) 48%, rgba(var(--nav-glas), .66));
   -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: 0 10px 30px rgba(3,16,36,.2);
-  border-radius: 999px; padding: 5px;
-  /* Der Ursprung liegt an der UNTERKANTE: beim Schrumpfen im passiven Modus bleibt der
-     Schalter damit an derselben Kante stehen und wandert nicht nach oben. */
-  transform-origin: bottom center;
-  transition: transform .2s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity   .2s cubic-bezier(0.4, 0, 0.2, 1);
 }
-/* Die zweiseitigen Schalter (Training: Gym|Laufen, Uebungen: Katalog|Stats) sind 30 %
-   schmaler als die volle Zeile und stehen mittig (Leonard-Wunsch 08.09.2026) — zwei
-   Knoepfe brauchen die Breite nicht, und der Schalter wirkt dadurch weniger wie eine
-   zweite Tableiste. Gerechnet von derselben Grundbreite wie sonst (volle Zeile minus die
-   beiden 14px-Raender): auf 375px also 243 statt 347px. Der Plan-Tab mit vier Seiten
-   behaelt die volle Breite, dort ist der Platz knapp.
-   Im PASSIVEN Modus schrumpft zusaetzlich `scale(.7)` — die 30 % gelten also in beiden
-   Zustaenden, weil sie an der Grundbreite haengen. */
-.seg-zwei {
-  width: calc((100% - 28px) * 0.7);
-  margin-left: auto; margin-right: auto;
-}
-/* UEBERBLENDEN beim Tabwechsel (18.09.2026, `_slUeberblenden`): Die alten Knoepfe liegen fuer
-   die Dauer der Bewegung in einer eigenen Ebene UEBER dem Schalter — in ihrer alten Breite
-   (Inline-`width`) und mittig, damit sie beim Ausblenden stehen bleiben, waehrend der Schalter
-   seine Breite aendert. Oben/unten 5px = das Polster des Schalters, `gap` wie dort. */
-.seg-toggle { position: relative; }
-.seg-toggle > .sl-alt {
-  position: absolute; top: 5px; bottom: 5px; left: 50%; transform: translateX(-50%);
-  display: flex; gap: 4px; pointer-events: none;
-}
-/* PASSIVER MODUS, exakt wie in HCC: 30 % kleiner und halb durchsichtig, sobald man
-   scrollt, in einen anderen Tab wischt oder neben ihn tippt. Die Deckkraft sitzt am
-   SCHALTER, nicht an den Knoepfen einzeln — so verblassen Flaeche, Rahmen, Schatten und
-   Schrift gleichmaessig und die Knoepfe bleiben untereinander gleich stark. Auf die
-   Tippflaeche wirkt sie nicht.
-   Geschrumpft wird ueber `transform: scale()` statt ueber kleinere Masse — so schrumpfen
-   Hoehe, Schrift, Polster und Rundungen im selben Verhaeltnis und es kann nichts
-   umbrechen. Anders als die Bottom-Nav verschwindet der Schalter NIE: er ist das einzige
-   Bedienelement fuer die Seite und muss erreichbar bleiben (43px werden zu 30px). */
-#seitenleiste.passiv .seg-toggle { transform: scale(0.7); opacity: .5; }
-/* `user-select: none` ist Pflicht: Ohne das loest ein Tipp auf iOS die Textauswahl aus —
-   sichtbar als kurze Striche unter einzelnen Buchstaben. Dasselbe Verhalten wie beim
-   Zahlenblock (siehe dort). */
 .seg-btn {
-  flex: 1;
-  /* Ohne `min-width: 0` schrumpft ein Flex-Kind NICHT unter seinen Inhalt: Die Knoepfe
-     waeren dann verschieden breit und ein zu langer Name schoebe den Schalter ueber den
-     Rand, statt gekuerzt zu werden. Mit der 0 sind alle exakt gleich breit und ein
-     Name, der nicht passt, endet mit „…" (Leonard-Wunsch 08.09.2026). */
-  min-width: 0;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  border: 1px solid transparent; background: transparent;
-  font-size: var(--fs-neben); font-weight: 600;
-  color: inherit;
-  padding: 8px 6px; border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  font-family: inherit; transition: background 0.15s, color 0.15s;
-  -webkit-user-select: none; user-select: none;
+  position: relative; z-index: 1; flex: 1; min-width: 0; height: calc(46px / var(--skala)); padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; background: none; color: inherit; border-radius: calc(26px / var(--skala));
+  cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+  transition: color .3s var(--k), transform .06s;
 }
-/* Die aktuelle Seite in der Tabfarbe mit weisser Schrift — HCCs `.zl-opt.aktiv`.
-   Der durchsichtige Rahmen oben haelt die Knoepfe dabei gleich hoch. */
-.seg-btn.active { background: var(--nav-akz); border-color: var(--nav-akz); color: #fff; }
-/* GLEITENDE PILLE beim Tipp auf eine andere Seite (21.09.2026, `_slSchalterGleiten`): Eine eigene
-   Flaeche in der Farbe der aktiven Pille faehrt HINTER den Beschriftungen zur neuen Stelle.
-   Die Knoepfe liegen dafuer eine Ebene hoeher (`z-index: 1`). Waehrend der Bewegung hat der neue
-   Knopf keinen eigenen Grund, die Hintergrund-Transition ist aus (sonst blendete der alte Grund
-   0.15s lang neben der gleitenden Pille aus), und die Schriftfarben blenden in derselben Zeit um
-   wie die Pille faehrt (0.26s = `SL_GLEIT_MS`). */
-.seg-toggle > .seg-btn { position: relative; z-index: 1; }
-.seg-gleiter {
-  position: absolute; z-index: 0; pointer-events: none;
-  background: var(--nav-akz); border-radius: 999px;
+.seg-btn:active { transform: scale(.96); }
+.seg-btn.active { color: #fff; }
+.seg-btn svg {
+  width: calc(24px / var(--skala)); height: calc(24px / var(--skala));
+  stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none;
 }
-.seg-toggle.gleitet > .seg-btn { transition: color .26s cubic-bezier(.4,0,.2,1); }
-.seg-toggle > .seg-btn.active.seg-gleitet { background: transparent; border-color: transparent; }
-/* VIER Seiten (Plan-Tab seit 06.09.2026) statt zwei: Auf 375px bleiben je Knopf 82px.
-   „Wettkämpfe" misst bei 13px 84px und waere gekuerzt worden — 12px und ein schmaleres
-   seitliches Polster bringen es auf 78px. Nur dieser Umschalter ist betroffen, die
-   zweiteiligen behalten ihre 13px (sie sind dafuer schmaler, siehe `.seg-zwei`). */
-/* AUSNAHME VON DER SCHRIFTSKALA (21.09.2026): 12px statt der 13px des zweiseitigen Schalters.
-   „Wettkämpfe" misst bei 13px 77px, der Knopf hat auf 375px 79px — es passte nur mit 2px
-   Luft je Seite und zusammengerueckten Knoepfen, im hervorgehobenen Knopf sah das gedraengt aus. */
-.seg-vier .seg-btn { font-size: calc(14px / var(--skala)); padding-left: 2px; padding-right: 2px; }
-/* KEINE Glas-Sonderregel mehr fuer die aktive Pille. Frueher war sie noetig, weil die
-   weisse Pille im Transparenz-Modus auf dem durchscheinenden Schalter ein Fremdkoerper
-   war (`html.glas .screen:not(#screen-mehr, #screen-plan-detail, #screen-runplan-detail) .seg-btn.active` → 28-%-Weiss). Seit der
-   Schalter unten steht und eine DECKENDE dunkle Flaeche traegt, sieht er in beiden Modi
-   gleich aus — eine 28-%-Pille waere dort nur schlechter zu erkennen. */
-
 
 /* ── Seite „Wettkämpfe" (Plan-Tab, 06.09.2026) ──────────────────────────────
    Je Wettkampf EINE Karte: Kopf mit Laeufer-Symbol, Name und Datum, darunter die Werte des

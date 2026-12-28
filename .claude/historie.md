@@ -5370,3 +5370,5 @@ grep -n "fittrack-v" sw.js
   Verlauf, FitTrack schräger. Hintergrund deshalb einfarbig. VERMUTUNG (Apple dokumentiert es nicht), iPhone NICHT gesehen.
 - **v668 (27.12.2026, Leonard-Wunsch):** Einstellungen: Knöpfe links, Beschriftungen rechtsbündig. GEMESSEN (Preset mobile und 957px,
   Testdaten): eine linke Kante für Knöpfe, eine rechte für Texte, Fächer und Papierkorb offen. NICHT gesehen: iPhone.
+- **v669 (27.12.2026, Leonard-Wunsch):** Zeitfilter 12M und 24M entfernt, samt Quartals-Spalten in „Ziele“. GEMESSEN (Preset mobile, Testdaten): alle
+  übrigen Bereiche, Einzeljahr und YoY hin und zurück in Übersicht, Herz, Schlaf, Stats; keine neuen Konsolenfehler. NICHT gesehen: iPhone.

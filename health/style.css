@@ -671,7 +671,5 @@ html.glas .ft-karte > * { --card2: rgba(255,255,255,.14); }
 .sess-v2-arrow { color: var(--text3); font-size: var(--fs-betont); }
 
 
-/* Platz für den Seitenschalter Gym/Laufen über der Zeitleiste (FitTracks `--sl-h` + 6px). */
-html.eingebettet #screen-training { padding-bottom: calc(var(--nav-h) + var(--zeit-h) + var(--safe-b) + 61px); }
 /* Ohne Gesundheitsdaten (nicht angemeldet): Die Seite „Gym" zeigt FitTracks Karten statt des Anmeldebilds. */
 html.nur-gym[data-tab="training"] .overlay-screen { display: none !important; }

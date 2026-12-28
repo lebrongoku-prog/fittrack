@@ -5299,8 +5299,8 @@ function _zeitleisteFuellen(el) {
 // jederzeit erreichbar bleiben — sie ist das einzige Bedienelement fuer den Zeitraum.
 let _zlPassiv = false;
 
-function zeitleistePassiv(ja, nurLeiste) {
-  if (EINGEBETTET && ja && !nurLeiste && currentScreen === 'training') window.parent.seitenleistePassiv(true);   // der Seitenschalter darüber
+function zeitleistePassiv(ja) {
+  if (!ja && EINGEBETTET) window.parent.healthTableiste(true);   // nie beide Leisten gross (v679)
   if (_zlPassiv === !!ja) return;   // nichts tun, wenn der Zustand schon stimmt
   _zlPassiv = !!ja;
   zlAlle().forEach(el => el.classList.toggle('passiv', _zlPassiv));
@@ -5934,7 +5934,7 @@ document.body.addEventListener('click', (e) => {
 // Per Delegation auf document.body, weil die Seiten bei jedem Neuaufbau per
 // innerHTML ersetzt werden.
 // FitTracks Übersicht: ein Tipp ausserhalb der Teile dieser App schickt die Zeitleiste in den passiven Modus.
-if (EINGEBETTET) OV_DOC.addEventListener('click', e => { if (e.target.closest && !e.target.closest(OV_TEILE)) zeitleistePassiv(true, true); }, { signal: OV_SIGNAL.signal });
+if (EINGEBETTET) OV_DOC.addEventListener('click', e => { if (e.target.closest && !e.target.closest(OV_TEILE)) zeitleistePassiv(true); }, { signal: OV_SIGNAL.signal });
 lauschen('click', (e) => {
   const t = e.target;
   // Tipp auf den Kartentitel schaltet die Datenbeschriftungen ALLER Diagramme um.

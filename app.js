@@ -8952,8 +8952,7 @@ function copyExistingPlan(planId) {
 }
 // Rendert die im Plans-Tab aktive Unteransicht (Pläne ODER Trainingstage-Bibliothek).
 // Die vier Seiten des Plan-Tabs: Knopf-Id, Beschriftung und die Liste, die dazugehoert.
-// Sportsymbole standen hier kurzzeitig (erst am Tab-Titel, dann im Seitenschalter) und sind
-// am 06.09.2026 auf Leonards Wunsch wieder entfallen — der Schalter traegt nur Text.
+// Der Schalter zeigt seit v679 Symbole (`SL_ICON_GYM`, `SL_ICON_LAUFEN`).
 // Das Feld `btn` (Id des Knopfes im `.seg-toggle`) ist am 08.09.2026 entfallen — den
 // Schalter im Kopf gibt es nicht mehr, die Seiten stehen in der Seitenleiste unten
 // (`SEITEN_LEISTE`). `schalter` ist die Beschriftung dort (v643: „Gym"/„Laufen" wie im Tab
@@ -13228,13 +13227,9 @@ function migrateTagKopienJePlan(force) {
 // Horizontal-Snap-Scroll-Sync: Wenn der Nutzer per Wisch-Geste auf einen anderen Tab
 // snappt, erkennen wir den neuen Tab via scrollLeft und triggern den Renderer / Theme.
 // Programmatische Scrolls (showScreen) werden via _suppressScrollSync uebergangen.
-// ─── Seitenleiste: der Seitenschalter der Tabs, unten am Bildschirm ──────────
-// Der Seitenschalter sieht aus wie eh und je (`.seg-toggle` mit `.seg-btn`), steht aber
-// nicht mehr im Kopf des Tabs, sondern fest unten am Bildschirm — und macht dort den
-// aktiven und passiven Modus mit (08.09.2026, Leonard-Wunsch; Position und passiver
-// Modus sind aus der Zeitleiste der App „Health Command Center" uebernommen).
-// Sichtbar in Training, Uebungen und Plan; die Uebersicht hat keine Seiten, die
-// Vollbild-Overlays auch nicht.
+// ─── Seitenleiste: der Seitenschalter Gym | Laufen ──────────
+// Seit v679 (Leonard-Wunsch) zwei Symbole im Glas der Tableiste, rechts NEBEN der minimierten Tableiste; ist die
+// gross, blendet er aus (CSS). Sichtbar in Training, Plan und Stats; Uebersicht und Vollbildseiten haben keinen.
 //
 // Welche Seiten ein Tab hat, steht in EINER Tabelle — wie schon `PLANS_SEITEN` und
 // `OVERLAY_SCREENS`. Wer einem Tab eine Seite gibt, traegt sie hier ein; der Schalter
@@ -13416,7 +13411,9 @@ const SEITEN_LEISTE = {
                setzen: (k) => setStatsSeite(k) },
 };
 
-let _slPassiv = false;   // Schalter geschrumpft?
+// Symbole wie in FitTrack: Hantel des Trainings-Tabs, Laeufer der frueheren Laufknoepfe (bis v553).
+const SL_ICON_GYM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9v6M4 7v10M18 9v6M20 7v10M9 12h6"/></svg>';
+const SL_ICON_LAUFEN = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="82" cy="26" r="11" fill="currentColor"/><path d="M74 44 L92 38 L104 52" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M74 44 L52 52 L58 70 L44 96" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M58 70 L80 78 L86 100" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24 40 h20 M12 56 h30 M24 72 h20" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.85"/></svg>';
 // Laufendes Abtauchen. Die Dauer MUSS zur `animation`-Angabe von `.sl-raus` im CSS passen —
 // stehen die beiden auseinander, verschwindet die Leiste entweder zu frueh (Sprung) oder
 // bleibt nach der Bewegung noch einen Moment stehen.
@@ -13431,7 +13428,9 @@ function seitenleisteBauen() {
   const el = document.createElement('div');
   el.id = 'seitenleiste';
   el.hidden = true;   // bis `seitenleisteAktualisieren` weiss, in welchem Tab wir stehen
-  el.innerHTML = `<div class="seg-toggle" role="group" aria-label="Seite"></div>`;
+  // Immer dieselben zwei Knoepfe; je Tab wechseln nur `data-seite` und die Stelle der Pille (`--i`).
+  el.innerHTML = `<div class="seg-toggle" role="group" aria-label="Seite"><span class="nav-gleiter" aria-hidden="true"></span>`
+    + `<button type="button" class="seg-btn">${SL_ICON_GYM}</button><button type="button" class="seg-btn">${SL_ICON_LAUFEN}</button></div>`;
   document.body.appendChild(el);
   seitenleisteAktualisieren();
 }
@@ -13486,205 +13485,27 @@ function seitenleisteAktualisieren(ziel) {
       el.hidden = true;
       el.classList.remove('sl-raus');
       _slAusTimer = null;
-      // Erst jetzt darf die Laufanzeige-Pille nachruecken — waehrend die Leiste noch
-      // abtaucht, wuerde sie sonst durch sie hindurchfallen.
-      document.documentElement.classList.remove('sl-an');
     }, SL_ANIM_MS);
   }
 
-  // `--sl-off` (Ausweichhoehe von Laufanzeige-Pille und Toast) haengt an dieser Klasse
-  // und NICHT am Theme: Die Vollbild-Overlays tragen das Theme ihres Tabs, haben aber
-  // keine Leiste — die Pille schwebte dort sonst grundlos zu hoch.
-  // Beim Abtauchen bleibt sie stehen, bis die Bewegung durch ist (siehe oben).
-  if (tab) document.documentElement.classList.add('sl-an');
+  // Die minimierte Tableiste rueckt nach links, damit beide zusammen mittig stehen.
+  document.getElementById('bottom-nav')?.classList.toggle('mit-schalter', !!tab);
   if (!tab) return;
-  el.classList.toggle('ueber-zl', tabName === 'training');   // über der Zeitleiste
-
-  const seiten = tab.seiten();
-  const jetzt  = tab.aktiv();
-  const box = el.querySelector('.seg-toggle');
-  if (!box) return;
-  // Vier Knoepfe brauchen die engere Schrift — genau wie frueher im Kopf. Zwei Knoepfe
-  // brauchen umgekehrt die Breite nicht und stehen 30 % schmaler mittig (`.seg-zwei`).
-  // KENNUNG des Inhalts: Beim Wisch hat die 50-%-Schwelle den Schalter schon umgestellt, und das
-  // Einrasten ruft diese Funktion ueber `_applyTabState` NOCHMAL mit demselben Stand. Ein zweites
-  // Fuellen braeche die laufende Einblendung der neuen Beschriftungen ab (sie stuenden
-  // schlagartig da) — bei gleicher Kennung bleibt der Schalter deshalb, wie er ist.
-  const kennung = tabName + '|' + seiten.map(([k, t]) => k + ':' + t).join(',') + '|' + jetzt;
-  const fuellen = () => {
-    box.dataset.kennung = kennung;
-    box.classList.toggle('seg-vier', seiten.length >= 4);
-    box.classList.toggle('seg-zwei', seiten.length === 2);
-    // Eine noch ausblendende alte Beschriftung (`.sl-alt`, siehe `_slUeberblenden`) bleibt stehen.
-    const alt = box.querySelector(':scope > .sl-alt');
-    box.innerHTML = seiten.map(([k, titel]) =>
-      `<button type="button" class="seg-btn${k === jetzt ? ' active' : ''}" data-seite="${k}">${escapeHtml(titel)}</button>`
-    ).join('');
-    if (alt) box.appendChild(alt);
-  };
-  // Wechsel zwischen zwei Tabs, die BEIDE eine Leiste haben: ueberblenden statt springen.
-  // Nur wenn die Leiste schon stand (nicht beim Auftauchen) und der Tab ein anderer ist — ein
-  // Seitenwechsel im selben Tab schaltet nur die aktive Pille um.
-  const blenden = !tauchtAuf && _slTab && _slTab !== tabName;
-  _slTab = tabName;
-  if (blenden) _slUeberblenden(box, fuellen);
-  else if (box.dataset.kennung !== kennung) fuellen();
-}
-
-// ── Wechsel der Seitenleiste zwischen zwei Tabs: UEBERBLENDEN (18.09.2026, Leonard-Wunsch) ──
-// Vorher sprang der Schalter beim Wischen von „Gym | Laufen" auf „Übungen | Stats" schlagartig
-// um, und zwar erst beim Einrasten. Jetzt bleibt er stehen, die alten Beschriftungen blenden aus,
-// die neuen ein, und die BREITE gleitet auf die neue Knopfzahl (zweiseitig 70 % ↔ vierseitig
-// volle Breite, `.seg-zwei`). Leonard hat das gegen „Ab- und Auftauchen" und „Mitschieben"
-// gewaehlt.
-// Ausgeloest wird es in `seitenleisteAktualisieren`, also beim EINRASTEN des Wischs (Settle von
-// `initTabScrollSync` → `_applyTabState`) — die Geste selbst bleibt unangetastet (siehe „AM
-// WISCHEN NICHTS AENDERN"). Derselbe Weg gilt fuer den Tipp auf die Tableiste.
-// DIE ALTEN KNOEPFE wandern in eine eigene Ebene ueber dem Schalter (`.sl-alt`), in ihrer ALTEN
-// Breite und mittig — so bleiben sie beim Ausblenden stehen, waehrend der Schalter um sie herum
-// seine Breite aendert. Schrift und seitliches Polster werden eingefroren: Der Schalter traegt
-// schon die Klassen des neuen Tabs (`.seg-vier` hat 12 statt 13px), und die alten Beschriftungen
-// wuerden sonst im Ausblenden springen. `overflow: hidden` am Schalter beschneidet die breitere
-// alte Ebene, wenn er schmaler wird.
-// Waehrend der Bewegung haelt ein Inline-`margin: auto` den Schalter mittig — der vierseitige
-// steht sonst ueber `margin: 0 14px` links an, und mit fester Breite waere er nicht mehr mittig.
-// TOKEN `_slBlendeNr`: Ein zweiter Wechsel waehrend der Bewegung raeumt die alte Ebene ab und
-// startet von der aktuellen Breite; nur die neueste Kette raeumt am Ende auf.
-// Bei `prefers-reduced-motion` und ohne Breite (Leiste nicht sichtbar) wird nur umgeschaltet.
-// Seit dem 21.09.2026 rund 30 % schneller (Leonard-Wunsch; vorher 260/160/200/60ms).
-const SL_BLENDE_MS = 180;      // Breite
-// Die beiden Blenden UEBERLAPPEN: Die neue beginnt, solange die alte noch zu sehen ist — sonst
-// stuende der Schalter kurz leer da.
-const SL_BLENDE_AUS_MS = 110;  // alte Beschriftungen
-const SL_BLENDE_EIN_MS = 140;  // neue Beschriftungen, nach kurzem Vorlauf
-const SL_BLENDE_VORLAUF_MS = 40;
-let _slTab = null;             // Tab, dessen Seiten gerade im Schalter stehen
-let _slBlendeNr = 0;
-let _slBreiteAnim = null;
-
-function _slUeberblenden(box, fuellen) {
-  const nr = ++_slBlendeNr;
-  if (_bewegungReduziert() || !box.animate || !box.offsetWidth) { fuellen(); return; }
-  // Reste eines noch laufenden Wechsels abraeumen — die Breite startet dort, wo sie gerade steht.
-  // `offsetWidth` ist die LAYOUT-Breite — der passive Modus (`scale(.7)`) rechnet nicht mit hinein.
-  const vonBreite = box.offsetWidth;
-  box.querySelectorAll(':scope > .sl-alt').forEach(x => x.remove());
-  if (_slBreiteAnim) { _slBreiteAnim.cancel(); _slBreiteAnim = null; }
-  const alteKnoepfe = [...box.querySelectorAll(':scope > .seg-btn')];
-  alteKnoepfe.forEach(k => {
-    k.getAnimations().forEach(a => a.cancel());
-    const cs = getComputedStyle(k);
-    k.style.fontSize = cs.fontSize;
-    k.style.paddingLeft = cs.paddingLeft;
-    k.style.paddingRight = cs.paddingRight;
-  });
-  const innen = box.clientWidth - (parseFloat(getComputedStyle(box).paddingLeft) || 0)
-                                - (parseFloat(getComputedStyle(box).paddingRight) || 0);
-  fuellen();
-  const nachBreite = box.offsetWidth;
-  const alt = document.createElement('div');
-  alt.className = 'sl-alt';
-  alt.setAttribute('aria-hidden', 'true');
-  alt.style.width = innen + 'px';
-  alteKnoepfe.forEach(k => alt.appendChild(k));
-  box.appendChild(alt);
-  box.style.overflow = 'hidden';
-  box.style.marginLeft = 'auto';
-  box.style.marginRight = 'auto';
-  const kurve = 'cubic-bezier(.4,0,.2,1)';
-  const ketten = [];
-  if (Math.abs(nachBreite - vonBreite) > 0.5) {
-    // `fill: 'forwards'`: Die Breite bleibt stehen, bis das Aufraeumen sie ZUSAMMEN mit dem
-    // Inline-`margin: auto` wegnimmt. Endete sie vorher, stuende der vierseitige Schalter fuer
-    // einen Moment ohne seine 14px-Raender da (`width: auto` + `margin: auto` = volle Breite).
-    _slBreiteAnim = box.animate([{ width: vonBreite + 'px' }, { width: nachBreite + 'px' }],
-                                { duration: SL_BLENDE_MS, easing: kurve, fill: 'forwards' });
-    ketten.push(_slBreiteAnim.finished.catch(() => {}));
-  }
-  ketten.push(_animFahren(alt, [{ opacity: 1 }, { opacity: 0 }],
-                          { duration: SL_BLENDE_AUS_MS, easing: kurve, fill: 'forwards' }));
-  box.querySelectorAll(':scope > .seg-btn').forEach(k => ketten.push(
-    _animFahren(k, [{ opacity: 0 }, { opacity: 1 }],
-                { duration: SL_BLENDE_EIN_MS, delay: SL_BLENDE_VORLAUF_MS, easing: kurve, fill: 'backwards' })));
-  // Notbremse: Die Zeitleiste steht, solange die Seite nicht sichtbar ist — `finished` kaeme dann nie.
-  Promise.race([Promise.all(ketten), new Promise(r => setTimeout(r, SL_BLENDE_MS + 400))]).then(() => {
-    if (nr !== _slBlendeNr) return;
-    alt.remove();
-    if (_slBreiteAnim) { _slBreiteAnim.cancel(); _slBreiteAnim = null; }
-    box.querySelectorAll(':scope > .seg-btn').forEach(k => k.getAnimations().forEach(a => a.cancel()));
-    box.style.overflow = '';
-    box.style.marginLeft = '';
-    box.style.marginRight = '';
+  const jetzt = tab.aktiv();
+  const knoepfe = el.querySelectorAll('.seg-btn');
+  tab.seiten().forEach(([k, titel], i) => {
+    const b = knoepfe[i];
+    if (!b) return;
+    b.dataset.seite = k;
+    b.setAttribute('aria-label', titel);
+    if (k === jetzt) _slMarkieren(b);
   });
 }
-
-// ── Tipp auf eine andere Seite: die PILLE GLEITET hinueber (21.09.2026, Leonard-Wunsch) ──
-// Vorher sprang die Markierung — und das erst nach dem Ausblenden der alten Seite (120ms), weil
-// `seitenleisteAktualisieren` erst laeuft, wenn die neue Seite gesetzt ist.
-// Jetzt verschiebt der Tipp die Klasse `.active` SOFORT, ohne den Schalter neu zu fuellen, und
-// eine eigene Flaeche (`.seg-gleiter`, in der Farbe der aktiven Pille, HINTER den Beschriftungen)
-// gleitet von der alten zur neuen Stelle. Der neue Knopf traegt so lange keinen eigenen Grund
-// (`.seg-gleitet`), die Schriftfarben blenden in derselben Zeit um (`.seg-toggle.gleitet`).
-// Die KENNUNG des Schalters wird gleich auf den neuen Stand gesetzt — sonst saehe der spaetere
-// Aufruf von `seitenleisteAktualisieren` einen Unterschied und fuellte neu (Bewegung weg).
-// Ein zweiter Tipp waehrend der Bewegung startet an der Stelle, an der die Pille gerade steht
-// (Token `_slGleitNr`). Gerechnet wird in LAYOUT-Koordinaten (`offsetLeft`, berechnetes
-// `transform`), damit der passive Modus (`scale(.7)`) nicht hineinspielt.
-const SL_GLEIT_MS = 260;
-let _slGleitNr = 0;
-function _slSchalterGleiten(box, knopf) {
-  const alt = box && box.querySelector(':scope > .seg-btn.active');
-  if (!alt || alt === knopf) return;
-  const nr = ++_slGleitNr;
-  if (box.dataset.kennung) box.dataset.kennung = box.dataset.kennung.replace(/\|[^|]*$/, '|' + knopf.dataset.seite);
-  // Start: dort, wo eine noch laufende Pille gerade steht — sonst am alten Knopf.
-  let x0 = alt.offsetLeft, w0 = alt.offsetWidth;
-  const vorige = box.querySelector(':scope > .seg-gleiter');
-  if (vorige) {
-    const cs = getComputedStyle(vorige);
-    x0 = vorige.offsetLeft + new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform).m41;
-    w0 = parseFloat(cs.width) || w0;
-    vorige.getAnimations().forEach(a => a.cancel());
-    vorige.remove();
-  }
-  box.querySelectorAll(':scope > .seg-btn.seg-gleitet').forEach(b => b.classList.remove('seg-gleitet'));
-  const bewegt = !_bewegungReduziert() && box.animate && box.offsetWidth;
-  if (bewegt) { box.classList.add('gleitet'); knopf.classList.add('seg-gleitet'); }
-  alt.classList.remove('active');
-  knopf.classList.add('active');
-  if (!bewegt) { box.classList.remove('gleitet'); return; }
-  const g = document.createElement('span');
-  g.className = 'seg-gleiter';
-  g.setAttribute('aria-hidden', 'true');
-  Object.assign(g.style, { left: x0 + 'px', top: knopf.offsetTop + 'px',
-                           width: w0 + 'px', height: knopf.offsetHeight + 'px' });
-  box.insertBefore(g, box.firstChild);
-  _animFahren(g, [{ transform: 'translateX(0)', width: w0 + 'px' },
-                  { transform: `translateX(${knopf.offsetLeft - x0}px)`, width: knopf.offsetWidth + 'px' }],
-              { duration: SL_GLEIT_MS, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' })
-    .then(() => {
-      if (nr !== _slGleitNr) return;
-      // Reihenfolge: erst den eigenen Grund des Knopfs zurueck (solange `.gleitet` die
-      // Hintergrund-Transition noch abschaltet — sonst blendete er 0.15s nach), dann aufraeumen.
-      knopf.classList.remove('seg-gleitet');
-      void knopf.offsetWidth;
-      g.remove();
-      box.classList.remove('gleitet');
-    });
-}
-
-// PASSIVER MODUS. Der Schalter steht dauerhaft ueber dem Inhalt; wer gerade liest,
-// scrollt oder in einen anderen Tab wischt, braucht ihn nicht — dann schrumpft er auf
-// 70 %, bleibt aber sichtbar, bedienbar und an derselben Unterkante stehen. Ein Tipp
-// darauf holt ihn zurueck.
-// BEWUSST anders geloest als bei der frueheren Bottom-Nav (bis v676): die verschwand ganz und
-// kommt nur ueber einen Tipp auf den blanken Tab-Hintergrund zurueck. Der Seitenschalter
-// muss jederzeit erreichbar bleiben — er ist das einzige Bedienelement fuer die Seite.
-function seitenleistePassiv(ja) {
-  const el = document.getElementById('seitenleiste');
-  if (!el || _slPassiv === !!ja) return;   // nichts tun, wenn der Zustand schon stimmt
-  _slPassiv = !!ja;
-  el.classList.toggle('passiv', _slPassiv);
+// Die Pille gleitet per CSS zum Knopf (wie `_navMarkieren`).
+function _slMarkieren(knopf) {
+  const alle = [...knopf.parentNode.querySelectorAll('.seg-btn')];
+  alle.forEach(b => { b.classList.toggle('active', b === knopf); b.setAttribute('aria-pressed', String(b === knopf)); });
+  knopf.parentNode.style.setProperty('--i', alle.indexOf(knopf));
 }
 
 // EIN Handler fuer die ganze Leiste, am Dokument.
@@ -13694,20 +13515,12 @@ function initSeitenleiste() {
     const t = e.target;
     if (!(t instanceof Element)) return;
 
-    // Aktiv oder passiv: Ein Tipp auf den Schalter holt ihn zurueck, ein Tipp irgendwo
-    // daneben schickt ihn in den passiven Modus — nicht aber ein Tipp in ein Fenster (v539).
-    if (t.closest('#seitenleiste')) seitenleistePassiv(false);
-    else if (!_tippImFenster(e)) seitenleistePassiv(true);
-
     const knopf = t.closest('#seitenleiste .seg-btn');
     if (!knopf) return;
     const tab = SEITEN_LEISTE[currentScreen];
     if (!tab) return;
-    // Die Pille gleitet SOFORT zum getippten Knopf (21.09.2026) — die Seite selbst wechselt erst
-    // nach ihrem Ausblenden. Kein eigenes `seitenleisteAktualisieren()` mehr hinter `setzen`: Das
-    // lief, solange die Seite noch die alte war, und haette den Schalter mitten in der Bewegung
-    // neu gefuellt. Die `set*View` rufen es selbst, sobald die neue Seite gesetzt ist.
-    if (!knopf.classList.contains('active')) _slSchalterGleiten(knopf.closest('.seg-toggle'), knopf);
+    // Die Pille gleitet SOFORT zum getippten Knopf — die Seite selbst wechselt erst nach ihrem Ausblenden.
+    _slMarkieren(knopf);
     tab.setzen(knopf.dataset.seite);
   });
 }
@@ -13745,11 +13558,6 @@ function initTabScrollSync() {
       // a) Hintergrund-Crossfade fingergebunden pro Frame mitfuehren.
       const progress = container.scrollLeft / w;
       updateBackgroundForSwipe(progress);
-      // Der Wisch braucht einen EIGENEN Ausloeser fuer den passiven Modus der
-      // Seitenleiste — er erzeugt keinen Klick, die Regel „Tipp neben die Leiste"
-      // greift also nicht. Beim Tabwechsel per Tableiste tut sie es sehr wohl (die
-      // Nav liegt ausserhalb von `#seitenleiste`); beide Wege enden im selben Zustand.
-      seitenleistePassiv(true);
       // b) Aktiven Tab an der 50%-Schwelle bestimmen (das Einrasten macht CSS-Snap).
       const idx = Math.max(0, Math.min(TAB_ORDER.length - 1, Math.round(progress)));
       const name = TAB_ORDER[idx];
@@ -13898,7 +13706,12 @@ function initScrollHideNav() {
   if (!nav) return;
   // v677: Die Leiste verschwindet nicht mehr, sondern schrumpft auf die Symbole (`.mini`, wie im
   // „Kleiderschrank"). Was darueber schwebt, bleibt deshalb stehen.
-  const setNavMini = (m) => nav.classList.toggle('mini', m);
+  // Nie beide gross (v679, Leonard-Wunsch): Wird die Tableiste gross, geht die Zeitleiste in den passiven Modus;
+  // umgekehrt minimiert ein Tipp auf die Zeitleiste die Tableiste (`zeitleistePassiv` in health/app.js).
+  const setNavMini = (m) => {
+    nav.classList.toggle('mini', m);
+    if (!m) { try { _hcc()?.passiv(true); } catch {} }
+  };
   // Von aussen erreichbar machen — der Tabwechsel blendet die Leiste damit ebenfalls aus.
   _navMini = setNavMini;
   const _navTickingByTab = new Map();
@@ -13921,7 +13734,6 @@ function initScrollHideNav() {
       if (tabName === 'overview' && _welt === 'health' && document.getElementById('zeitleiste')) {
         const an = document.documentElement.classList.toggle('zl-an');
         setNavMini(!an);
-        setTimeout(() => { try { _hcc()?.passiv(!an); } catch {} }, 0);   // nach dem Klick-Horcher der Health-Seite
         return;
       }
       setNavMini(!nav.classList.contains('mini'));
@@ -13939,10 +13751,6 @@ function initScrollHideNav() {
         // Tipp auf eine nicht-interaktive Fläche. Die 60px-Grenze bleibt, damit ein
         // kleiner Wisch ganz oben die Leiste nicht sofort wegnimmt.
         if (cur >= 60 && delta > 5) setNavMini(true);
-        // Die Seitenleiste geht dagegen in BEIDE Richtungen in den passiven Modus und
-        // schon ab dem ersten Stueck Bewegung — wer scrollt, liest. Die 2px sind gegen
-        // das Nachfedern von iOS, nicht gegen echte Gesten.
-        if (Math.abs(delta) > 2) seitenleistePassiv(true);
         _navLastScrollY = cur;
         _navTickingByTab.set(tabName, false);
       });
