@@ -5376,3 +5376,5 @@ grep -n "fittrack-v" sw.js
   GEMESSEN (Preset mobile und 957px, Testdaten): eine Textkante, Fächer und Papierkorb offen, Zeitleiste gleich breit. NICHT gesehen: iPhone.
 - **v671 (27.12.2026, Leonard-Wunsch):** Einstellungen: Papierkorb und Export/Import wieder linksbündig, Pfeil rechts. Zeitleiste: ein Knopf „Y“ statt
   2024/2025/2026. GEMESSEN (Preset mobile, Testdaten): Y, Pfeile bis zum ersten Jahr, Heute, YoY, Total in allen vier Tabs. NICHT gesehen: iPhone.
+- **v672 (27.12.2026, Leonard-Wunsch):** Zeitleiste: „Total“ oben neben „Y“, alle Zeitfilter in derselben Schriftfarbe (schwarz). GEMESSEN (Preset
+  mobile und 360px, Testdaten): Farben, Reihenfolge, Total/Y/YoY schalten. NICHT gesehen: iPhone.

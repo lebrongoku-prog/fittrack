@@ -170,8 +170,8 @@ body {
 
 /* Two-Layer Background-Crossfade: body hat KEIN background-image mehr.
    Stattdessen liegen `#bg-fade-a` und `#bg-fade-b` als fixed Layer hinter dem App-
-   Container. JS setzt beim Tab-Wechsel auf einem Layer den neuen Gradient und
-   animiert die Opacity von 0 auf 1, gleichzeitig faded der andere Layer auf 0.
+   Container. A bleibt beim Wischen deckend, B blendet mit dem Finger darueber ein
+   (`updateBackgroundForSwipe`, v682).
    Robust gegen iOS-Safari linear-gradient-Transition-Bugs. */
 .bg-fade-layer {
   position: fixed;

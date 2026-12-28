@@ -872,8 +872,9 @@ const THEME_GRADIENTS = {
 
 // Swipe-gebundener Background-Uebergang.
 // Layer A traegt den FROM-Theme-Gradient, Layer B den TO-Theme-Gradient.
-// Die Opacities interpolieren kontinuierlich mit der Scroll-Position des Tab-Containers
-// (`progress` = scrollLeft / clientWidth, also der Tab-Index als Float).
+// Layer A bleibt DECKEND, nur B blendet mit der Scroll-Position darueber ein (v682, wie in der App „Kleiderschrank";
+// `progress` = scrollLeft / clientWidth, also der Tab-Index als Float). Bis v681 blendete A gleichzeitig aus: In der
+// Mitte deckten beide zusammen nur 75 %, und der helle Seitengrund schien durch — der Wisch wurde erst hell.
 // Beim Tableisten-Klick wird `setThemeBackground(name)` statt der Swipe-Logik
 // aufgerufen — instant Wechsel ohne Crossfade.
 function updateBackgroundForSwipe(progress) {
@@ -898,7 +899,7 @@ function updateBackgroundForSwipe(progress) {
     layerB.style.backgroundImage = toBg;
     layerB.dataset.theme = toName;
   }
-  layerA.style.opacity = String(1 - t);
+  layerA.style.opacity = '1';
   layerB.style.opacity = String(t);
 }
 

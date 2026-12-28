@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v681**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v682**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol: vier Zeichen der Karte „Ziele“, seit v666 in reinem Weiß (Gym-Hälfte `#A9CCDD`) auf einfarbigem `#0C4A6E` (v667), damit iOS sie im transparenten Glasmodus hell auf dunkel zeigt — keine bunten Zeichen, kein schräger Verlauf; Quelle `icon.svg`, PNGs mit `python3 .claude/icon-png.py` (ohne Transparenz-Ebene) |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v671 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v672 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -440,6 +440,7 @@ grep -n "fittrack-v" sw.js
   Die Hervorhebung ist EINE Pille (`.nav-gleiter`), die per CSS zum Tab `--i` gleitet (v678, `_navMarkieren`; beim Wisch ab der
   50-%-Schwelle, folgt dem Finger bewusst nicht); alle Knöpfe müssen dafür gleich breit bleiben. Zeitleiste und Seitenschalter
   tragen seit v678 dasselbe Glas (`--nav-glas`, `--nav-akz`).
+- Farbverlauf beim Wisch (`updateBackgroundForSwipe`, v682): Ebene A bleibt IMMER deckend, nur B blendet ein — sonst scheint der helle Seitengrund durch.
 - `showScreen` = harter Wechsel; `wischeZuTab` = Wischbewegung (`_tabFahrt`, Snap währenddessen aus,
   Notbremse).
 - Theme je Tab über `body.theme-*` und `THEME_GRADIENTS` (Übersicht Cyan, Training Grün — seit v631 immer, das Grau
@@ -661,11 +662,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v671) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v672) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v672 (27.12.2026, Leonard-Wunsch):** Zeitleiste: „Total“ oben neben „Y“, alle Zeitfilter in derselben Schriftfarbe (schwarz). GEMESSEN (Preset
-  mobile und 360px, Testdaten): Farben, Reihenfolge, Total/Y/YoY schalten. NICHT gesehen: iPhone.
 - **v673 (27.12.2026, Leonard-Wunsch):** Zeitleiste: Reihenfolge Y · YoY · Total, alle Zeitfilter identisch formatiert. GEMESSEN (Preset mobile und
   360px, Testdaten): Umrandung, Schrift, Farbe, Höhe gleich, kein Umbruch. NICHT gesehen: iPhone.
 - **v674 (27.12.2026, Leonard-Wahl „Variante B“ aus vier Entwürfen):** Karte „Belastung“ im Stil der übrigen Karten: Titel darüber, drei Werte mit
@@ -688,5 +687,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   mobile, echter Tipp): hin und zurück, nach Tabwechsel, Kopfhöhe gleich. NICHT gesehen: iPhone.
 - **v681 (28.12.2026, Leonard-Wunsch):** In den Einstellungen keine Tableiste; Satzpause, Laufanzeige und Meldungen rücken dort an den unteren Rand.
   GEMESSEN (Preset mobile, 1100px): öffnen, schliessen, beide Bereiche, Übungskatalog behält die Leiste. NICHT gesehen: iPhone.
+- **v682 (28.12.2026, Leonard-Meldung „wird zunächst hell“):** Farbverlauf beim Tab-Wisch wie im Kleiderschrank (untere Ebene deckend, vorher in der Mitte nur
+  75 % Deckung). Geste und Einrasten unverändert. GEMESSEN (Preset mobile): Deckkraft in Viertelschritten in beiden Bereichen, Bildvergleich der Mitte. NICHT
+  gesehen: iPhone, echter Fingerwisch.
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.
