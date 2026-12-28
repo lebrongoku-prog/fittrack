@@ -5393,3 +5393,6 @@ grep -n "fittrack-v" sw.js
 - **v678 (28.12.2026, Leonard-Wunsch):** Zeitleiste und Seitenschalter Gym/Laufen (Stats, dasselbe Bauteil auch in Training und Plan) im Glas der
   Tableiste; Hervorhebung der Tabs gleitet (0.3 s). GEMESSEN (Preset mobile, 1100px, Testdaten): Pille deckungsgleich mit jedem Tab, klein, gross, beim
   Tippen und bei gesetzter Scrollposition; Auswahl offen über einem Diagramm. NICHT gesehen: iPhone, echter Fingerwisch.
+- **v679 (28.12.2026, Leonard-Wunsch):** Tableiste und Zeitleiste nie gleichzeitig gross; Seitenschalter als Hantel und Läufer (Zeichnung von vor v554)
+  rechts neben der minimierten Tableiste. GEMESSEN (Preset mobile, 1100px, 320px, Testdaten, echte Tipps): Zeitleiste ↔ Tableiste in Stats und
+  Übersicht, Umschalten, Training, Plan, Einstellungen, Satzpause ohne Überdeckung; bei 320px ist der Schalter eng. NICHT gesehen: iPhone.

@@ -5623,11 +5623,9 @@ function _zeitleisteFuellen(el) {
   });
 }
 
-// Tipp daneben, Scrollen, Tabwechsel: die offene Auswahl schliessen und in FitTrack die Tableiste wieder auf ihr
-// Symbol verkleinern (v685). Den „passiven Modus" (70 %, halb durchsichtig) gibt es seither nicht mehr.
+// Tipp daneben, Scrollen, Tabwechsel: die offene Auswahl schliessen. Den „passiven Modus" (70 %, halb durchsichtig) gibt es seit v685 nicht mehr.
 function zeitleisteRuhe() {
   zeitleisteAuswahl(false);
-  if (EINGEBETTET) window.parent.navZuklappen();
 }
 
 // Auf- und Zuklappen ist animiert (auf Wunsch, 18.09.2026): die Auswahl waechst aus

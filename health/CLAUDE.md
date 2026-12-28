@@ -107,12 +107,12 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
   und `refreshData()` beantworten deren Karte „Gesundheits- und Laufdaten“ (Zugriffe in `_gestartet`).
 - **Tabs:** waagrechter Snap-Scroller; ein Grössenwechsel wechselt nie den Tab (`groesseGeaendert`).
   Tabfarbe nur über `themaSetzen()`, nie `body.className =` (nähme `nav-weg` mit).
-- **Tableiste** steht in FitTrack und ist seit v684 immer klein, seit v685 neben der Zeitleiste nur ein Symbol.
-- **Zeitleiste** (`#zeitleiste`): seit v685 rechts neben der verkleinerten Tableiste (Lage und Bewegung in FitTracks style.css), drei Glas-Pillen (v687): Heute (Symbol) | ‹ ·
+- **Tableiste** steht in FitTrack und ist seit v684 immer klein; in Herz, Schlaf und Stats gibt es sie seit v689 nicht mehr (nur wischen), in der Übersicht neben der Zeitleiste nur das Haus-Symbol.
+- **Zeitleiste** (`#zeitleiste`): seit v689 über die ganze Zeile, in der Übersicht rechts neben dem Haus-Symbol (Lage und Bewegung in FitTracks style.css), drei Glas-Pillen (v687): Heute (Symbol) | ‹ ·
   Zeitraum · › | Ausklapp-Knopf, darüber Auswahl (Zeile 1 Y, YoY, Total, Zeile 2 Bereiche; alle Knöpfe EINE CSS-Regel, v673). Kein passiver Modus mehr;
-  `zeitleisteRuhe()` (Tipp daneben, Scrollen) schliesst die Auswahl und ruft FitTracks `navZuklappen()`. Nicht mögliche Schritte: Klasse
+  `zeitleisteRuhe()` (Tipp daneben, Scrollen) schliesst die Auswahl. Nicht mögliche Schritte: Klasse
   `.inaktiv`, **nie `disabled`** (iOS liesse den Tipp durch). „Heute“ ist ein Sprung, kein Bereich; am neuesten Tag schaltet er auf 7T.
-  Am engsten ist Stats → Laufen (fünf Knöpfe neben zwei Kreisen).
+  Am engsten ist Stats → Laufen (fünf Knöpfe neben dem Seitenschalter).
 - **Wischen im Diagramm** blättert (`touch-action: pan-y` auf `.chart-wrap` ist Voraussetzung), ausgelöst
   beim Loslassen; bei Monatsbalken 1:1 über mehrere Monate.
 - **YoY** = derselbe Monat über alle Jahre: keine Ø-Zeilen, dafür „2026 vs. 2025“. **Einzeljahr** (Knopf „Y“, v671) =

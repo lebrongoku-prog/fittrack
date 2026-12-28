@@ -483,7 +483,7 @@ body.theme-workouts #screen-workouts .ph { background: transparent; }
   background: linear-gradient(150deg, rgba(var(--nav-glas), .8), rgba(var(--nav-glas), .54) 48%, rgba(var(--nav-glas), .66));
   -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: 0 10px 30px rgba(3,16,36,.2);
-  transition: width .25s var(--k), transform .25s var(--k), translate .3s var(--k), opacity .2s, visibility 0s;
+  transition: width .25s var(--k), transform .25s var(--k), translate .3s cubic-bezier(0.2, 0.7, 0.2, 1), opacity .2s, visibility 0s;
 }
 /* Einstellungen (v681, Leonard-Wunsch): keine Tableiste; was sonst ueber ihr schwebt, rueckt an den unteren Rand.
    `--nav-oben` bewusst nur an diesen Elementen — global wuerde sich das Polster der Tabs darunter aendern. */
@@ -4274,30 +4274,41 @@ body:is(.theme-herz, .theme-schlaf, .theme-training) :is(#workout-active-bar, #r
 /* EINE Zeitleiste für die Übersicht von Health, Herz, Schlaf und Stats. In der Übersicht ist sie ausgeblendet,
    bis ein Tipp auf den Hintergrund sie holt (v647, `html.zl-an`). */
 #zeitleiste {
-  left: calc(var(--zg-l) + var(--nav-hoch) + var(--zg-luft)); right: auto; bottom: var(--nav-unten);
-  width: calc(var(--zg-b) - var(--nav-hoch) - var(--zg-luft) - var(--zg-r));
+  left: calc(var(--zg-l) + var(--zg-n)); right: auto; bottom: var(--nav-unten);
+  width: calc(var(--zg-b) - var(--zg-n) - var(--zg-r));
   /* Fährt wie der Seitenschalter vom unteren Rand herein und wieder hinaus (v686, Leonard-Wunsch). */
   transition: translate .3s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s;
 }
 @media (prefers-reduced-motion: reduce) { #zeitleiste { transition: none !important; } }
 html:not(.zl-an) body.theme-overview #zeitleiste,
-html.nav-auf #zeitleiste,
-body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste { translate: 0 calc(var(--nav-oben) + 6px); visibility: hidden; transition: translate .3s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear .3s; }
+body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste { translate: 0 calc(var(--nav-oben) + 6px); visibility: hidden; transition: translate .3s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear .3s, left 0s linear .3s, width 0s linear .3s; }
+/* Wisch aus der Übersicht mit offener Zeitleiste: Sie wächst in den Platz des Haus-Symbols. */
+html.zl-an body:is(.theme-herz, .theme-schlaf, .theme-training) #zeitleiste { transition: translate .3s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s, left .3s cubic-bezier(0.2, 0.7, 0.2, 1), width .3s cubic-bezier(0.2, 0.7, 0.2, 1); }
 html:not(.zl-an) body.theme-overview #zeitleiste *,
-html.nav-auf #zeitleiste *,
 body:not(.theme-overview, .theme-herz, .theme-schlaf, .theme-training) #zeitleiste * { pointer-events: none; }
 
-/* EINE Zeile (v685, Leonard-Wunsch): Wo die Zeitleiste steht, schrumpft die Tableiste auf das Symbol des aktuellen Tabs,
-   rechts daneben die Zeitleiste, in Stats ganz rechts der Seitenschalter (nur die gewählte Sportart, ein Tipp wechselt).
-   Tipp auf das Symbol holt alle Tabs zurück (`html.nav-auf`, in der Übersicht fällt `zl-an` weg, `onNavTap`). Bewusst über
-   die Theme-Klasse statt über JS: So folgt alles auch dem Wisch, der sie an der 50-%-Schwelle setzt. */
-:root { --zg-b: min(calc(100vw - 2 * var(--nav-rand)), 460px); --zg-l: calc((100vw - var(--zg-b)) / 2); --zg-luft: calc(6px / var(--skala)); --zg-r: 0px; }
+/* EINE Zeile (v685, Leonard-Wunsch): In der Übersicht von Health schrumpft die Tableiste neben der Zeitleiste auf das
+   Haus-Symbol, ein Tipp darauf holt alle Tabs zurück (`zl-an` fällt weg, `onNavTap`). In Herz, Schlaf und Stats gibt es seit
+   v689 gar keine Tableiste mehr (siehe unten), die Zeitleiste nimmt die ganze Zeile (`--zg-n` = 0); in Stats steht rechts der
+   Seitenschalter (nur die gewählte Sportart, ein Tipp wechselt). Bewusst über die Theme-Klasse statt über JS: So folgt
+   alles auch dem Wisch, der sie an der 50-%-Schwelle setzt. */
+:root { --zg-b: min(calc(100vw - 2 * var(--nav-rand)), 460px); --zg-l: calc((100vw - var(--zg-b)) / 2); --zg-luft: calc(6px / var(--skala)); --zg-r: 0px; --zg-n: calc(var(--nav-hoch) + var(--zg-luft)); }
+body:is(.theme-herz, .theme-schlaf, .theme-training) { --zg-n: 0px; }
 body.theme-training { --zg-r: calc(var(--nav-hoch) + var(--zg-luft)); }
-:is(html:not(.nav-auf) body:is(.theme-herz, .theme-schlaf, .theme-training):has(> #zeitleiste), html.zl-an body.theme-overview:has(> #zeitleiste)) #bottom-nav { width: var(--nav-hoch); transform: translateX(calc(var(--zg-l) - 50vw)); gap: 0; }
-:is(html:not(.nav-auf) body:is(.theme-herz, .theme-schlaf, .theme-training):has(> #zeitleiste), html.zl-an body.theme-overview:has(> #zeitleiste)) #seitenleiste .seg-toggle { gap: 0; }
-:is(html:not(.nav-auf) body:is(.theme-herz, .theme-schlaf, .theme-training):has(> #zeitleiste), html.zl-an body.theme-overview:has(> #zeitleiste)) #seitenleiste { width: var(--nav-hoch); left: calc(var(--zg-l) + var(--zg-b) - var(--nav-hoch)); }
-:is(html:not(.nav-auf) body:is(.theme-herz, .theme-schlaf, .theme-training):has(> #zeitleiste), html.zl-an body.theme-overview:has(> #zeitleiste)) :is(#bottom-nav > .nav-btn, #seitenleiste .seg-btn):not(.active) { flex-grow: 0; opacity: 0; visibility: hidden; }
-:is(html:not(.nav-auf) body:is(.theme-herz, .theme-schlaf, .theme-training):has(> #zeitleiste), html.zl-an body.theme-overview:has(> #zeitleiste)) :is(#bottom-nav, #seitenleiste .seg-toggle) > .nav-gleiter { width: calc(100% - 2 * var(--pad)); transform: none; }
+html.zl-an body.theme-overview:has(> #zeitleiste) #bottom-nav { width: var(--nav-hoch); transform: translateX(calc(var(--zg-l) - 50vw)); gap: 0; }
+body.theme-training:has(> #zeitleiste) #seitenleiste .seg-toggle { gap: 0; }
+body.theme-training:has(> #zeitleiste) #seitenleiste { width: var(--nav-hoch); left: calc(var(--zg-l) + var(--zg-b) - var(--nav-hoch)); }
+:is(html.zl-an body.theme-overview:has(> #zeitleiste) #bottom-nav > .nav-btn, body.theme-training:has(> #zeitleiste) #seitenleiste .seg-btn):not(.active) { flex-grow: 0; opacity: 0; visibility: hidden; }
+:is(html.zl-an body.theme-overview:has(> #zeitleiste) #bottom-nav, body.theme-training:has(> #zeitleiste) #seitenleiste .seg-toggle) > .nav-gleiter { width: calc(100% - 2 * var(--pad)); transform: none; }
+
+/* Herz, Schlaf, Stats: keine Tableiste (v689, Leonard-Wunsch), gewechselt wird durch Wischen. Sie fährt mit derselben Bewegung
+   nach unten hinaus wie Zeitleiste und Seitenschalter; Breite und Inhalt ändern sich erst, wenn sie weg ist. */
+body:is(.theme-herz, .theme-schlaf, .theme-training) #bottom-nav {
+  translate: 0 calc(var(--nav-oben) + 6px); visibility: hidden; pointer-events: none;
+  transition: translate .3s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear .3s, width 0s linear .3s, transform 0s linear .3s, gap 0s linear .3s;
+}
+body:is(.theme-herz, .theme-schlaf, .theme-training) #bottom-nav * { transition: all 0s linear .3s; }
+body:is(.theme-herz, .theme-schlaf, .theme-training):not(:has(> #zeitleiste)) #seitenleiste { left: calc(50% - var(--sl-b) / 2); }   /* ohne Anmeldung: allein, also mittig */
 
 /* Karte „Ziele": Bezeichnung | sieben Tage (bzw. Abschnitte des Zeitraums). Kreise und Quadrate 30px (v646,
    Leonard-Wunsch: kleiner, mehr Abstand; vorher 36px). */
