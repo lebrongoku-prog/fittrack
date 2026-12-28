@@ -5372,3 +5372,5 @@ grep -n "fittrack-v" sw.js
   Testdaten): eine linke Kante für Knöpfe, eine rechte für Texte, Fächer und Papierkorb offen. NICHT gesehen: iPhone.
 - **v669 (27.12.2026, Leonard-Wunsch):** Zeitfilter 12M und 24M entfernt, samt Quartals-Spalten in „Ziele“. GEMESSEN (Preset mobile, Testdaten): alle
   übrigen Bereiche, Einzeljahr und YoY hin und zurück in Übersicht, Herz, Schlaf, Stats; keine neuen Konsolenfehler. NICHT gesehen: iPhone.
+- **v670 (27.12.2026, Leonard-Wunsch):** Einstellungen: Beschriftungen direkt neben den Knöpfen statt am rechten Rand; Zeitfilter „Y“ heisst „Total“.
+  GEMESSEN (Preset mobile und 957px, Testdaten): eine Textkante, Fächer und Papierkorb offen, Zeitleiste gleich breit. NICHT gesehen: iPhone.

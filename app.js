@@ -2388,6 +2388,15 @@ function renderWorkoutsScreen() {
   // Seit v572 zeigt der Kopf das Tab-Symbol; der Seitenname steht nur noch fuer Screenreader.
   const woH1 = document.getElementById('wo-h1-text');
   if (woH1) woH1.textContent = workoutsViewMode === 'laufen' ? 'Laufen' : 'Gym';
+  // v680 (Leonard-Wunsch): Das Titelsymbol folgt dem Seitenschalter — Hantel oder Laeufer.
+  const kopf = document.getElementById('wo-h1');
+  if (kopf && (kopf.dataset.seite || 'gym') !== workoutsViewMode) {
+    kopf.dataset.seite = workoutsViewMode;
+    kopf.querySelector('svg').outerHTML = workoutsViewMode === 'laufen' ? SL_ICON_LAUFEN : SL_ICON_GYM;
+    const ic = kopf.querySelector('svg');
+    ic.classList.add('ph-tab-ic');
+    if (!_bewegungReduziert()) ic.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' });
+  }
   if (workoutsViewMode === 'laufen') { renderLaufKalenderSeite(); return; }
   _renderGymSeite();
 }
@@ -13413,7 +13422,7 @@ const SEITEN_LEISTE = {
 
 // Symbole wie in FitTrack: Hantel des Trainings-Tabs, Laeufer der frueheren Laufknoepfe (bis v553).
 const SL_ICON_GYM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9v6M4 7v10M18 9v6M20 7v10M9 12h6"/></svg>';
-const SL_ICON_LAUFEN = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="82" cy="26" r="11" fill="currentColor"/><path d="M74 44 L92 38 L104 52" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M74 44 L52 52 L58 70 L44 96" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M58 70 L80 78 L86 100" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24 40 h20 M12 56 h30 M24 72 h20" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.85"/></svg>';
+const SL_ICON_LAUFEN = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="82" cy="26" r="11" fill="currentColor"/><path d="M74 44 L92 38 L104 52" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M74 44 L52 52 L58 70 L44 96" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M58 70 L80 78 L86 100" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24 40 h20 M12 56 h30 M24 72 h20" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.85"/></svg>';
 // Laufendes Abtauchen. Die Dauer MUSS zur `animation`-Angabe von `.sl-raus` im CSS passen —
 // stehen die beiden auseinander, verschwindet die Leiste entweder zu frueh (Sprung) oder
 // bleibt nach der Bewegung noch einen Moment stehen.
