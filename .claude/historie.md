@@ -5396,3 +5396,5 @@ grep -n "fittrack-v" sw.js
 - **v679 (28.12.2026, Leonard-Wunsch):** Tableiste und Zeitleiste nie gleichzeitig gross; Seitenschalter als Hantel und Läufer (Zeichnung von vor v554)
   rechts neben der minimierten Tableiste. GEMESSEN (Preset mobile, 1100px, 320px, Testdaten, echte Tipps): Zeitleiste ↔ Tableiste in Stats und
   Übersicht, Umschalten, Training, Plan, Einstellungen, Satzpause ohne Überdeckung; bei 320px ist der Schalter eng. NICHT gesehen: iPhone.
+- **v680 (28.12.2026, Leonard-Wunsch):** Titelsymbol im Tab Training wechselt mit dem Seitenschalter zwischen Hantel und Läufer. GEMESSEN (Preset
+  mobile, echter Tipp): hin und zurück, nach Tabwechsel, Kopfhöhe gleich. NICHT gesehen: iPhone.

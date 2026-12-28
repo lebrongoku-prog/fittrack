@@ -1072,6 +1072,8 @@ function onNavTap(name) {
   const planDetailEl = document.getElementById('screen-plan-detail');
   const planDetailOpen = planDetailEl && planDetailEl.classList.contains('active');
   if (!planDetailOpen && name === currentScreen) {
+    // Zweiter Tipp auf das Haus: zwischen FitTrack und Health wechseln (v690, Leonard-Wunsch).
+    if (name === 'overview') { weltWechseln(_welt === 'health' ? 'fit' : 'health'); return; }
     const screenEl = document.getElementById('screen-' + name) || _hcc()?.seite(name);
     if (screenEl) screenEl.scrollTo({ top: 0, behavior: 'smooth' });
     return;
@@ -8088,6 +8090,8 @@ async function _updateErgebnisZeigen() {
   knopf.classList.remove('dreht');
   renderAppVersion();
   _fortEnde('version', da);
+  const nr = ziel.replace('fittrack-v', '');
+  showToast(da ? `Aktualisiert auf Version ${nr}` : 'Die neue Version ist noch nicht angekommen. Versuche es in ein paar Minuten nochmals.');
   if (currentScreen === 'mehr') _knopfErgebnis('version-btn', da ? 'ok' : 'fehler');
 }
 
@@ -12222,47 +12226,73 @@ function emptyTrash() {
 // Die PWA übernimmt einen neuen Stand erst beim zweiten Start (erster Start
 // installiert den Service Worker, zweiter aktiviert ihn). Diese beiden Helfer
 // machen sichtbar, was läuft, und holen das Update auf Wunsch sofort.
+// Seit v690 wie im Kleiderschrank: „Aktuell: Version N“ (was gerade LÄUFT) und „Auf GitHub: Version M“.
+// Die laufende Version wird beim Start gelesen: Lädt der Service Worker danach eine neuere, läuft bis zum Neustart die alte
+// weiter. Ohne Service Worker kamen die Dateien frisch vom Server, dann gilt der neueste Cache.
+const _cacheVersionen = async () => (await caches.keys()).filter(k => /^fittrack-v\d+$/.test(k)).map(k => parseInt(k.slice(10), 10)).sort((a, b) => a - b);
+const _startVersion = (async () => {
+  try { return navigator.serviceWorker.controller ? (await _cacheVersionen())[0] || 0 : 0; } catch { return 0; }
+})();
+async function _laufendeVersion() {
+  try { return await _startVersion || (await _cacheVersionen()).pop() || 0; } catch { return 0; }
+}
+async function _githubVersion() {
+  const r = await Promise.race([fetch('sw.js?neu=' + Date.now(), { cache: 'no-store' }),
+    new Promise((_, nein) => setTimeout(() => nein(new Error('Zeit abgelaufen')), 15000))]);
+  const n = r.ok ? parseInt((/fittrack-v(\d+)/.exec(await r.text()) || [])[1], 10) : 0;
+  if (!n) throw new Error('Keine Version gefunden');
+  return n;
+}
+let _versionLaedt = false, _versionGeprueft = 0, _versionNeueste = 0;
+function _versionStand(text) { const el = document.getElementById('version-stand'); if (el) el.textContent = text; }
 async function renderAppVersion() {
   const el = document.getElementById('app-version');
   if (!el) return;
-  try {
-    const keys = await caches.keys();
-    const eigene = keys.filter(k => k.startsWith('fittrack-v'))
-                       .sort((a, b) => parseInt(a.slice(10), 10) - parseInt(b.slice(10), 10));
-    el.textContent = eigene.length ? eigene[eigene.length - 1].replace('fittrack-', '') : 'unbekannt';
-  } catch { el.textContent = 'unbekannt'; }
+  el.textContent = 'Aktuell: Version ' + (await _laufendeVersion() || 'unbekannt');
+  // Nur fragen, wenn die Einstellungen offen sind (sie werden beim Start vorgezeichnet), höchstens einmal je Minute.
+  if (currentScreen !== 'mehr' || _versionLaedt || Date.now() - _versionGeprueft < 60000) return;
+  _versionGeprueft = Date.now();
+  let text;
+  try { _versionNeueste = await _githubVersion(); text = `Auf GitHub: Version ${_versionNeueste}`; }
+  catch { _versionGeprueft = 0; text = 'Auf GitHub: nicht erreichbar'; }
+  if (!_versionLaedt) _versionStand(text);
 }
-
-function updateJetzt() {
+async function updateJetzt() {
+  if (_versionLaedt) return;
+  // Schon aktuell: ohne Nachfrage nochmals prüfen, es startet ja nichts neu.
+  if (_versionNeueste && _versionNeueste <= await _laufendeVersion()) return _updateLaden();
   confirmAction('Jetzt aktualisieren?',
     'Die App lädt den neuesten Stand vom Server und startet neu. Deine Daten bleiben unberührt.',
-    async () => {
-      const knopf = document.getElementById('version-btn');
-      _knopfErgebnis('version-btn'); knopf.classList.add('dreht'); knopf.disabled = true;
-      _fortSchritt('version', 0);
-      // Erst fragen, ob der Server antwortet (v657): Ohne Netz waeren sonst die gespeicherten Dateien
-      // weg und die App liesse sich nicht mehr oeffnen.
-      let ziel = '';
-      try {
-        const r = await Promise.race([fetch('sw.js?neu=' + Date.now(), { cache: 'no-store' }),
-          new Promise((_, nein) => setTimeout(() => nein(new Error('Zeit abgelaufen')), 15000))]);
-        ziel = r.ok ? ((await r.text()).match(/fittrack-v\d+/) || [''])[0] : '';
-      } catch {}
-      if (!ziel) {
-        knopf.classList.remove('dreht'); knopf.disabled = false; _fortEnde('version', false);
-        _knopfErgebnis('version-btn', 'fehler'); showToast('Server nicht erreichbar'); return;
-      }
-      try { sessionStorage.setItem('ft_update_ziel', ziel); } catch {}
-      try {
-        // Nur das Eigene (v637): andere Seiten desselben Ursprungs nicht anfassen.
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg) await reg.unregister();
-        const keys = await caches.keys();
-        await Promise.all(keys.filter(k => k.startsWith('fittrack-')).map(k => caches.delete(k)));
-      } catch {}
-      location.reload();
-    },
-    { confirmLabel: 'Aktualisieren' });
+    _updateLaden, { confirmLabel: 'Aktualisieren' });
+}
+async function _updateLaden() {
+  const knopf = document.getElementById('version-btn');
+  _versionLaedt = true; _versionStand('Neuester Stand wird geladen …');
+  _knopfErgebnis('version-btn'); knopf.classList.add('dreht'); knopf.disabled = true;
+  _fortSchritt('version', 0);
+  const ende = (ok, stand, meldung) => {
+    _versionLaedt = false; knopf.classList.remove('dreht'); knopf.disabled = false;
+    _fortEnde('version', false);   // nur die Füllung beenden: Die Dauer zählt erst bei einem echten Update
+    _knopfErgebnis('version-btn', ok ? 'ok' : 'fehler');
+    _versionStand(stand); showToast(meldung);
+  };
+  // Erst fragen, ob der Server antwortet (v657): Ohne Netz waeren sonst die gespeicherten Dateien
+  // weg und die App liesse sich nicht mehr oeffnen.
+  try { _versionNeueste = await _githubVersion(); }
+  catch { ende(false, 'Auf GitHub: nicht erreichbar', 'GitHub ist nicht erreichbar. Bitte später nochmals versuchen.'); return; }
+  if (_versionNeueste <= await _laufendeVersion()) {
+    ende(true, `Auf GitHub: Version ${_versionNeueste}`, 'Du hast schon die neueste Version'); return;
+  }
+  const ziel = 'fittrack-v' + _versionNeueste;
+  try { sessionStorage.setItem('ft_update_ziel', ziel); } catch {}
+  try {
+    // Nur das Eigene (v637): andere Seiten desselben Ursprungs nicht anfassen.
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.unregister();
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k.startsWith('fittrack-')).map(k => caches.delete(k)));
+  } catch {}
+  location.reload();
 }
 
 // Liste im Einstellungen-Overlay.

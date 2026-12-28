@@ -1,5 +1,5 @@
 // FitTrack Service Worker — Offline-Support
-const CACHE = 'fittrack-v689';
+const CACHE = 'fittrack-v690';
 const ASSETS = [
   './',
   './index.html',
@@ -59,6 +59,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(e.request).catch(() => new Response('', { status: 504 })));
     return;
   }
+  // Die Versionsfrage der Einstellungen (`sw.js?neu=…`) nie speichern, sonst wächst der Cache mit jeder Frage
+  if (url.pathname.endsWith('/sw.js')) return;
   // Standard cache-first für App-Assets
   e.respondWith(
     // Seitenaufruf ohne Rücksicht auf Zusätze in der Adresse (`health/?eingebettet=1`), sonst
