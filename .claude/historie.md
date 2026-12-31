@@ -5400,3 +5400,6 @@ grep -n "fittrack-v" sw.js
   mobile, echter Tipp): hin und zurück, nach Tabwechsel, Kopfhöhe gleich. NICHT gesehen: iPhone.
 - **v681 (28.12.2026, Leonard-Wunsch):** In den Einstellungen keine Tableiste; Satzpause, Laufanzeige und Meldungen rücken dort an den unteren Rand.
   GEMESSEN (Preset mobile, 1100px): öffnen, schliessen, beide Bereiche, Übungskatalog behält die Leiste. NICHT gesehen: iPhone.
+- **v682 (28.12.2026, Leonard-Meldung „wird zunächst hell“):** Farbverlauf beim Tab-Wisch wie im Kleiderschrank (untere Ebene deckend, vorher in der Mitte nur
+  75 % Deckung). Geste und Einrasten unverändert. GEMESSEN (Preset mobile): Deckkraft in Viertelschritten in beiden Bereichen, Bildvergleich der Mitte. Auf dem
+  iPhone von Leonard bestätigt.

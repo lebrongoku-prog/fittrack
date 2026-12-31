@@ -315,7 +315,7 @@ function _parseWorkoutRows(rows) {
       typeRaw:  arten.join(' · '),
       typeLabel: esc(arten.join(' · ') || 'Workout'),
       anzahl:      e.length,
-      // Einheiten MIT Strecke – die Grundlage fuer „Ø pro Lauf" in der Laufstrecke.
+      // Einheiten MIT Strecke – die Grundlage fuer „Ø pro Lauf" in der Karte „Trainingskilometer".
       // `anzahl` taugt dafuer nicht: ein Intervalltraining am selben Tag zaehlt dort
       // mit, hat aber keine Strecke und haette den Schnitt je Lauf gedrueckt.
       laeufe:      e.filter(x => x.strecke != null && x.strecke > 0).length,
@@ -4059,7 +4059,7 @@ function _statsBauen() {
   const oePace = mittelArr(trendPace);
   const hasAny=trainDates.length>0;
 
-  // Trainingsvolumen (FitTrack) – Reihe, Summen und Sessions je Saeule wie bei der Laufstrecke.
+  // Trainingsvolumen (FitTrack) – Reihe, Summen und Sessions je Saeule wie bei den Trainingskilometern.
   const _balkenGym = !gymTage ? null : _is1m ? tKeys.map(d=>gymTage[d]?.kg??null) : tASwo('_gymKg');
   const gymKgGesamt = summe('_gymKg') || 0;
   const gymNGesamt  = summe('_gymN') || 0;
@@ -4092,7 +4092,7 @@ function _statsBauen() {
   document.getElementById("screen-training").innerHTML=gym?`${pgBanner('Stats')}${gymKarte}${ftGymKarten(_imZeitraum())}${_weitereOffen.training ? einblickeHTML(gymInsights(), true) : ''}`:`
     ${pgBanner('Stats')}
       <div class="chart-card">
-        <h3>Laufstrecke</h3>
+        <h3>Trainingskilometer</h3>
         <div class="chart-legend">${hlLegende('c-tot-strecke|oe','Ø','#FB923C')}</div>
         <div class="chart-wrap"><canvas id="c-tot-strecke"></canvas></div>
         <div class="stats-list diagramm-fuss">
@@ -4125,7 +4125,7 @@ function _statsBauen() {
   if (gym) ftFiguren();
 
 
-  // ── Laufstrecke ──
+  // ── Trainingskilometer ──
   {
     zeichneDiagramm('c-tot-strecke',{__keys:_balkenKeys,__keyTyp:_balkenKeyTyp,
       // Ganze Kilometer, OHNE Einheit (auf Wunsch, 12.09.2026): ueber dem Balken
@@ -4133,7 +4133,7 @@ function _statsBauen() {
       // Nachkommastelle steht im Tooltip und in der Fusszeile.
       __werteFmt:v=>v?String(Math.round(v)):'',
       type:'bar',data:{labels:_balkenLabels,datasets:[
-      {label:'Laufstrecke',data:_balkenStr,backgroundColor:'rgba(251,146,60,.80)',borderRadius:BALKEN_RADIUS},
+      {label:'Trainingskilometer',data:_balkenStr,backgroundColor:'rgba(251,146,60,.80)',borderRadius:BALKEN_RADIUS},
       ...oeDatensatz('c-tot-strecke|oe', oeStrBalken, '#FB923C', _balkenLabels.length)
     ]},options:{responsive:true,maintainAspectRatio:false,
       plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,filter:nurMesswerte,callbacks:{
@@ -4198,7 +4198,7 @@ function _statsBauen() {
       type:'line',data:{labels:_paceLabels,datasets:[
       // Orange wie die uebrigen Diagramme des Tabs (auf Wunsch, 18.09.2026; vorher
       // Violett, die Farbe des Schlaf-Tabs). #EA580C ist dunkler als Trainingszeit
-      // (#F97316) und Laufstrecke (#FB923C) und roeter als VO2max (#D97706).
+      // (#F97316) und Trainingskilometer (#FB923C) und roeter als VO2max (#D97706).
       {label:'Pace [min/km]',data:_paceData,borderColor:'#EA580C',backgroundColor:'rgba(234,88,12,.08)',tension:.3,fill:true,pointRadius:3,pointBackgroundColor:'#EA580C',spanGaps:true},
       // Ø-Linie = Mittel ueber die EINHEITEN (oePace), derselbe Wert wie die Fusszeile –
       // nicht das Mittel der Monatspunkte.
