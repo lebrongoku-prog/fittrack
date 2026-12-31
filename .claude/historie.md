@@ -5398,3 +5398,5 @@ grep -n "fittrack-v" sw.js
   Übersicht, Umschalten, Training, Plan, Einstellungen, Satzpause ohne Überdeckung; bei 320px ist der Schalter eng. NICHT gesehen: iPhone.
 - **v680 (28.12.2026, Leonard-Wunsch):** Titelsymbol im Tab Training wechselt mit dem Seitenschalter zwischen Hantel und Läufer. GEMESSEN (Preset
   mobile, echter Tipp): hin und zurück, nach Tabwechsel, Kopfhöhe gleich. NICHT gesehen: iPhone.
+- **v681 (28.12.2026, Leonard-Wunsch):** In den Einstellungen keine Tableiste; Satzpause, Laufanzeige und Meldungen rücken dort an den unteren Rand.
+  GEMESSEN (Preset mobile, 1100px): öffnen, schliessen, beide Bereiche, Übungskatalog behält die Leiste. NICHT gesehen: iPhone.

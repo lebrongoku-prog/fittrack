@@ -3714,13 +3714,13 @@ function pgSchlaf() {
       </div>
 
       ${weitereAuf('schlaf')}
-      <!-- Querformat: Schlafqualitaet und Schlafschuld untereinander NEBEN dem
+      <!-- Querformat: Schlafdauerverteilung und Schlafschuld untereinander NEBEN dem
            Schlafphasen-Verlauf (auf Wunsch, 14.09.2026). Die Klasse "mit-phasen" nur,
            wenn es das Diagramm gibt – sonst stuende das Paar in einer halben Spalte. -->
       <div class="schlaf-block${hasPhases?' mit-phasen':''}">
       <div class="two-col-eq">
       <div class="chart-card split2">
-        <h3>Schlafqualität-Verteilung</h3>
+        <h3>Schlafdauerverteilung</h3>
         <div class="goal-list">
           ${verteilungZeile('≥ 8.5h', '#10B981', nSl(8.5,Infinity), nTot)}
           ${verteilungZeile('7 – 8.5h', '#84CC16', nSl(7,8.5), nTot)}
@@ -3728,8 +3728,8 @@ function pgSchlaf() {
           ${verteilungZeile('&lt; 6h', '#EF4444', nSl(-Infinity,6), nTot)}
         </div>
         <div class="stats-list">
-          ${statZeile(`Beste Nacht`, `${alsStdMin(slMax)}`, `#10B981`)}
-          ${statZeile(`Kürzeste Nacht`, `${alsStdMin(slMin)}`, `#EF4444`)}
+          ${statZeile(`Längster Schlaf`, `${alsStdMin(slMax)}`, `#10B981`)}
+          ${statZeile(`Kürzester Schlaf`, `${alsStdMin(slMin)}`, `#EF4444`)}
           ${statZeile(`Konsistenz`, consLabel, consColor)}
           ${messpunkteZeile(slRows.length, D.length)}
         </div>
@@ -4046,10 +4046,10 @@ function _statsBauen() {
   // (die Schluessel kommen aus allMonths(D)), im laufenden Monat bzw. Jahr also nur
   // die bisher vergangenen. Nicht im Jahresvergleich: dort steht je Jahr ein Balken.
   const _jeMonat = _balkenKeyTyp === 'monat' && !istYoY();
-  // Die Fusszeile „Ø 6M · pro Monat" gibt es nur bei Monatsbalken (auf Wunsch,
+  // Die Fusszeile „Ø pro Monat" gibt es nur bei Monatsbalken (auf Wunsch,
   // 30.09.2026, Variante C): bei 7T und 1M war „Ø 1M" der Schnitt je Trainingstag und
   // damit fast dieselbe Zahl wie „Ø pro Lauf" darunter. Die gestrichelte Ø-Linie
-  // bleibt dort trotzdem im Diagramm. Bei 1Y heisst sie „Ø 1Y · pro Jahr" (auf Wunsch,
+  // bleibt dort trotzdem im Diagramm. Bei Total heisst sie „Ø pro Jahr" (auf Wunsch,
   // 03.10.2026) – der Mittelwert der Jahresbalken, also der Wert der Ø-Linie.
   const _oeBalken = reihe => (_jeMonat && reihe.some(v => v != null))
     ? reihe.reduce((summe, v) => summe + (v || 0), 0) / reihe.length
@@ -5464,18 +5464,12 @@ const _RANGE_OPTS = [
   ['7d','7T'],['1m','1M'],['3m','3M'],
   ['6m','6M'],['1y','Total']   // 12M und 24M entfernt (v669), „Total" hiess bis v669 „Y" (Leonard-Wunsch)
 ];
-// Label der Durchschnittszeile unter einem Diagramm (auf Wunsch, 18.09.2026):
-// „Ø 7T", „Ø 1M" … – das Zeitfenster heisst dort genau wie in der Pille der
-// Zeitleiste, damit man die Zahl ohne Nachdenken dem Filter zuordnet. Vorher stand
-// „Durchschnitt" bzw. „Ø Schlafdauer". Mit `zusatz` fuer Diagramme mit mehreren
-// Reihen je Zeile (Schlafphasen: „Ø 1M · REM-Schlaf").
+// Label der Durchschnittszeile unter einem Diagramm: „Ø pro Nacht", „Ø REM / Nacht". Bis v690 stand der Bereich davor
+// („Ø Total · pro Nacht"); er steht schon rechts im Kartentitel und in der Zeitleiste (v691, Leonard-Wunsch).
 // Im Jahresvergleich entfallen alle Durchschnittszeilen – dort wird es nie gerufen.
-function oeLabel(zusatz) {
-  const basis = 'Ø ' + bereichKurz();
-  return zusatz ? basis + ' · ' + zusatz : basis;
-}
+const oeLabel = zusatz => 'Ø ' + zusatz;
 function median(werte) { return _ebQuantil(werte, .5); }
-// Kurzname des aktuellen Bereichs – fuer Pille und Durchschnittszeile: „7T", „YoY", „2025".
+// Kurzname des aktuellen Bereichs – fuer die Pille: „7T", „YoY", „2025".
 function bereichKurz() {
   if (istYoY()) return 'YoY';
   if (istJahr()) return String(jahrVon(referenceDate));

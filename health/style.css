@@ -297,7 +297,7 @@ button:active,
    mindestens 260px Platz sind, sonst untereinander (23.12.2026) – auf dem Handy ragten
    die Werte seit der groesseren Schrift rechts aus der Karte und die Balken hatten keinen
    Platz mehr. h3 und Ø-Zeile spannen immer ueber die volle Breite. */
-.chart-card.split2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(260px / var(--skala))),1fr));column-gap:1.2rem;align-items:start}
+.chart-card.split2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(260px / var(--skala))),1fr));gap:.4rem 1.2rem;align-items:start}
 .chart-card.split2>h3,.chart-card.split2>p{grid-column:1 / -1}
 .chart-card.split2>.split2-sub{font-size:var(--fs-neben);color:var(--txt2);margin-bottom:.5rem}
 .chart-card.split2 .goal-lbl{flex:0 0 calc(84px / var(--skala));white-space:nowrap}
@@ -306,7 +306,7 @@ button:active,
 /* Feste Zeilenhoehe, damit Balken- und Textzeilen nebeneinander auf derselben Hoehe
    stehen – auch wenn eine Liste mehr Zeilen hat (Ruhepuls: fuenf Bereiche, vier Werte). */
 .chart-card.split2 .goal-list,
-.chart-card.split2 .stats-list{display:grid;grid-auto-rows:calc(var(--fs-neben) * 1.5);gap:0;margin:.4rem 0 0}
+.chart-card.split2 .stats-list{display:grid;grid-auto-rows:calc(var(--fs-neben) * 1.5);gap:0;margin:0}   /* Abstand nur ZWISCHEN den Listen (gap oben), nicht über der ersten (v691) */
 .chart-card.split2 .goal-row,
 .chart-card.split2 .stat-row{margin:0;padding:0;gap:.4rem;align-items:center}
 /* Einordnungs-Karten: keine Trennlinien in der rechten Spalte. Sie machten die
@@ -427,11 +427,11 @@ h5,
      kommen aus dem `gap` des jeweiligen Rasters, die Polster aus den Karten selbst –
      an beidem ist nichts zu aendern, nur an der Spaltenzahl.
      Betrifft: alle Karten unter „Muster & Zusammenhaenge" (.pi-grid) sowie die beiden
-     Paare „Ruhepuls-/HRV-Einordnung" und „Schlafqualitaet/Schlafschuld" (.two-col-eq,
+     Paare „Ruhepuls-/HRV-Einordnung" und „Schlafdauerverteilung/Schlafschuld" (.two-col-eq,
      beide tragen denselben Rahmen). */
   .pi-grid,
   .two-col-eq { grid-template-columns: 1fr 1fr; }
-  /* Schlaf-Tab: Schlafqualitaet und Schlafschuld stehen UNTEREINANDER links, der
+  /* Schlaf-Tab: Schlafdauerverteilung und Schlafschuld stehen UNTEREINANDER links, der
      Schlafphasen-Verlauf rechts daneben (auf Wunsch, 14.09.2026). Reihenfolge aus dem
      Markup, also wie im Hochformat erst die Karten, dann das Diagramm.
      Das Paar ist hier einspaltig – die allgemeine Regel darueber machte es zweispaltig;

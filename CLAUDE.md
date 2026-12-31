@@ -22,10 +22,10 @@ per `grep -n "<Bezeichner>" .claude/historie.md`.
 | `index.html` (~1090 Z.) | Markup, alle Screens + Fenster (Modals) |
 | `style.css` (~4610 Z.) | gesamtes Styling, Theme-Variablen |
 | `app.js` (~14210 Z.) | komplette Logik — **eine Datei, keine Module** |
-| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v690**, gilt für FitTrack UND Health-Welt) |
+| `sw.js` | Service Worker, Cache-Version `fittrack-vNN` (aktuell **v691**, gilt für FitTrack UND Health-Welt) |
 | `manifest.json`, `icon*.png`, `icon.svg`, `apple-touch-icon.png` | PWA. Symbol: vier Zeichen der Karte „Ziele“, seit v666 in reinem Weiß (Gym-Hälfte `#A9CCDD`) auf einfarbigem `#0C4A6E` (v667), damit iOS sie im transparenten Glasmodus hell auf dunkel zeigt — keine bunten Zeichen, kein schräger Verlauf; Quelle `icon.svg`, PNGs mit `python3 .claude/icon-png.py` (ohne Transparenz-Ebene) |
 | `.claude/devserver.py` | Testserver ohne Caching, Port 8123 (`.claude/launch.json`: „fittrack"); ist 8123 belegt (andere App), „fittrack-8124" nehmen (eigener Speicher, also ohne Daten) |
-| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v680 |
+| `.claude/historie.md` | Vorgeschichte (früher CLAUDE.md, Stand v557) und Änderungsprotokoll bis v681 |
 | `health/` (`index.html`, `app.js`, `style.css`, `karten.css`, `takt.js`) | Health-Bereich (früher eigene App „Health Command Center“, seit v639 hier). **Vor Änderungen `health/CLAUDE.md` lesen** |
 | `_apps-script/` | Google-Skript, das die Gesundheitsdaten von Drive in die Tabelle schreibt; nur Referenz (Pages überspringt `_`-Ordner) |
 | `.claude/health-test.html` | Prüfstand der Health-Welt mit erfundenen Daten |
@@ -669,11 +669,9 @@ Sicherungs-Chip im Kopf · Plan-/Übungs-JSON-Import · Cardio-Übungen.
 
 ## Änderungsprotokoll
 
-Ältere Einträge (bis v680) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
+Ältere Einträge (bis v681) in `.claude/historie.md`. Neue Einträge hier kurz anhängen; hier bleiben
 nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.md` verschieben.
 
-- **v681 (28.12.2026, Leonard-Wunsch):** In den Einstellungen keine Tableiste; Satzpause, Laufanzeige und Meldungen rücken dort an den unteren Rand.
-  GEMESSEN (Preset mobile, 1100px): öffnen, schliessen, beide Bereiche, Übungskatalog behält die Leiste. NICHT gesehen: iPhone.
 - **v682 (28.12.2026, Leonard-Meldung „wird zunächst hell“):** Farbverlauf beim Tab-Wisch wie im Kleiderschrank (untere Ebene deckend, vorher in der Mitte nur
   75 % Deckung). Geste und Einrasten unverändert. GEMESSEN (Preset mobile): Deckkraft in Viertelschritten in beiden Bereichen, Bildvergleich der Mitte. Auf dem
   iPhone von Leonard bestätigt.
@@ -702,5 +700,8 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
 - **v690 (28.12.2026, Leonard-Wunsch):** Zweiter Tipp auf das Haus-Symbol wechselt den Bereich (vorher: nach oben scrollen); Versionshinweise wie im
   Kleiderschrank. Der Service Worker speichert die Versionsfrage nicht mehr. GEMESSEN (Preset mobile, echter Tipp): Wechsel in beide Richtungen, aus Plan
   nur zur Übersicht; aktuell, nicht erreichbar, neuere Version im Hintergrund geladen, ganzes Update 690 → 691 (erfunden). NICHT gesehen: iPhone.
+- **v691 (31.12.2026, Leonard-Wunsch):** „Schlafdauerverteilung“ mit „Längster Schlaf“/„Kürzester Schlaf“; Durchschnittszeilen ohne Bereich davor („Ø pro
+  Nacht“ statt „Ø Total · pro Nacht“), in allen Bereichen und Karten der Health-Welt. Oberes Polster der Verteilungskarte 19.2 → 12.8px (übrige Karten 11–16px).
+  GEMESSEN (Preset mobile, 1100px, Testdaten): Herz, Schlaf, Stats bei 3M, Jahr, Total. Offen: neue Schreibweise der Werte über den Schlafbalken (Varianten gezeigt).
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.

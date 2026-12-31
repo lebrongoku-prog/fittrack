@@ -127,7 +127,7 @@ FitTrack zeigt die Seite in einem Rahmen (`health/?eingebettet=1`), erkannt übe
 - **`ZIELE` ist die einzige Quelle für Sollwerte** (`zielErfuellt`). Farbe bedeutet Bewertung, nie
   Richtung; Tatsachen bleiben neutral.
 - **Kein erfundener Ersatzwert:** fehlt etwas, steht „—“. Einblicke mit zu wenig Daten fehlen ganz.
-- Ø-Zeilen nennen ihren Bezug (`oeLabel('pro Tag')`), Ø-Zeile = Wert der gestrichelten Linie. Bei
+- Ø-Zeilen nennen ihren Bezug, aber nicht den Zeitraum (`oeLabel('pro Tag')` → „Ø pro Tag“, v691), Ø-Zeile = Wert der gestrichelten Linie. Bei
   Monatsbalken im Training zählen Monate ohne Training mit 0. Keine Kunst-Einheiten („bpm/d“).
 - Zahlen über `zahl()` (schneidet Nullen ab), Dauern über Balken `stdMinLabel()` (`1:37`, `28'`), im
   Text `alsStdMin()` (`7h 25m`), Pace `fmtPace`, Volumen `fmtVol`.
