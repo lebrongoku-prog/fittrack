@@ -702,6 +702,7 @@ nur etwa die letzten zehn, ältere unverändert ans Ende von `.claude/historie.m
   nur zur Übersicht; aktuell, nicht erreichbar, neuere Version im Hintergrund geladen, ganzes Update 690 → 691 (erfunden). NICHT gesehen: iPhone.
 - **v691 (31.12.2026, Leonard-Wunsch):** „Schlafdauerverteilung“ mit „Längster Schlaf“/„Kürzester Schlaf“; Durchschnittszeilen ohne Bereich davor („Ø pro
   Nacht“ statt „Ø Total · pro Nacht“), in allen Bereichen und Karten der Health-Welt. Oberes Polster der Verteilungskarte 19.2 → 12.8px (übrige Karten 11–16px).
-  GEMESSEN (Preset mobile, 1100px, Testdaten): Herz, Schlaf, Stats bei 3M, Jahr, Total. Offen: neue Schreibweise der Werte über den Schlafbalken (Varianten gezeigt).
+  GEMESSEN (Preset mobile, 1100px, Testdaten): Herz, Schlaf, Stats bei 3M, Jahr, Total. Werte über den Schlafbalken bleiben „7:25“
+  (Leonard; verworfen: 7h25, hochgestellte Minuten, zweizeilig, 7.4h, 7h25', 7'25).
 - **Ohne Versionswechsel (23.12.2026):** v641–v644 durch Leonard bestätigt („klappt alles“). Altes Repo
   `health-dashboard` gelöscht, nur Notizen angepasst.
